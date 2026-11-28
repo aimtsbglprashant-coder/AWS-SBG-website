@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment variables & secrets (keep .env private)
+.env
+.env.*
+*.env
+server/.env
+client/.env
+
+# Whitelist environment example templates
+!.env.example
+!server/.env.example
+!client/.env.example
+
+# Production Builds
+dist/
+client/dist/
+build/
+
+# Logs & temp
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test coverage
+coverage/

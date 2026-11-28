@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #FFFEFA;
+    color: #17131F;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  }
+}
+
+.bg-dots {
+  background-image: radial-gradient(#17131F 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+.bg-dots-purple {
+  background-image: radial-gradient(#6325E8 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+/* Neo-Brutalist Buttons */
+.btn-brutal-purple {
+  background-color: #6325E8;
+  color: #FFFFFF;
+  border: 3px solid #17131F;
+  box-shadow: 4px 4px 0px 0px #17131F;
+  font-weight: 700;
+  transition: all 0.15s ease-in-out;
+}
+.btn-brutal-purple:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px 0px #17131F;
+}
+.btn-brutal-purple:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #17131F;
+}
+
+.btn-brutal-lime {
+  background-color: #B7FF26;
+  color: #17131F;
+  border: 3px solid #17131F;
+  box-shadow: 4px 4px 0px 0px #17131F;
+  font-weight: 800;
+  transition: all 0.15s ease-in-out;
+}
+.btn-brutal-lime:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px 0px #17131F;
+}
+.btn-brutal-lime:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #17131F;
+}
+
+.btn-brutal-yellow {
+  background-color: #FFD329;
+  color: #17131F;
+  border: 3px solid #17131F;
+  box-shadow: 4px 4px 0px 0px #17131F;
+  font-weight: 800;
+  transition: all 0.15s ease-in-out;
+}
+.btn-brutal-yellow:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px 0px #17131F;
+}
+
+.btn-brutal-white {
+  background-color: #FFFFFF;
+  color: #17131F;
+  border: 3px solid #17131F;
+  box-shadow: 4px 4px 0px 0px #17131F;
+  font-weight: 700;
+  transition: all 0.15s ease-in-out;
+}
+.btn-brutal-white:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px 0px #17131F;
+}
+.btn-brutal-white:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #17131F;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #FFFEFA;
+  border-left: 2px solid #17131F;
+}
+::-webkit-scrollbar-thumb {
+  background: #B7FF26;
+  border: 2px solid #17131F;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #6325E8;
+}
