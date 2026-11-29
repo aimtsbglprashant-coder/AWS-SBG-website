@@ -11,210 +11,208 @@ A student-led technical community web platform built for **AWS Student Builder G
 
 ---
 
-## ⚡ Key Highlights & Strict Architectural Decisions
+## ⚡ Project Overview & Architecture
+
+The **AWS Student Builder Group (AIMT)** web platform is a full-stack MERN application engineered for managing cloud computing workshops, technical events, community engagement, and end-to-end digital credentialing.
+
+### Key Architectural Modules
 
 1. **Brand Identity & Design System**:
-   - Modern Neo-Brutalist + Playful Tech Community + Event Poster Aesthetic inspired by official AWS Student Builder Group and AWS Cloud Quest visual posters.
-   - Color Palette: Primary Purple (`#6325E8`), Bright Lime (`#B7FF26`), Yellow (`#FFD329`), Dark (`#17131F`), Off-white (`#FFFEFA`).
-   - Oversized bold typography, thick borders, offset drop shadows, pill tags, and crisp micro-interactions.
+   - **Modern Neo-Brutalist + Playful Tech Community Aesthetic**: Inspired by AWS community posters and developer graphics.
+   - **Color System**: Primary Purple (`#6325E8`), Bright Lime (`#B7FF26`), Yellow (`#FFD329`), Dark Charcoal (`#17131F`), Off-white Background (`#FFFEFA`).
+   - High-contrast layouts, thick 2px–4px borders, hard offset drop shadows (`shadow-neo`), rounded pill badges, and responsive typography.
 
-2. **Strict Product Constraints Complied With**:
-   - **NO Projects section** anywhere in navigation, homepage, or database.
-   - **NO Join Us section or membership application** anywhere.
-   - **NO Mentors section**.
-   - **Team Page & CMS**: Strictly contains **ONLY 3 Institutional Leadership Positions**:
-     1. Faculty Advisor
-     2. Deputy HOD – CSE Department
-     3. HOD – CSE Department
+2. **Two-Step External AWS Meetup Registration Workflow**:
+   - **Step 1 — Local Enrollment**: Collects student registration details (Full Name, College Email, Roll Number, Branch, Academic Year).
+   - **Step 2 — Official Meetup Redirect**: Redirects the user to the official AWS Meetup / Community event page.
+   - **Step 3 — Self-Declaration & Confirmation**: Enforces user confirmation (*"I have successfully completed my registration on AWS Meetup"*).
+   - **Resilience**: Registration session persists across tab switching and reloads via cryptographic session tokens.
 
-3. **Critical Two-Step External AWS Meetup Registration Workflow**:
-   - **Step 1**: Participant fills initial details (Full Name, College Email, Roll Number, Branch, Year). Marked as `PENDING_MEETUP_CONFIRMATION`.
-   - **Step 2**: External redirect button (`REGISTER ON AWS MEETUP`) opens the official event page in a new tab.
-   - **Step 3**: Mandatory Self-Declaration Checkbox: *"I have successfully completed my registration on AWS Meetup."*
-   - **Step 4**: Submission triggers confirmation; status moves to `PARTICIPANT_CONFIRMED` with seat locked.
-   - **Persistence**: Session survives tab switching and page reloads via SHA-256 session continuation tokens and `sessionStorage`.
+3. **Live QR Attendance Verification System**:
+   - Generates event-specific QR codes with cryptographically signed verification tokens.
+   - Projector-ready high-resolution display modal for workshop organizers.
+   - Prevents duplicate scans and fraudulent entries via compound database indexing.
+   - Real-time attendance verification endpoint (`/attendance/verify`).
+   - One-click CSV roster export for administrative reporting.
 
-4. **Event QR Attendance System**:
-   - Dynamic QR code generation for each event embedding verification tokens (`/attendance/verify?eventId=...&token=...`).
-   - Projector-ready high-resolution display modal for organizers.
-   - Real-time attendance verification with compound unique indexing to eliminate duplicate scan fraud.
-   - CSV export for attendance rosters.
+4. **Integrated CertifyHub (E-Certificate Engine)**:
+   - Self-service participant certificate lookup (`/certifications`) via **Registered Email** and **College Roll Number**.
+   - Persistent storage powered by **MongoDB GridFS** (`certificates.files` and `certificates.chunks`), avoiding temporary or ephemeral local storage.
+   - **Security**: Binary magic-byte validation (`%PDF-`), signed short-lived JWT download tokens, and secure inline streaming preview.
+   - **Bulk Management**: Admin CMS supports single PDF uploads and bulk ingestion via ZIP archive + CSV mapping roster with automated integrity validation.
 
-5. **Integrated CertifyHub (E-Certificate Engine)**:
-   - Dedicated participant retrieval at `/certifications` using Registered Email + College Roll Number.
-   - Persistent storage using **MongoDB GridFS** (no temporary local folders).
-   - Valid PDF magic-byte checks (`%PDF-`), signed short-lived JWT download tokens, and inline streaming preview.
-   - Admin CMS supporting **Single PDF Upload** and **Bulk Ingestion (ZIP archive + CSV mapping roster)** with detailed execution reports.
+5. **Institutional Leadership Representation**:
+   - Structured leadership hierarchy strictly representing institutional governance:
+     1. Faculty Advisor (Department of Computer Science & Engineering)
+     2. Deputy Head of Department (Department of Computer Science & Engineering)
+     3. Head of Department (Department of Computer Science & Engineering)
 
-6. **Featured Historical Event**:
-   - *"Cloud Quest – The First Step into AWS"* (26 November 2026) pre-seeded as completed milestone with Speaker Jaineet Deora (Cloud Support Engineer, AWS), 100+ attendees, and verified downloadable certificates.
+6. **Comprehensive Admin CMS**:
+   - Role-based JWT authentication with protected HTTP-only cookie sessions.
+   - Full management modules for Events, Registrations, Attendance, Certifications (CertifyHub), Team Leadership, Achievements, Gallery, Contact Messages, and Website Settings.
+   - Audit logging for administrative operations.
 
 ---
 
 ## 🏗️ Technology Stack
 
-- **Frontend**: React 18, Vite, Tailwind CSS, React Router DOM v7, Lucide React, Canvas Confetti, Axios.
-- **Backend**: Node.js (ES Modules), Express.js, JWT, bcryptjs, Helmet, CORS, Express Rate Limit, Multer, PDF-Lib, QRCode, Adm-Zip.
-- **Database & Storage**: MongoDB 7.0+, Mongoose 8+, MongoDB GridFS Bucket (`certificates.files` & `certificates.chunks`).
-- **Testing**: Node.js Native Test Runner (`node:test`, `node:assert`).
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 18, Vite, Tailwind CSS, React Router DOM, Lucide React, Axios, Canvas Confetti |
+| **Backend** | Node.js (ES Modules), Express.js, JWT, bcryptjs, Helmet, CORS, Express Rate Limit, Multer, PDF-Lib, QRCode, Adm-Zip |
+| **Database & Storage** | MongoDB, Mongoose ODM, MongoDB GridFS Bucket |
+| **Testing** | Node.js Native Test Runner (`node:test`, `node:assert`) |
 
 ---
 
-## 🚀 Quick Start Guide
+## 🚀 Getting Started
 
 ### 1. Prerequisites
 - **Node.js**: v18.0.0 or higher
-- **MongoDB**: Running locally at `mongodb://127.0.0.1:27017` (or remote cluster via URI)
+- **MongoDB**: Community Server v6.0+ (running locally or remote cluster via connection string)
 
-### 2. Installation
+### 2. Repository Setup
 ```bash
-# Clone or navigate to the repository
-cd aws-sbg-aimt
+# Clone the repository
+git clone https://github.com/aimtsbglprashant-coder/AWS-SBG-website.git
+cd AWS-SBG-website
 
-# Install root, server, and client dependencies
+# Install dependencies across monorepo
 npm install
 npm --prefix server install
 npm --prefix client install
 ```
 
-### 3. Environment Variables
-Server configuration in `aws-sbg-aimt/server/.env`:
+### 3. Environment Configuration
+Create environment configuration files using the provided `.env.example` templates:
+
+#### Backend (`server/.env`):
 ```env
 PORT=5050
 NODE_ENV=development
 MONGO_URI=mongodb://127.0.0.1:27017/aws_sbg_aimt
-JWT_SECRET=aws_sbg_aimt_super_secure_jwt_token_secret_key_2026_aimt
-CERT_TOKEN_SECRET=aws_sbg_aimt_certificate_access_token_secret_9988
+JWT_SECRET=your_super_secret_jwt_key
+JWT_EXPIRES_IN=7d
+CERT_TOKEN_SECRET=your_cert_access_token_secret
 CLIENT_URL=http://localhost:5174
-INITIAL_ADMIN_NAME="AWS SBG Lead Administrator"
+INITIAL_ADMIN_NAME="AWS SBG Administrator"
 INITIAL_ADMIN_EMAIL=admin@awssbg-aimt.org
-INITIAL_ADMIN_PASSWORD=AwsSbg@Aimt2026!
+INITIAL_ADMIN_PASSWORD=your_secure_admin_password
 ```
 
-### 4. Database Seeding
-Seed the initial database with administrator accounts, events, leadership team, achievements, gallery albums, and sample PDF certificates in GridFS:
+#### Frontend (`client/.env`):
+```env
+VITE_API_URL=http://localhost:5050/api
+```
+
+### 4. Database Initialization
+Initialize the database with default settings, initial admin account, and structure:
 ```bash
 npm run seed
 ```
 
 ### 5. Running the Application
 
-#### Option A: Unified Production Mode (Frontend + Backend on Port 5050)
-Build the frontend and run the production server:
+#### Development Mode (Concurrent with Vite HMR):
+```bash
+npm run dev
+```
+- **Frontend App**: `http://localhost:5174`
+- **Backend API**: `http://localhost:5050`
+- **API Health Check**: `http://localhost:5050/health`
+
+#### Production Build & Serve:
 ```bash
 npm run build
 npm start
 ```
-Access the application at: **`http://localhost:5050`**
-
-#### Option B: Development Mode (Hot-Reload on 5174 + API on 5050)
-```bash
-npm run dev
-```
-- Client with Vite HMR: **`http://localhost:5174`**
-- Server REST API: **`http://localhost:5050`**
+The Express backend serves the optimized client bundle on `http://localhost:5050`.
 
 ---
 
-## 🧪 Automated Test Suite (100% Pass)
+## 🧪 Automated Testing
 
-Execute the end-to-end automated test suite:
+The project includes an end-to-end integration and unit test suite verifying database models, API routes, security guards, and certificate generation:
+
 ```bash
 npm test
 ```
-**Test Coverage:**
-- `✔ 1. Public Stats Endpoint returns real DB metrics`
-- `✔ 2. Public Events Endpoint returns seeded events and captures test event`
-- `✔ 3. Team Leadership strictly returns ONLY 3 positions (Faculty Advisor, Deputy HOD, HOD)`
-- `✔ 4. Admin Authentication returns valid JWT token`
-- `✔ 5. Two-Step External Meetup Registration Flow`
-- `✔ 6. QR Attendance Verification and Duplicate Prevention`
-- `✔ 7. Integrated CertifyHub Certificate Retrieval & Streaming Preview`
-- `✔ 8. Admin CSV Exports & Protected Metrics`
-- `✔ 9. Public Contact Inquiry Submission`
+
+**Test Coverage Highlights:**
+- Public statistics calculation from live collections
+- Event querying and upcoming/past lifecycle handling
+- Institutional leadership hierarchy compliance
+- Admin authentication and JWT token verification
+- Two-step external Meetup registration flow
+- QR attendance verification and duplicate prevention
+- CertifyHub GridFS certificate retrieval and streaming
+- Protected administrative CSV data exports
+- Contact inquiry submission and validation
 
 ---
 
-## 🔑 Default Credentials & Test Data
-
-### Admin CMS Portal
-- **URL**: `http://localhost:5050/admin/login`
-- **Email**: `admin@awssbg-aimt.org`
-- **Password**: `AwsSbg@Aimt2026!`
-- *(Includes a one-click "Auto-fill Demo" button on login screen)*
-
-### Pre-Seeded CertifyHub Test Participants
-Visit `http://localhost:5050/certifications` and select **Cloud Quest – The First Step into AWS**:
-- **Participant 1**: Email `lokesh@example.com` | Roll Number `230001`
-- **Participant 2**: Email `rajan@example.com` | Roll Number `230002`
-- **Participant 3**: Email `rashi@example.com` | Roll Number `230003`
-
----
-
-## 🏛️ Institutional Leadership Structure
-
-| Position | Official Role | Department |
-|---|---|---|
-| **Dr. Priya Verma** | Faculty Advisor | Department of Computer Science & Engineering |
-| **Er. Abhishek Kumar** | Deputy HOD – CSE Department | Department of Computer Science & Engineering |
-| **Prof. (Dr.) Rajesh Pathak** | HOD – CSE Department | Department of Computer Science & Engineering |
-
----
-
-## 📂 Project Directory Structure
+## 📂 Project Structure
 
 ```
-aws-sbg-aimt/
-├── client/                      # Vite + React Frontend
-│   ├── public/                  # Static assets & SVG logo
+AWS-SBG-website/
+├── client/                      # Frontend Application (React + Vite)
+│   ├── public/                  # Public static assets & SVG branding
 │   ├── src/
-│   │   ├── api/                 # Axios configured instance
+│   │   ├── api/                 # Axios HTTP client configuration
+│   │   ├── assets/              # Icons, logos, and illustration assets
 │   │   ├── components/
-│   │   │   ├── common/          # Navbar & Footer
-│   │   │   └── home/            # Hero, Stats, Events, Team, etc.
-│   │   ├── context/             # AuthContext (JWT session)
-│   │   ├── layouts/             # AdminLayout CMS sidebar
-│   │   ├── pages/               # Public pages (Home, Events, Team, CertifyHub...)
-│   │   │   └── admin/           # 10 Admin CMS management modules
-│   │   ├── App.jsx              # Central router configuration
-│   │   ├── main.jsx             # React DOM entrypoint
-│   │   └── index.css            # Custom neo-brutalist Tailwind utilities
-│   ├── index.html
-│   ├── tailwind.config.js       # Neo-brutalism theme & custom colors
-│   └── vite.config.js           # Proxy configuration to port 5050
+│   │   │   ├── common/          # Navigation bar, footer, shared UI components
+│   │   │   └── home/            # Hero, stats, events, and preview sections
+│   │   ├── context/             # Authentication & session context
+│   │   ├── hooks/               # Custom React hooks
+│   │   ├── layouts/             # Public and Admin CMS layouts
+│   │   ├── pages/               # Public route views & Admin CMS sub-pages
+│   │   │   └── admin/           # Administrative management consoles
+│   │   ├── routes/              # Application route definitions
+│   │   ├── services/            # Frontend API client services
+│   │   ├── utils/               # Formatting and helper utilities
+│   │   ├── App.jsx              # Root component
+│   │   ├── main.jsx             # React entrypoint
+│   │   └── index.css            # Tailwind CSS & neo-brutalist theme rules
+│   ├── tailwind.config.js       # Color tokens, shadows, and design presets
+│   └── vite.config.js           # Vite build and dev proxy configuration
 │
-├── server/                      # Node.js + Express Backend
+├── server/                      # Backend REST API (Node.js + Express)
 │   ├── src/
-│   │   ├── config/              # MongoDB connection & GridFS bucket init
-│   │   ├── controllers/         # REST API Controllers
-│   │   ├── middleware/          # JWT auth, rate limiters, upload validation
-│   │   ├── models/              # Mongoose schemas with compound indexes
+│   │   ├── config/              # Database connection and GridFS initialization
+│   │   ├── controllers/         # REST API request handlers
+│   │   ├── middleware/          # Auth, error handling, rate limiting, Multer
+│   │   ├── models/              # Mongoose data schemas
 │   │   ├── routes/              # Express API route modules
-│   │   ├── scripts/             # seed.js (full database populator)
-│   │   ├── services/            # Storage (GridFS), QR, Registration, CertifyHub
-│   │   ├── validators/          # Input sanitization & PDF magic byte validation
-│   │   ├── app.js               # Express application definition
-│   │   └── server.js            # Server entrypoint
-│   ├── tests/
-│   │   └── aws_sbg.test.js      # 9 comprehensive automated tests
-│   ├── sample-upload/           # Ready-to-use sample ZIP & CSV files
+│   │   ├── scripts/             # Database seeding and cleanup utilities
+│   │   ├── services/            # GridFS storage, QR codes, certificate generator
+│   │   ├── utils/               # Server utility functions
+│   │   ├── validators/          # Input sanitization and payload validators
+│   │   ├── app.js               # Express application setup
+│   │   └── server.js            # Server listener entrypoint
+│   ├── tests/                   # Automated integration test suite
+│   ├── sample-upload/           # Sample bulk upload templates (ZIP & CSV)
 │   └── package.json
 │
-├── package.json                 # Monorepo scripts (dev, build, seed, test)
-└── README.md                    # Complete technical documentation
+├── .gitignore                   # Excludes dependencies, logs, and .env secrets
+├── package.json                 # Monorepo root scripts
+└── README.md                    # Project documentation
 ```
 
 ---
 
 ## 🛡️ Security Implementations
 
-- **Persistent GridFS Abstraction**: Direct streaming without storing unprotected physical files on local disks.
-- **Magic Byte Validation**: Uploaded certificates are verified for `%PDF-` (`0x25 0x50 0x44 0x46 0x2D`) binary signature.
-- **Signed Short-Lived Tokens**: PDF preview and download links use signed JWT access tokens expiring in 30 minutes.
-- **Zip-Slip & Bomb Protection**: Bulk ingestion verifies file path canonicalization and caps uncompressed byte quotas.
-- **Rate Limiting**: Tiered limiters for registration, attendance QR scanning, certificate downloads, and admin logins.
-- **Audit Logging**: Comprehensive admin activity tracking in MongoDB `ActivityLog` collection.
+- **MongoDB GridFS Persistence**: Certificates are streamed directly from MongoDB GridFS chunks without exposing physical file paths.
+- **File Validation & Magic Bytes**: Certificate upload pipelines inspect binary headers for the `%PDF-` signature to block malicious file spoofing.
+- **Signed Short-Lived Tokens**: Certificate preview and download URLs use time-limited cryptographic tokens.
+- **Zip-Slip & Resource Protection**: Bulk decompression validates canonical file target paths and limits archive sizes.
+- **Layered Rate Limiting**: Dedicated rate limits for login attempts, registration submissions, and public certificate lookups.
+- **Secure HTTP Headers & CORS**: Configured with Helmet and origin whitelisting.
+- **Audit Logging**: All administrative actions are recorded with timestamps, action codes, and user agents.
 
 ---
 
-© 2026 AWS Student Builder Group at Ambalika Institute of Management & Technology (AIMT), Lucknow, UP, India.
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
