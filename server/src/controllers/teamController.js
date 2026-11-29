@@ -1,12 +1,123 @@
 import { TeamMember } from '../models/TeamMember.js';
+import { studentLeader as defaultLeader, coreTeams as defaultCoreTeams } from '../data/teamData.js';
+
+/**
+ * Helper to ensure student leader and core team members exist in DB.
+ * Also cleans up any old event-logistics or event-discipline entries.
+ */
+async function ensureStudentTeamsSeeded() {
+  try {
+    // 1. Remove removed teams (event-logistics, event-discipline)
+    await TeamMember.deleteMany({
+      teamId: { $in: ['event-logistics', 'event-discipline'] }
+    });
+
+    // 2. Ensure institutional leadership is flagged as institutional
+    await TeamMember.updateMany(
+      { designation: { $in: ['Faculty Advisor', 'Deputy HOD – CSE Department', 'HOD – CSE Department'] } },
+      { $set: { category: 'institutional', roleType: 'mentor' } }
+    );
+
+    // 3. Check if student members already exist
+    const studentCount = await TeamMember.countDocuments({
+      category: { $in: ['student_leader', 'student_team'] }
+    });
+
+    if (studentCount === 0) {
+      console.log('[TeamController] Seeding student leader and 6 core teams into MongoDB...');
+
+      // Seed Student Leader
+      await TeamMember.create({
+        name: defaultLeader.name,
+        designation: defaultLeader.role,
+        category: 'student_leader',
+        roleType: 'leader',
+        department: defaultLeader.institution,
+        year: defaultLeader.year || '4th Year',
+        branch: defaultLeader.branch || 'CSE',
+        biography: defaultLeader.description,
+        profileImage: defaultLeader.profileImage,
+        linkedIn: defaultLeader.linkedIn,
+        displayOrder: 1,
+        isPublished: true
+      });
+
+      // Seed 6 core teams
+      let order = 10;
+      for (const team of defaultCoreTeams) {
+        // Head
+        await TeamMember.create({
+          name: team.head.name,
+          designation: team.head.designation || `${team.name} Head`,
+          category: 'student_team',
+          teamId: team.id,
+          roleType: 'head',
+          department: team.name,
+          year: team.head.year,
+          branch: team.head.branch,
+          profileImage: team.head.profileImage,
+          linkedIn: team.head.linkedIn || '',
+          badge: 'Team Head',
+          displayOrder: order++,
+          isPublished: true
+        });
+
+        // Co-Head
+        await TeamMember.create({
+          name: team.coHead.name,
+          designation: team.coHead.designation || `${team.name} Co-Head`,
+          category: 'student_team',
+          teamId: team.id,
+          roleType: 'co-head',
+          department: team.name,
+          year: team.coHead.year,
+          branch: team.coHead.branch,
+          profileImage: team.coHead.profileImage,
+          linkedIn: team.coHead.linkedIn || '',
+          badge: 'Co-Head',
+          displayOrder: order++,
+          isPublished: true
+        });
+
+        // Members
+        for (const member of team.members) {
+          await TeamMember.create({
+            name: member.name,
+            designation: member.designation || 'Core Member',
+            category: 'student_team',
+            teamId: team.id,
+            roleType: 'member',
+            department: team.name,
+            year: member.year,
+            branch: member.branch,
+            profileImage: member.profileImage || '',
+            linkedIn: member.linkedIn || '',
+            displayOrder: order++,
+            isPublished: true
+          });
+        }
+      }
+      console.log('[TeamController] Successfully seeded student leader and functional teams.');
+    }
+  } catch (err) {
+    console.error('[TeamController] Error during student team seeding:', err.message);
+  }
+}
 
 export const teamController = {
   /**
-   * Public: List Leadership Profiles (ONLY 3: Faculty Advisor, Deputy HOD, HOD)
+   * Public: List Leadership Profiles (STRICT REQUIREMENT: ONLY 3: Faculty Advisor, Deputy HOD, HOD)
    */
   async getTeam(req, res) {
     try {
-      const team = await TeamMember.find({ isPublished: true }).sort({ displayOrder: 1 });
+      const team = await TeamMember.find({
+        isPublished: true,
+        $or: [
+          { category: 'institutional' },
+          { designation: { $in: ['Faculty Advisor', 'Deputy HOD – CSE Department', 'HOD – CSE Department'] } }
+        ]
+      }).sort({ displayOrder: 1 });
+
       return res.status(200).json({ success: true, count: team.length, team });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -14,18 +125,101 @@ export const teamController = {
   },
 
   /**
-   * Public: List Student Builder Core Teams (Heads, Co-Heads, Members & Leader)
+   * Public: List Student Builder Core Teams (Leader, Heads, Co-Heads, Members for 6 departments)
    */
   async getStudentTeams(req, res) {
     try {
-      const { studentLeader, coreTeams } = await import('../data/teamData.js');
+      await ensureStudentTeamsSeeded();
+
+      // Fetch leader
+      const dbLeader = await TeamMember.findOne({
+        category: 'student_leader',
+        isPublished: true
+      });
+
+      const leader = dbLeader ? {
+        _id: dbLeader._id,
+        name: dbLeader.name,
+        role: dbLeader.designation,
+        organization: 'AWS Builder Group at AIMT',
+        institution: dbLeader.department || defaultLeader.institution,
+        location: 'Lucknow',
+        badge: 'Student Leader',
+        year: dbLeader.year || '4th Year',
+        branch: dbLeader.branch || 'CSE',
+        profileImage: dbLeader.profileImage || defaultLeader.profileImage,
+        linkedIn: dbLeader.linkedIn || defaultLeader.linkedIn,
+        description: dbLeader.biography || defaultLeader.description
+      } : defaultLeader;
+
+      // Fetch all student team members from DB
+      const dbMembers = await TeamMember.find({
+        category: 'student_team',
+        isPublished: true
+      }).sort({ displayOrder: 1 });
+
+      // Group into the 6 core functional departments
+      const teams = defaultCoreTeams.map(baseTeam => {
+        const teamDocs = dbMembers.filter(m => m.teamId === baseTeam.id);
+        
+        const headDoc = teamDocs.find(m => m.roleType === 'head');
+        const coHeadDoc = teamDocs.find(m => m.roleType === 'co-head');
+        const memberDocs = teamDocs.filter(m => m.roleType === 'member');
+
+        const head = headDoc ? {
+          _id: headDoc._id,
+          name: headDoc.name,
+          role: 'Head',
+          designation: headDoc.designation,
+          year: headDoc.year,
+          branch: headDoc.branch,
+          badge: 'Team Head',
+          profileImage: headDoc.profileImage || baseTeam.head.profileImage,
+          linkedIn: headDoc.linkedIn || ''
+        } : baseTeam.head;
+
+        const coHead = coHeadDoc ? {
+          _id: coHeadDoc._id,
+          name: coHeadDoc.name,
+          role: 'Co-Head',
+          designation: coHeadDoc.designation,
+          year: coHeadDoc.year,
+          branch: coHeadDoc.branch,
+          badge: 'Co-Head',
+          profileImage: coHeadDoc.profileImage || baseTeam.coHead.profileImage,
+          linkedIn: coHeadDoc.linkedIn || ''
+        } : baseTeam.coHead;
+
+        const members = memberDocs.length > 0
+          ? memberDocs.map(m => ({
+              _id: m._id,
+              name: m.name,
+              role: 'Member',
+              designation: m.designation,
+              year: m.year,
+              branch: m.branch,
+              profileImage: m.profileImage,
+              linkedIn: m.linkedIn || ''
+            }))
+          : baseTeam.members;
+
+        return {
+          ...baseTeam,
+          head,
+          coHead,
+          members
+        };
+      });
+
+      const totalMembers = teams.reduce((acc, t) => acc + t.members.length + 2, 1);
+
       return res.status(200).json({
         success: true,
-        leader: studentLeader,
-        teams: coreTeams,
+        leader,
+        teams,
         summary: {
-          totalDepartments: coreTeams.length,
-          totalMembers: coreTeams.reduce((acc, t) => acc + t.members.length + 2, 1)
+          totalDepartments: teams.length,
+          totalMembers
         }
       });
     } catch (error) {
@@ -34,11 +228,12 @@ export const teamController = {
   },
 
   /**
-   * Admin: List all team profiles
+   * Admin: List all team profiles (Mentors, Leader, Department Teams)
    */
   async adminListTeam(req, res) {
     try {
-      const team = await TeamMember.find().sort({ displayOrder: 1 });
+      await ensureStudentTeamsSeeded();
+      const team = await TeamMember.find().sort({ category: 1, teamId: 1, displayOrder: 1, createdAt: 1 });
       return res.status(200).json({ success: true, count: team.length, team });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -46,11 +241,32 @@ export const teamController = {
   },
 
   /**
-   * Admin: Create/Add leadership profile
+   * Admin: Create/Add team profile
    */
   async createTeamMember(req, res) {
     try {
-      const { name, designation, department, biography, profileImage, linkedIn, displayOrder, isPublished } = req.body;
+      const {
+        name,
+        designation,
+        category,
+        teamId,
+        roleType,
+        department,
+        year,
+        branch,
+        biography,
+        bio,
+        profileImage,
+        avatarUrl,
+        linkedIn,
+        linkedinUrl,
+        email,
+        badge,
+        displayOrder,
+        order,
+        isPublished
+      } = req.body;
+
       if (!name || !designation) {
         return res.status(400).json({ success: false, message: 'Name and designation are required' });
       }
@@ -58,15 +274,22 @@ export const teamController = {
       const member = await TeamMember.create({
         name: name.trim(),
         designation: designation.trim(),
+        category: category || 'student_team',
+        teamId: teamId || '',
+        roleType: roleType || 'member',
         department: department || 'Department of Computer Science & Engineering',
-        biography: biography || '',
-        profileImage: profileImage || '',
-        linkedIn: linkedIn || '',
-        displayOrder: displayOrder !== undefined ? displayOrder : 0,
+        year: year || '',
+        branch: branch || '',
+        biography: biography || bio || '',
+        profileImage: profileImage || avatarUrl || '',
+        linkedIn: linkedIn || linkedinUrl || '',
+        email: email || '',
+        badge: badge || '',
+        displayOrder: displayOrder !== undefined ? displayOrder : (order !== undefined ? order : 10),
         isPublished: isPublished !== undefined ? isPublished : true
       });
 
-      return res.status(201).json({ success: true, message: 'Profile created', member });
+      return res.status(201).json({ success: true, message: 'Profile created successfully', member });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -78,9 +301,25 @@ export const teamController = {
   async updateTeamMember(req, res) {
     try {
       const { id } = req.params;
-      const member = await TeamMember.findByIdAndUpdate(id, req.body, { new: true });
+      const updates = { ...req.body };
+
+      // Normalize frontend aliases
+      if (updates.avatarUrl && !updates.profileImage) {
+        updates.profileImage = updates.avatarUrl;
+      }
+      if (updates.bio && !updates.biography) {
+        updates.biography = updates.bio;
+      }
+      if (updates.linkedinUrl && !updates.linkedIn) {
+        updates.linkedIn = updates.linkedinUrl;
+      }
+      if (updates.order !== undefined && updates.displayOrder === undefined) {
+        updates.displayOrder = updates.order;
+      }
+
+      const member = await TeamMember.findByIdAndUpdate(id, updates, { new: true });
       if (!member) return res.status(404).json({ success: false, message: 'Profile not found' });
-      return res.status(200).json({ success: true, message: 'Profile updated', member });
+      return res.status(200).json({ success: true, message: 'Profile updated successfully', member });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -92,8 +331,9 @@ export const teamController = {
   async deleteTeamMember(req, res) {
     try {
       const { id } = req.params;
-      await TeamMember.findByIdAndDelete(id);
-      return res.status(200).json({ success: true, message: 'Profile deleted' });
+      const member = await TeamMember.findByIdAndDelete(id);
+      if (!member) return res.status(404).json({ success: false, message: 'Profile not found' });
+      return res.status(200).json({ success: true, message: 'Profile deleted successfully' });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }

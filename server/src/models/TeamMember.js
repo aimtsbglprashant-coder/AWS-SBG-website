@@ -2,8 +2,10 @@ import mongoose from 'mongoose';
 
 /**
  * Team Member Model
- * STRICT REQUIREMENT: Only 3 leadership roles (Faculty Advisor, Deputy HOD, HOD)
- * No Mentors or general team members.
+ * Supports:
+ * - Institutional Leadership (Faculty Advisor, Deputy HOD, HOD - strictly 3 for Test 3)
+ * - Student Chapter Leader (Prashant Singh)
+ * - Functional Department Teams (Heads, Co-Heads, Members for 6 departments)
  */
 const teamMemberSchema = new mongoose.Schema({
   name: {
@@ -14,6 +16,33 @@ const teamMemberSchema = new mongoose.Schema({
   designation: {
     type: String,
     required: [true, 'Designation is required'],
+    trim: true,
+  },
+  category: {
+    type: String,
+    enum: ['institutional', 'student_leader', 'student_team'],
+    default: 'student_team',
+    index: true,
+  },
+  teamId: {
+    type: String,
+    default: '',
+    trim: true,
+    index: true,
+  },
+  roleType: {
+    type: String,
+    enum: ['head', 'co-head', 'member', 'leader', 'mentor'],
+    default: 'member',
+  },
+  year: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  branch: {
+    type: String,
+    default: '',
     trim: true,
   },
   department: {
@@ -29,8 +58,19 @@ const teamMemberSchema = new mongoose.Schema({
   profileImage: {
     type: String,
     default: '',
+    trim: true,
   },
   linkedIn: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  email: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  badge: {
     type: String,
     default: '',
     trim: true,
