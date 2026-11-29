@@ -57,7 +57,6 @@ export const Footer = () => {
               <li><Link to="/about" className="hover:text-[#B7FF26]">About Us</Link></li>
               <li><Link to="/events" className="hover:text-[#B7FF26]">Events & Meetups</Link></li>
               <li><Link to="/team" className="hover:text-[#B7FF26]">Institutional Leadership</Link></li>
-              <li><Link to="/achievements" className="hover:text-[#B7FF26]">Achievements</Link></li>
               <li><Link to="/gallery" className="hover:text-[#B7FF26]">Event Gallery</Link></li>
               <li><Link to="/certifications" className="hover:text-[#B7FF26]">E-Certifications (CertifyHub)</Link></li>
               <li><Link to="/contact" className="hover:text-[#B7FF26]">Contact Community</Link></li>

@@ -49,7 +49,7 @@ The **AWS Student Builder Group (AIMT)** web platform is a full-stack MERN appli
 
 6. **Comprehensive Admin CMS**:
    - Role-based JWT authentication with protected HTTP-only cookie sessions.
-   - Full management modules for Events, Registrations, Attendance, Certifications (CertifyHub), Team Leadership, Achievements, Gallery, Contact Messages, and Website Settings.
+   - Full management modules for Events, Registrations, Attendance, Certifications (CertifyHub), Team Leadership, Gallery, Contact Messages, and Website Settings.
    - Audit logging for administrative operations.
 
 ---

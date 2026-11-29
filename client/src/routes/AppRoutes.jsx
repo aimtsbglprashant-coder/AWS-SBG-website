@@ -13,7 +13,6 @@ import { Events } from '../pages/Events';
 import { EventDetail } from '../pages/EventDetail';
 import { QRVerifyAttendance } from '../pages/QRVerifyAttendance';
 import { Team } from '../pages/Team';
-import { Achievements } from '../pages/Achievements';
 import { Gallery } from '../pages/Gallery';
 import { Certifications } from '../pages/Certifications';
 import Contact from '../pages/Contact';
@@ -27,7 +26,6 @@ import AdminRegistrations from '../pages/admin/AdminRegistrations';
 import AdminAttendance from '../pages/admin/AdminAttendance';
 import AdminCertifications from '../pages/admin/AdminCertifications';
 import AdminTeam from '../pages/admin/AdminTeam';
-import AdminAchievements from '../pages/admin/AdminAchievements';
 import AdminGallery from '../pages/admin/AdminGallery';
 import AdminMessages from '../pages/admin/AdminMessages';
 import AdminContentSettings from '../pages/admin/AdminContentSettings';
@@ -111,7 +109,6 @@ export const AppRoutes = () => {
           <Route path="/events/:slug" element={<EventDetail />} />
           <Route path="/attendance/verify" element={<QRVerifyAttendance />} />
           <Route path="/team" element={<Team />} />
-          <Route path="/achievements" element={<Achievements />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/certifications" element={<Certifications />} />
           <Route path="/contact" element={<Contact />} />
@@ -136,7 +133,6 @@ export const AppRoutes = () => {
           <Route path="attendance" element={<AdminAttendance />} />
           <Route path="certifications" element={<AdminCertifications />} />
           <Route path="team" element={<AdminTeam />} />
-          <Route path="achievements" element={<AdminAchievements />} />
           <Route path="gallery" element={<AdminGallery />} />
           <Route path="messages" element={<AdminMessages />} />
           <Route path="settings" element={<AdminContentSettings />} />

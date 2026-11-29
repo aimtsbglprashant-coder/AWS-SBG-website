@@ -16,7 +16,6 @@ export const Navbar = () => {
     { label: 'About', path: '/about' },
     { label: 'Events', path: '/events' },
     { label: 'Team', path: '/team' },
-    { label: 'Achievements', path: '/achievements' },
     { label: 'Gallery', path: '/gallery' },
     { label: 'Certifications', path: '/certifications', badge: 'CertifyHub' },
     { label: 'Contact', path: '/contact' },

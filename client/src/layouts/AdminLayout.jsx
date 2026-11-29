@@ -7,7 +7,6 @@ import {
   CheckSquare,
   Award,
   UserCheck,
-  Trophy,
   Image,
   Mail,
   Settings,
@@ -37,7 +36,6 @@ const AdminLayout = () => {
     { name: 'Attendance', path: '/admin/attendance', icon: CheckSquare },
     { name: 'Certifications', path: '/admin/certifications', icon: Award, badge: 'CertifyHub' },
     { name: 'Team Leadership', path: '/admin/team', icon: UserCheck },
-    { name: 'Achievements', path: '/admin/achievements', icon: Trophy },
     { name: 'Gallery', path: '/admin/gallery', icon: Image },
     { name: 'Messages', path: '/admin/messages', icon: Mail },
     { name: 'Website Settings', path: '/admin/settings', icon: Settings }
