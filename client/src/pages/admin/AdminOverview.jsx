@@ -311,7 +311,13 @@ const AdminOverview = () => {
                         </span>
                       </div>
                       <p className="text-xs text-dark/80 font-medium mt-0.5 truncate">
-                        {log.details || log.entityType}
+                        {typeof log.details === 'string'
+                          ? log.details
+                          : log.details && typeof log.details === 'object'
+                            ? (log.details.adminEmail
+                                ? `Session: ${log.details.adminEmail} (${log.details.role || 'admin'})`
+                                : log.details.title || log.details.name || log.details.action || JSON.stringify(log.details))
+                            : (log.entityType || 'Action logged successfully')}
                       </p>
                       <div className="text-[10px] font-bold text-primary mt-0.5">
                         By: {log.performedBy?.name || 'Administrator'}

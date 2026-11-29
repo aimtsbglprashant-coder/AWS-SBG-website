@@ -19,6 +19,36 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
+class AdminErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error, errorInfo) {
+    console.error('[Admin CMS ErrorBoundary caught]:', error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="bg-red-50 border-3 border-dark rounded-2xl p-6 shadow-neo">
+          <h3 className="font-black text-dark text-base uppercase mb-2">Module Encountered an Error</h3>
+          <p className="text-xs text-red-700 font-bold mb-4">{this.state.error?.message || 'Unexpected error'}</p>
+          <button
+            onClick={() => { this.setState({ hasError: false }); window.location.reload(); }}
+            className="btn-brutal-purple px-4 py-2 rounded-xl text-xs uppercase cursor-pointer"
+          >
+            Reload Module
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const AdminLayout = () => {
   const { admin, logout } = useAuth();
   const navigate = useNavigate();
@@ -186,7 +216,9 @@ const AdminLayout = () => {
         </header>
 
         <div className="p-4 sm:p-6 lg:p-8 flex-1">
-          <Outlet />
+          <AdminErrorBoundary>
+            <Outlet />
+          </AdminErrorBoundary>
         </div>
       </main>
 
