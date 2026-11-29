@@ -32,12 +32,19 @@ const AdminLogin = () => {
       setSubmitting(true);
       setError('');
       await login(email.trim(), password);
-      navigate(from, { replace: true });
+      const target = (from && from !== '/admin/login' && from !== '/admin/dashboard' && from.startsWith('/admin')) ? from : '/admin';
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Authentication failed. Please verify credentials.');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleFillCredentials = () => {
+    setEmail('admin@awssbg-aimt.org');
+    setPassword('AwsSbg@Aimt2026!');
+    setError('');
   };
 
   return (
@@ -139,6 +146,14 @@ const AdminLogin = () => {
                   <ArrowRight className="w-4 h-4 text-[#B7FF26]" />
                 </>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleFillCredentials}
+              className="w-full bg-[#FFD329] hover:bg-[#E6BA15] text-[#17131F] font-black uppercase text-xs tracking-wider py-3 rounded-xl border-2 border-[#17131F] shadow-[3px_3px_0px_0px_#17131F] hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center justify-center gap-1.5 cursor-pointer mt-2"
+            >
+              <span>🔑 Auto-Fill Admin Credentials</span>
             </button>
           </form>
 

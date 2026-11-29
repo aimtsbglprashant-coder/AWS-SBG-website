@@ -117,6 +117,7 @@ export const AppRoutes = () => {
 
         {/* Admin Login Route */}
         <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/dashboard" element={<Navigate to="/admin" replace />} />
 
         {/* Protected Admin CMS Routes */}
         <Route
@@ -128,6 +129,7 @@ export const AppRoutes = () => {
           }
         >
           <Route index element={<AdminOverview />} />
+          <Route path="dashboard" element={<AdminOverview />} />
           <Route path="events" element={<AdminEvents />} />
           <Route path="registrations" element={<AdminRegistrations />} />
           <Route path="attendance" element={<AdminAttendance />} />

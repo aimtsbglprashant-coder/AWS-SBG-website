@@ -72,7 +72,7 @@ export const Navbar = () => {
           <div className="hidden lg:flex items-center gap-3">
             {admin ? (
               <Link
-                to="/admin/dashboard"
+                to="/admin"
                 className="btn-brutal-purple px-4 py-2 rounded-xl text-xs uppercase flex items-center gap-1.5"
               >
                 <Shield className="w-3.5 h-3.5 text-[#B7FF26]" />
@@ -128,7 +128,7 @@ export const Navbar = () => {
           <div className="pt-2">
             {admin ? (
               <Link
-                to="/admin/dashboard"
+                to="/admin"
                 onClick={() => setIsOpen(false)}
                 className="btn-brutal-purple block text-center py-2.5 rounded-xl text-xs uppercase"
               >
