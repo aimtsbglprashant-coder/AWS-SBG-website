@@ -23,19 +23,6 @@ export const Navbar = () => {
 
   return (
     <nav className="sticky top-0 z-50 bg-[#FFFEFA]/95 backdrop-blur-md border-b-[3px] border-[#17131F]">
-      
-      {/* Top Notification Strip */}
-      <div className="bg-[#B7FF26] text-[#17131F] py-1 px-4 border-b-2 border-[#17131F] text-[11px] font-black tracking-wider uppercase flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#6325E8] animate-ping" />
-          <span>Ambalika Institute of Management & Technology (AIMT), Lucknow</span>
-        </div>
-        <div className="hidden sm:flex items-center gap-4 text-[10px]">
-          <span>⚡ Student-Led Cloud Computing Community</span>
-          <span>★ Department of Computer Science & Engineering</span>
-        </div>
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           
