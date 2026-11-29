@@ -4,8 +4,9 @@ import { requireAdmin } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
-// Public: ONLY 3 positions
+// Public routes
 router.get('/', teamController.getTeam);
+router.get('/student-teams', teamController.getStudentTeams);
 
 // Admin CRUD
 router.get('/admin/list', requireAdmin, teamController.adminListTeam);

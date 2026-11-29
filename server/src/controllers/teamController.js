@@ -14,6 +14,26 @@ export const teamController = {
   },
 
   /**
+   * Public: List Student Builder Core Teams (Heads, Co-Heads, Members & Leader)
+   */
+  async getStudentTeams(req, res) {
+    try {
+      const { studentLeader, coreTeams } = await import('../data/teamData.js');
+      return res.status(200).json({
+        success: true,
+        leader: studentLeader,
+        teams: coreTeams,
+        summary: {
+          totalDepartments: coreTeams.length,
+          totalMembers: coreTeams.reduce((acc, t) => acc + t.members.length + 2, 1)
+        }
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
    * Admin: List all team profiles
    */
   async adminListTeam(req, res) {

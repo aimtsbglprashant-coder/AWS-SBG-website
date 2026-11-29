@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Building2, Linkedin, ArrowRight } from 'lucide-react';
+import { Building2, Linkedin, ArrowRight, Crown, Users } from 'lucide-react';
 import api from '../../api/axios';
 
 export const TeamPreviewSection = () => {
@@ -25,7 +25,7 @@ export const TeamPreviewSection = () => {
 
   return (
     <section className="py-20 bg-[#FFFEFA] border-b-[3px] border-[#17131F]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
@@ -44,7 +44,7 @@ export const TeamPreviewSection = () => {
             to="/team"
             className="btn-brutal-white px-4 py-2 rounded-xl text-xs uppercase flex items-center gap-1.5 self-start md:self-auto font-bold"
           >
-            Meet Full Leadership →
+            Meet Full Leadership & Teams →
           </Link>
         </div>
 
@@ -105,7 +105,40 @@ export const TeamPreviewSection = () => {
           )}
         </div>
 
+        {/* Core Student Builder Teams Showcase Banner */}
+        <div className="bg-[#FFFEFA] border-[3px] border-[#17131F] rounded-2xl p-6 sm:p-7 shadow-[6px_6px_0px_0px_#17131F] flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-[#6325E8] border-2 border-[#17131F] shadow-[3px_3px_0px_0px_#17131F] flex items-center justify-center shrink-0">
+              <Crown className="w-7 h-7 text-[#B7FF26]" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-[#B7FF26] text-[#17131F] border border-[#17131F]">
+                  Student Builder Group Leader
+                </span>
+                <span className="text-xs font-bold text-gray-500">8 Functional Departments</span>
+              </div>
+              <h3 className="font-display font-black text-xl text-[#17131F] mt-1">
+                Prashant Singh & 8 Core Builder Teams
+              </h3>
+              <p className="text-xs text-gray-600 font-semibold mt-0.5">
+                50+ Dedicated Student Builders across Technical, Events, Design, Outreach, Media, Logistics & Discipline.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/team"
+            className="btn-brutal-purple px-5 py-3 rounded-xl text-xs uppercase flex items-center gap-2 shrink-0"
+          >
+            <span>View All Teams & Members</span>
+            <ArrowRight className="w-4 h-4 text-[#B7FF26]" />
+          </Link>
+        </div>
+
       </div>
     </section>
   );
 };
+
+export default TeamPreviewSection;
