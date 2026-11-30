@@ -49,8 +49,12 @@ export const Footer = () => {
           {/* Brand Info & Mission (Col 1-5) */}
           <div className="md:col-span-5 space-y-5">
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 bg-[#1B2230] border border-white/20 flex items-center justify-center p-2 shrink-0">
-                <AwsLogo className="w-full h-auto text-white" />
+              <div className="w-12 h-12 rounded-sm overflow-hidden bg-white/5 border border-white/20 flex items-center justify-center p-1 shrink-0">
+                <img
+                  src="/aws-builder-group-logo.png"
+                  alt="AWS Builder Group at AIMT"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div>
                 <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight">

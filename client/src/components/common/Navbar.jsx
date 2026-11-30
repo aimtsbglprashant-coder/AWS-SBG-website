@@ -44,9 +44,13 @@ export const Navbar = () => {
           
           {/* Logo & Brand Identity */}
           <Link to="/" className="flex items-center gap-3 group select-none">
-            {/* Minimalist AWS Badge */}
-            <div className="w-10 h-10 bg-[#1B2230] border border-white/20 flex items-center justify-center p-2 group-hover:border-[#A855F7] transition-all">
-              <AwsLogo className="w-full h-auto text-white group-hover:text-[#A855F7] transition-colors" />
+            {/* Official Chapter Logo */}
+            <div className="w-10 h-10 rounded-sm overflow-hidden flex items-center justify-center bg-white/5 border border-white/20 group-hover:border-[#A855F7] transition-all shrink-0">
+              <img
+                src="/aws-builder-group-logo.png"
+                alt="AWS Builder Group at AIMT"
+                className="w-full h-full object-contain p-0.5"
+              />
             </div>
 
             <div>

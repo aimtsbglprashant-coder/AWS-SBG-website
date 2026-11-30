@@ -79,8 +79,8 @@ export const AdminLayout = () => {
       {/* Mobile Top Header */}
       <div className="md:hidden bg-[#11151D] text-white p-4 border-b border-white/10 flex items-center justify-between z-30 font-mono">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-[#A855F7] text-white flex items-center justify-center font-bold text-xs">
-            AWS
+          <div className="w-8 h-8 rounded-sm overflow-hidden bg-white/5 border border-white/20 flex items-center justify-center p-0.5 shrink-0">
+            <img src="/aws-builder-group-logo.png" alt="AWS SBG AIMT" className="w-full h-full object-contain" />
           </div>
           <div>
             <div className="text-xs font-bold text-white uppercase">AWS SBG AIMT</div>
@@ -104,8 +104,8 @@ export const AdminLayout = () => {
         {/* Brand Header */}
         <div className="p-6 border-b border-white/10">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-9 h-9 bg-[#A855F7] flex items-center justify-center font-mono font-bold text-xs text-white">
-              AWS
+            <div className="w-9 h-9 rounded-sm overflow-hidden bg-white/5 border border-white/20 flex items-center justify-center p-0.5 shrink-0">
+              <img src="/aws-builder-group-logo.png" alt="AWS SBG AIMT" className="w-full h-full object-contain" />
             </div>
             <div>
               <div className="font-mono font-bold text-sm text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
