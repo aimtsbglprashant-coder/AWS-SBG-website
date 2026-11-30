@@ -48,8 +48,8 @@ export default {
         }
       },
       fontFamily: {
-        mono: ['"Space Mono"', '"IBM Plex Mono"', 'monospace'],
-        display: ['"Space Mono"', '"IBM Plex Mono"', 'monospace'],
+        mono: ['"IBM Plex Mono"', 'monospace'],
+        display: ['"IBM Plex Mono"', 'monospace'],
         sans: ['"Inter"', 'system-ui', 'sans-serif'],
       },
       borderColor: {

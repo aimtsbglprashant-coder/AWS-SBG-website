@@ -28,11 +28,10 @@ export const HeroSection = () => {
             <div className="space-y-2">
               <h1 className="font-mono font-bold text-4xl sm:text-6xl lg:text-7xl text-white tracking-tight leading-[1.08] uppercase">
                 BUILD YOUR <br />
-                <span className="text-[#A855F7] relative inline-block">
+                <span className="text-[#A855F7] inline-block">
                   FUTURE
-                  <span className="absolute bottom-1 left-0 right-0 h-[3px] bg-[#EC45E8]" />
                 </span> IN THE <br />
-                <span className="text-white border-b-2 border-white/30 inline-block pb-1">
+                <span className="text-white inline-block">
                   CLOUD.
                 </span>
               </h1>
