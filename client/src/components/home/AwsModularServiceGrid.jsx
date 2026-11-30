@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 // Official AWS Logo Glyph (Minimal White Vector)
 const AwsLogoGlyph = ({ className = 'h-5 w-auto' }) => (
@@ -18,7 +18,6 @@ const AwsLogoGlyph = ({ className = 'h-5 w-auto' }) => (
  */
 const LambdaIcon = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" className={className}>
-    {/* Lambda Greek letter stylized as an architectural node */}
     <path d="M4 20L9.5 7.5L14 16.5L20 4" />
     <circle cx="20" cy="4" r="1.5" fill="currentColor" />
   </svg>
@@ -26,7 +25,6 @@ const LambdaIcon = ({ className = 'w-5 h-5' }) => (
 
 const Ec2Icon = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" className={className}>
-    {/* Clean compute instance box with core CPU pins */}
     <rect x="5" y="5" width="14" height="14" />
     <path d="M9 9h6v6H9z" />
     <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
@@ -35,7 +33,6 @@ const Ec2Icon = ({ className = 'w-5 h-5' }) => (
 
 const S3Icon = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" className={className}>
-    {/* Clean object storage bucket / stack cylinder */}
     <path d="M4 6c0-1.657 3.582-3 8-3s8 1.343 8 3v12c0 1.657-3.582 3-8 3s-8-1.343-8-3V6z" />
     <path d="M4 12c0 1.657 3.582 3 8 3s8-1.343 8-3" />
     <ellipse cx="12" cy="6" rx="8" ry="3" />
@@ -44,7 +41,6 @@ const S3Icon = ({ className = 'w-5 h-5' }) => (
 
 const BedrockIcon = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" className={className}>
-    {/* Neural network / foundation AI topology */}
     <rect x="3" y="3" width="6" height="6" />
     <rect x="15" y="3" width="6" height="6" />
     <rect x="9" y="15" width="6" height="6" />
@@ -57,13 +53,11 @@ const BedrockIcon = ({ className = 'w-5 h-5' }) => (
  */
 const MinimalCloudNetwork = ({ className = 'w-24 h-auto' }) => (
   <svg viewBox="0 0 100 60" fill="none" stroke="currentColor" strokeWidth="1.5" className={className}>
-    {/* Minimal 2D boundary */}
     <path
       d="M20 42 C12 42, 8 34, 15 26 C16 15, 34 11, 46 18 C54 9, 74 11, 76 23 C86 24, 90 33, 84 42 Z"
       strokeDasharray="2 2"
       strokeOpacity="0.8"
     />
-    {/* Connected internal topology nodes */}
     <line x1="30" y1="30" x2="50" y2="20" stroke="currentColor" strokeWidth="1.2" />
     <line x1="50" y1="20" x2="70" y2="30" stroke="currentColor" strokeWidth="1.2" />
     <line x1="30" y1="30" x2="50" y2="38" stroke="currentColor" strokeWidth="1.2" />
@@ -77,211 +71,257 @@ const MinimalCloudNetwork = ({ className = 'w-24 h-auto' }) => (
 
 /**
  * AwsModularServiceGrid
- * Design Direction: Neo-Brutalist Modular AWS Service Grid
- * Strictly preserves the existing website's visual identity with sharp rectangular geometry,
- * thin borders, monospace typography, purple outlines, and pink/orange solid blocks.
+ * Presents the neo-brutalist modular service grid INSIDE an official AWS Cloud Terminal window frame.
  */
 export const AwsModularServiceGrid = ({ className = '' }) => {
+  const [cursorVisible, setCursorVisible] = useState(true);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCursorVisible((v) => !v);
+    }, 530);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <div className={`relative select-none w-full max-w-[480px] ${className}`}>
-      {/* 
-        Modular Grid:
-        Desktop: 4 columns x 3 rows with consistent gap-3
-        Mobile: Clean 2-column stacked layout with consistent proportions
-      */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
-        
-        {/* ========================================================= */}
-        {/* 1. MAIN FEATURE TILE: Large Purple Square (2 cols x 2 rows) */}
-        {/* ========================================================= */}
-        <div className="col-span-2 row-span-2 aspect-square bg-[#A855F7] p-5 sm:p-6 flex flex-col justify-between rounded-none border border-white/20 transition-colors duration-200 hover:border-white/40">
-          {/* Top Brand Header */}
-          <div className="flex items-start justify-between">
-            <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-widest text-white/95 font-bold">
-              STUDENT BUILDER GROUP
-            </span>
-            <AwsLogoGlyph className="w-8 sm:w-9 h-auto text-white shrink-0 ml-2" />
-          </div>
-
-          {/* Minimal 2D Cloud / Network Topology Illustration */}
-          <div className="my-auto py-2 flex items-center justify-center text-white/85">
-            <MinimalCloudNetwork className="w-24 sm:w-28 h-auto" />
-          </div>
-
-          {/* Bottom Branding Title */}
-          <div>
-            <div className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-white uppercase leading-none">
-              AWS SBG
-            </div>
-            <p className="text-[10px] sm:text-[11px] text-white/90 font-mono tracking-wider mt-1.5 uppercase font-medium">
-              AIMT • LUCKNOW CHAPTER
-            </p>
-          </div>
+    <div
+      className={`relative w-full max-w-[500px] select-none rounded-none bg-[#11151D] border border-white/20 shadow-2xl font-mono ${className}`}
+    >
+      {/* ========================================================= */}
+      {/* AWS TERMINAL HEADER BAR                                   */}
+      {/* ========================================================= */}
+      <div className="bg-[#171C26] px-4 py-2.5 border-b border-white/15 flex items-center justify-between">
+        {/* Terminal Window Control Dots & Title */}
+        <div className="flex items-center gap-2">
+          <div className="w-2.5 h-2.5 rounded-full bg-[#E946E8]" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#FF9900]" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#A855F7]" />
+          <span className="text-[11px] text-text-secondary ml-1.5 font-bold tracking-wider uppercase">
+            aws-terminal // cloudshell
+          </span>
         </div>
 
-        {/* ========================================================= */}
-        {/* 2. SUPPORTING TILE: AWS Lambda (Col 3, Row 1 on desktop)  */}
-        {/* ========================================================= */}
-        <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-3 sm:p-3.5 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
-              LAMBDA
-            </span>
-            <div className="w-1.5 h-1.5 bg-[#A855F7]" />
+        {/* Region Status Pill */}
+        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#1B2230] border border-white/10 text-[10px]">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-white font-medium">ap-south-1</span>
+        </div>
+      </div>
+
+      {/* ========================================================= */}
+      {/* TERMINAL CLI COMMAND PROMPT (Minimal Top Prompt)          */}
+      {/* ========================================================= */}
+      <div className="px-4 py-2 bg-[#0E121A] border-b border-white/10 flex items-center justify-between text-xs">
+        <div className="flex items-center gap-1.5 text-zinc-300">
+          <span className="text-[#A855F7] font-bold">aws-sbg@aimt:~$</span>
+          <span className="text-white font-medium">aws service-grid --cluster ap-south-1</span>
+        </div>
+        <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider hidden sm:block">
+          ● ONLINE
+        </div>
+      </div>
+
+      {/* ========================================================= */}
+      {/* INNER MODULAR AWS SERVICE GRID (Preserved in full!)       */}
+      {/* ========================================================= */}
+      <div className="p-3 sm:p-4 bg-[#0E121A]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          
+          {/* 1. MAIN FEATURE TILE: Large Purple Square (2 cols x 2 rows) */}
+          <div className="col-span-2 row-span-2 aspect-square bg-[#A855F7] p-4 sm:p-5 flex flex-col justify-between rounded-none border border-white/20 transition-colors duration-200 hover:border-white/40">
+            {/* Top Brand Header */}
+            <div className="flex items-start justify-between">
+              <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-widest text-white/95 font-bold">
+                STUDENT BUILDER GROUP
+              </span>
+              <AwsLogoGlyph className="w-7 sm:w-8 h-auto text-white shrink-0 ml-2" />
+            </div>
+
+            {/* Minimal 2D Cloud / Network Topology Illustration */}
+            <div className="my-auto py-1 flex items-center justify-center text-white/85">
+              <MinimalCloudNetwork className="w-20 sm:w-24 h-auto" />
+            </div>
+
+            {/* Bottom Branding Title */}
+            <div>
+              <div className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-white uppercase leading-none">
+                AWS SBG
+              </div>
+              <p className="text-[9px] sm:text-[10px] text-white/90 font-mono tracking-wider mt-1 uppercase font-medium">
+                AIMT • LUCKNOW CHAPTER
+              </p>
+            </div>
           </div>
 
-          <div className="text-[#A855F7] my-auto flex items-center justify-center">
-            <LambdaIcon className="w-6 h-6" />
+          {/* 2. SUPPORTING TILE: AWS Lambda (Col 3, Row 1) */}
+          <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
+                LAMBDA
+              </span>
+              <div className="w-1.5 h-1.5 bg-[#A855F7]" />
+            </div>
+
+            <div className="text-[#A855F7] my-auto flex items-center justify-center">
+              <LambdaIcon className="w-5 h-5" />
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] font-bold text-white uppercase tracking-tight">
+                AWS Lambda
+              </div>
+              <div className="font-mono text-[8px] text-text-secondary uppercase">
+                Serverless
+              </div>
+            </div>
           </div>
 
-          <div>
-            <div className="font-mono text-xs font-bold text-white uppercase tracking-tight">
-              AWS Lambda
+          {/* 3. SOLID ACCENT BLOCK: Pure Pink Block (Col 4, Row 1) */}
+          <div className="aspect-square bg-[#E946E8] border border-white/10 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-transform duration-200 hover:scale-[1.02]">
+            <div className="flex items-center justify-between text-white/90">
+              <span className="font-mono text-[8px] uppercase tracking-wider font-bold">
+                NODE
+              </span>
+              <div className="w-1.5 h-1.5 border border-white/60" />
             </div>
-            <div className="font-mono text-[9px] text-text-secondary uppercase">
-              Serverless
+
+            <div className="text-white/95 my-auto flex items-center justify-center">
+              <div className="w-5 h-5 border-r-2 border-b-2 border-white" />
+            </div>
+
+            <div className="font-mono text-[9px] font-bold text-white uppercase tracking-wider">
+              GEN AI
             </div>
           </div>
+
+          {/* 4. SUPPORTING TILE: Amazon EC2 (Col 3, Row 2) */}
+          <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
+                COMPUTE
+              </span>
+              <div className="w-1.5 h-1.5 bg-[#FF9900]" />
+            </div>
+
+            <div className="text-[#FF9900] my-auto flex items-center justify-center">
+              <Ec2Icon className="w-5 h-5" />
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] font-bold text-white uppercase tracking-tight">
+                Amazon EC2
+              </div>
+              <div className="font-mono text-[8px] text-text-secondary uppercase">
+                Instances
+              </div>
+            </div>
+          </div>
+
+          {/* 5. SOLID ACCENT BLOCK: Pure AWS Orange Block (Col 4, Row 2) */}
+          <div className="aspect-square bg-[#FF9900] border border-white/10 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-transform duration-200 hover:scale-[1.02]">
+            <div className="flex items-center justify-between text-black/80">
+              <span className="font-mono text-[8px] uppercase tracking-wider font-bold">
+                CLOUD
+              </span>
+              <div className="w-1.5 h-1.5 bg-black/60" />
+            </div>
+
+            <div className="text-black my-auto flex items-center justify-center font-mono font-bold text-base">
+              99.9%
+            </div>
+
+            <div className="font-mono text-[9px] font-bold text-black uppercase tracking-wider">
+              UPTIME
+            </div>
+          </div>
+
+          {/* 6. BOTTOM DEPARTMENT INFORMATION TILE (2 cols wide) */}
+          <div className="col-span-2 aspect-[2/1] bg-[#11151D] border border-[#A855F7]/40 p-3 sm:p-3.5 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[9px] text-[#A855F7] uppercase tracking-wider font-bold">
+                DEPARTMENT
+              </span>
+              <div className="w-4 h-4 bg-[#A855F7]/15 border border-[#A855F7]/50 flex items-center justify-center">
+                <div className="w-1.5 h-1.5 bg-[#A855F7]" />
+              </div>
+            </div>
+
+            <div>
+              <div className="font-mono text-xs sm:text-sm text-white font-bold uppercase tracking-wide">
+                COMPUTER SCIENCE
+              </div>
+              <div className="font-mono text-[9px] text-text-muted uppercase tracking-wider mt-0.5">
+                AIMT • LUCKNOW CHAPTER
+              </div>
+            </div>
+          </div>
+
+          {/* 7. SUPPORTING TILE: Amazon S3 (Col 3, Row 3) */}
+          <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
+                STORAGE
+              </span>
+              <div className="w-1.5 h-1.5 bg-[#A855F7]" />
+            </div>
+
+            <div className="text-white/90 my-auto flex items-center justify-center">
+              <S3Icon className="w-5 h-5" />
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] font-bold text-white uppercase tracking-tight">
+                Amazon S3
+              </div>
+              <div className="font-mono text-[8px] text-text-secondary uppercase">
+                Buckets
+              </div>
+            </div>
+          </div>
+
+          {/* 8. SUPPORTING TILE: Amazon Bedrock (Col 4, Row 3) */}
+          <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
+                BEDROCK
+              </span>
+              <div className="w-1.5 h-1.5 bg-[#E946E8]" />
+            </div>
+
+            <div className="text-[#E946E8] my-auto flex items-center justify-center">
+              <BedrockIcon className="w-5 h-5" />
+            </div>
+
+            <div>
+              <div className="font-mono text-[11px] font-bold text-white uppercase tracking-tight">
+                Bedrock
+              </div>
+              <div className="font-mono text-[8px] text-text-secondary uppercase">
+                GenAI
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      {/* ========================================================= */}
+      {/* TERMINAL FOOTER BAR (Live Cursor Prompt)                  */}
+      {/* ========================================================= */}
+      <div className="px-4 py-2 bg-[#171C26] border-t border-white/10 flex items-center justify-between text-xs">
+        <div className="flex items-center gap-1.5 text-zinc-300">
+          <span className="text-[#A855F7] font-bold">$</span>
+          <span className="text-white font-medium">aws sbg deploy --active</span>
+          <span
+            className={`w-2 h-3.5 bg-[#A855F7] inline-block ${
+              cursorVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
         </div>
 
-        {/* ========================================================= */}
-        {/* 3. SOLID ACCENT BLOCK: Pure Pink Block (Col 4, Row 1)     */}
-        {/* ========================================================= */}
-        <div className="aspect-square bg-[#E946E8] border border-white/10 p-3 sm:p-3.5 flex flex-col justify-between rounded-none transition-transform duration-200 hover:scale-[1.02]">
-          <div className="flex items-center justify-between text-white/90">
-            <span className="font-mono text-[9px] uppercase tracking-wider font-bold">
-              NODE
-            </span>
-            <div className="w-2 h-2 border border-white/60" />
-          </div>
-
-          <div className="text-white/95 my-auto flex items-center justify-center">
-            <div className="w-6 h-6 border-r-2 border-b-2 border-white" />
-          </div>
-
-          <div className="font-mono text-[10px] font-bold text-white uppercase tracking-wider">
-            GEN AI
-          </div>
+        <div className="text-[10px] text-text-secondary uppercase tracking-wider">
+          AIMT-NODE-01
         </div>
-
-        {/* ========================================================= */}
-        {/* 4. SUPPORTING TILE: Amazon EC2 (Col 3, Row 2 on desktop)  */}
-        {/* ========================================================= */}
-        <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-3 sm:p-3.5 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
-              COMPUTE
-            </span>
-            <div className="w-1.5 h-1.5 bg-[#FF9900]" />
-          </div>
-
-          <div className="text-[#FF9900] my-auto flex items-center justify-center">
-            <Ec2Icon className="w-6 h-6" />
-          </div>
-
-          <div>
-            <div className="font-mono text-xs font-bold text-white uppercase tracking-tight">
-              Amazon EC2
-            </div>
-            <div className="font-mono text-[9px] text-text-secondary uppercase">
-              Instances
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* 5. SOLID ACCENT BLOCK: Pure AWS Orange Block (Col 4, Row 2)*/}
-        {/* ========================================================= */}
-        <div className="aspect-square bg-[#FF9900] border border-white/10 p-3 sm:p-3.5 flex flex-col justify-between rounded-none transition-transform duration-200 hover:scale-[1.02]">
-          <div className="flex items-center justify-between text-black/80">
-            <span className="font-mono text-[9px] uppercase tracking-wider font-bold">
-              CLOUD
-            </span>
-            <div className="w-2 h-2 bg-black/60" />
-          </div>
-
-          <div className="text-black my-auto flex items-center justify-center font-mono font-bold text-lg">
-            99.9%
-          </div>
-
-          <div className="font-mono text-[10px] font-bold text-black uppercase tracking-wider">
-            UPTIME
-          </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* 6. BOTTOM DEPARTMENT INFORMATION TILE (2 cols wide)      */}
-        {/* ========================================================= */}
-        <div className="col-span-2 aspect-[2/1] bg-[#11151D] border border-[#A855F7]/40 p-3.5 sm:p-4 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] sm:text-[10px] text-[#A855F7] uppercase tracking-wider font-bold">
-              DEPARTMENT
-            </span>
-            <div className="w-5 h-5 bg-[#A855F7]/15 border border-[#A855F7]/50 flex items-center justify-center">
-              <div className="w-2 h-2 bg-[#A855F7]" />
-            </div>
-          </div>
-
-          <div>
-            <div className="font-mono text-xs sm:text-sm text-white font-bold uppercase tracking-wide">
-              COMPUTER SCIENCE
-            </div>
-            <div className="font-mono text-[9px] sm:text-[10px] text-text-muted uppercase tracking-wider mt-0.5">
-              AIMT • LUCKNOW CHAPTER
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* 7. SUPPORTING TILE: Amazon S3 (Col 3, Row 3 on desktop)   */}
-        {/* ========================================================= */}
-        <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-3 sm:p-3.5 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
-              STORAGE
-            </span>
-            <div className="w-1.5 h-1.5 bg-[#A855F7]" />
-          </div>
-
-          <div className="text-white/90 my-auto flex items-center justify-center">
-            <S3Icon className="w-6 h-6" />
-          </div>
-
-          <div>
-            <div className="font-mono text-xs font-bold text-white uppercase tracking-tight">
-              Amazon S3
-            </div>
-            <div className="font-mono text-[9px] text-text-secondary uppercase">
-              Buckets
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* 8. SUPPORTING TILE: Amazon Bedrock (Col 4, Row 3 on desktop)*/}
-        {/* ========================================================= */}
-        <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-3 sm:p-3.5 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
-              BEDROCK
-            </span>
-            <div className="w-1.5 h-1.5 bg-[#E946E8]" />
-          </div>
-
-          <div className="text-[#E946E8] my-auto flex items-center justify-center">
-            <BedrockIcon className="w-6 h-6" />
-          </div>
-
-          <div>
-            <div className="font-mono text-xs font-bold text-white uppercase tracking-tight">
-              Bedrock
-            </div>
-            <div className="font-mono text-[9px] text-text-secondary uppercase">
-              GenAI
-            </div>
-          </div>
-        </div>
-
       </div>
     </div>
   );
