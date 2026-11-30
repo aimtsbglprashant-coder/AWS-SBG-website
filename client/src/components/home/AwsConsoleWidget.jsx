@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { Zap, Server, Brain, Database, ArrowUpRight, Terminal } from 'lucide-react';
 
-// Official AWS Logo Mark
+// Official AWS Logo Glyph
 const AwsLogoMark = ({ className = 'h-5 w-auto' }) => (
   <svg
     viewBox="0 0 300.73 179.82"
@@ -16,8 +16,8 @@ const AwsLogoMark = ({ className = 'h-5 w-auto' }) => (
 
 /**
  * AwsConsoleWidget
- * A sleek, modern, adaptable AWS CloudShell & Console component
- * designed specifically for the hero section of the home page.
+ * A sleek, visual, low-text AWS Cloud Cockpit
+ * featuring clean architecture service nodes, glowing status, and live prompt.
  */
 export const AwsConsoleWidget = ({ className = '' }) => {
   const [cursorVisible, setCursorVisible] = useState(true);
@@ -31,104 +31,111 @@ export const AwsConsoleWidget = ({ className = '' }) => {
 
   return (
     <div
-      className={`relative w-full max-w-[460px] bg-[#11151D] border border-white/15 shadow-2xl shadow-[#A855F7]/10 overflow-hidden font-mono select-none group transition-all duration-300 hover:border-[#A855F7]/40 ${className}`}
+      className={`relative w-full max-w-[450px] bg-[#11151D] border border-white/15 shadow-2xl shadow-[#A855F7]/10 overflow-hidden font-mono select-none group transition-all duration-300 hover:border-[#A855F7]/40 ${className}`}
     >
-      {/* 1. Terminal Top Window Bar */}
+      {/* 1. Window Frame Bar */}
       <div className="bg-[#171C26] px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
-        {/* Window Controls */}
+        {/* Window Dots */}
         <div className="flex items-center gap-2">
           <div className="w-2.5 h-2.5 rounded-full bg-[#EC45E8]/80" />
           <div className="w-2.5 h-2.5 rounded-full bg-[#FF9800]/80" />
           <div className="w-2.5 h-2.5 rounded-full bg-[#A855F7]/80" />
-          <span className="text-[11px] text-text-secondary ml-1 font-semibold">
-            aws-cloudshell
+          <span className="text-[11px] text-text-secondary ml-1.5 font-semibold tracking-wider">
+            aws-console
           </span>
         </div>
 
-        {/* Region & Status Pill */}
-        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#1B2230] border border-white/10 text-[10px] text-text-secondary">
+        {/* Live Region Status */}
+        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#1B2230] border border-white/10 text-[10px]">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-white font-medium">ap-south-1</span>
         </div>
       </div>
 
-      {/* 2. Console Body / Identity Banner */}
-      <div className="p-5 sm:p-6 space-y-4 bg-gradient-to-b from-[#11151D] to-[#141923]">
-        {/* Header Block: AWS Logo & Identity */}
-        <div className="flex items-start justify-between pb-3.5 border-b border-white/10">
-          <div>
-            <div className="text-[10px] uppercase tracking-widest text-[#A855F7] font-bold">
-              STUDENT BUILDER GROUP
-            </div>
-            <div className="text-xl sm:text-2xl font-bold text-white tracking-tight uppercase mt-0.5">
-              AWS SBG • AIMT
-            </div>
-            <div className="text-[11px] text-text-secondary mt-0.5">
-              Lucknow Chapter • CSE Department
-            </div>
+      {/* 2. Brand Identity Header */}
+      <div className="p-5 pb-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <div className="text-[10px] text-[#A855F7] font-bold uppercase tracking-widest">
+            STUDENT BUILDER GROUP
           </div>
-
-          <div className="p-2 bg-[#1B2230] border border-white/10 text-white shrink-0">
-            <AwsLogoMark className="w-7 h-auto text-white" />
+          <div className="text-2xl font-bold text-white uppercase tracking-tight flex items-center gap-2 mt-0.5">
+            <span>AWS SBG</span>
+            <span className="text-xs px-2 py-0.5 bg-[#A855F7]/20 border border-[#A855F7]/40 text-[#A855F7]">
+              AIMT
+            </span>
           </div>
         </div>
 
-        {/* Terminal Execution Sequence */}
-        <div className="space-y-2.5 text-xs">
-          {/* Command 1 */}
-          <div>
-            <div className="flex items-center gap-1.5 text-zinc-300">
-              <span className="text-[#A855F7] font-bold">$</span>
-              <span className="text-white font-semibold">aws sbg init --chapter aimt</span>
-            </div>
-            <div className="pl-3.5 pt-1 space-y-0.5 text-[11px] text-text-secondary border-l border-[#A855F7]/30 ml-1">
-              <div className="text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                <span>Cluster: Active • 500+ Student Builders</span>
-              </div>
-              <div className="text-zinc-300">
-                <span>VPC: vpc-0aws-aimt (Multi-AZ Enabled)</span>
-              </div>
-            </div>
-          </div>
+        <div className="p-2.5 bg-[#1B2230] border border-white/10 text-white shrink-0">
+          <AwsLogoMark className="w-8 h-auto text-white" />
+        </div>
+      </div>
 
-          {/* Command 2: Weekly Quests */}
-          <div>
-            <div className="flex items-center gap-1.5 text-zinc-300">
-              <span className="text-[#EC45E8] font-bold">$</span>
-              <span className="text-white font-semibold">aws sbg weekly-quiz --live</span>
+      {/* 3. Visual Cloud Architecture Grid (4 Interactive Nodes) */}
+      <div className="p-5 grid grid-cols-2 gap-3">
+        {/* Node 1: AWS Lambda */}
+        <div className="p-3.5 bg-[#161C26] border border-purple-500/30 hover:border-purple-400 transition-all group/node">
+          <div className="flex items-center justify-between mb-2">
+            <div className="w-7 h-7 bg-purple-500/15 border border-purple-500/40 flex items-center justify-center text-purple-400">
+              <Zap className="w-4 h-4" />
             </div>
-            <div className="pl-3.5 pt-1 space-y-0.5 text-[11px] text-text-secondary border-l border-[#EC45E8]/30 ml-1">
-              <div className="text-[#FF9800] font-semibold">
-                ★ Challenge: Week 01 (AWS Fundamentals)
-              </div>
-              <div>Leaderboard: Real-time Sync Active</div>
-            </div>
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
           </div>
-
-          {/* Interactive Prompt with Blinking Cursor */}
-          <div className="flex items-center gap-1.5 pt-1 text-zinc-300 text-xs">
-            <span className="text-emerald-400 font-bold">$</span>
-            <span className="text-white">aws builder --deploy future</span>
-            <span
-              className={`w-2 h-3.5 bg-[#A855F7] inline-block ${
-                cursorVisible ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
-          </div>
+          <div className="text-white font-bold text-sm">Lambda</div>
+          <div className="text-[11px] text-text-secondary">Serverless</div>
         </div>
 
-        {/* 3. AWS Service Capabilities Badges */}
-        <div className="pt-3 border-t border-white/10 grid grid-cols-3 gap-2 text-center text-[10px]">
-          <div className="py-1.5 px-2 bg-[#1B2230] border border-purple-500/30 text-purple-300">
-            EC2 & Lambda
+        {/* Node 2: Amazon EC2 */}
+        <div className="p-3.5 bg-[#161C26] border border-amber-500/30 hover:border-amber-400 transition-all group/node">
+          <div className="flex items-center justify-between mb-2">
+            <div className="w-7 h-7 bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
+              <Server className="w-4 h-4" />
+            </div>
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
           </div>
-          <div className="py-1.5 px-2 bg-[#1B2230] border border-pink-500/30 text-pink-300">
-            Bedrock GenAI
+          <div className="text-white font-bold text-sm">EC2</div>
+          <div className="text-[11px] text-text-secondary">Compute</div>
+        </div>
+
+        {/* Node 3: Amazon Bedrock */}
+        <div className="p-3.5 bg-[#161C26] border border-pink-500/30 hover:border-pink-400 transition-all group/node">
+          <div className="flex items-center justify-between mb-2">
+            <div className="w-7 h-7 bg-pink-500/15 border border-pink-500/40 flex items-center justify-center text-pink-400">
+              <Brain className="w-4 h-4" />
+            </div>
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
           </div>
-          <div className="py-1.5 px-2 bg-[#1B2230] border border-amber-500/30 text-amber-300">
-            S3 & VPC
+          <div className="text-white font-bold text-sm">Bedrock</div>
+          <div className="text-[11px] text-text-secondary">GenAI Foundry</div>
+        </div>
+
+        {/* Node 4: Amazon S3 */}
+        <div className="p-3.5 bg-[#161C26] border border-emerald-500/30 hover:border-emerald-400 transition-all group/node">
+          <div className="flex items-center justify-between mb-2">
+            <div className="w-7 h-7 bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+              <Database className="w-4 h-4" />
+            </div>
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
           </div>
+          <div className="text-white font-bold text-sm">S3</div>
+          <div className="text-[11px] text-text-secondary">Object Storage</div>
+        </div>
+      </div>
+
+      {/* 4. Sleek Live Prompt Footer */}
+      <div className="bg-[#171C26] px-5 py-3 border-t border-white/10 flex items-center justify-between text-xs">
+        <div className="flex items-center gap-2 text-zinc-300">
+          <span className="text-[#A855F7] font-bold">$</span>
+          <span className="text-white font-semibold">aws sbg --cloud-active</span>
+          <span
+            className={`w-2 h-3.5 bg-[#A855F7] inline-block ${
+              cursorVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </div>
+
+        <div className="text-[11px] text-emerald-400 font-semibold">
+          100% HEALTHY
         </div>
       </div>
     </div>
