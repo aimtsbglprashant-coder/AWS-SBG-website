@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Terminal, Sparkles, Award, MessageCircle, Linkedin, Instagram, Calendar } from 'lucide-react';
 import { GeometricDecoration } from '../common/grid/GeometricDecoration';
+import { AwsConsoleWidget } from './AwsConsoleWidget';
 
 export const HeroSection = () => {
   return (
@@ -120,9 +121,9 @@ export const HeroSection = () => {
 
           </div>
 
-          {/* Right Presentation Grid Composition (Col 8-12) */}
+          {/* Right Presentation AWS Console Component (Col 8-12) */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <GeometricDecoration variant="hero" />
+            <AwsConsoleWidget />
           </div>
 
         </div>

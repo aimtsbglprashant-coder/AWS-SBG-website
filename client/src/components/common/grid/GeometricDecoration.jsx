@@ -1,5 +1,6 @@
 import React from 'react';
 import { GridBlock } from './GridBlock';
+import { AwsConsoleWidget } from '../../home/AwsConsoleWidget';
 
 // Minimal AWS Vector Mark
 const AwsGlyph = ({ className = 'h-5 w-auto' }) => (
@@ -46,70 +47,8 @@ export const GeometricDecoration = ({ className = '', variant = 'hero' }) => {
     );
   }
 
-  // Hero default composition: Pure AWS Presentation Aesthetic
-  return (
-    <div className={`relative select-none ${className}`}>
-      {/* 4x4 Geometric Matrix */}
-      <div className="grid grid-cols-4 gap-3 sm:gap-4 max-w-[420px] sm:max-w-[480px] mx-auto">
-        
-        {/* Large Purple Block (2x2) */}
-        <div className="col-span-2 row-span-2 aspect-square bg-[#A855F7] p-5 sm:p-6 flex flex-col justify-between relative group overflow-hidden border border-white/20 shadow-glow-purple">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] uppercase tracking-widest text-white/90 font-bold">
-              STUDENT BUILDER GROUP
-            </span>
-            <AwsGlyph className="w-8 h-auto text-white/90" />
-          </div>
-          <div>
-            <div className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-white uppercase">
-              AWS SBG
-            </div>
-            <p className="text-[10px] sm:text-xs text-white/90 font-mono tracking-wider mt-1 uppercase">
-              AIMT • LUCKNOW CHAPTER
-            </p>
-          </div>
-        </div>
-
-        {/* Top Right Cell 1: Pure Magenta Accent Square */}
-        <div className="aspect-square bg-[#EC45E8] border border-white/10 shadow-glow-magenta/30 transition-transform duration-300 hover:scale-105" />
-
-        {/* Top Right Cell 2: Wireframe Grid Cell */}
-        <div className="aspect-square border border-white/20 bg-white/[0.02] flex items-center justify-center">
-          <div className="w-3.5 h-3.5 border-r border-b border-white/40" />
-        </div>
-
-        {/* Row 2 Cell 1: Dark Navy Presentation Block */}
-        <div className="aspect-square bg-[#1B2230] border border-white/15 flex items-center justify-center">
-          <div className="w-2.5 h-2.5 bg-white/20" />
-        </div>
-
-        {/* Row 2 Cell 2: Pure Orange Accent Square */}
-        <div className="aspect-square bg-[#FF9800] border border-white/10 shadow-glow-orange/30 transition-transform duration-300 hover:scale-105" />
-
-        {/* Bottom Row - Wide Editorial Block (2 cols) */}
-        <div className="col-span-2 aspect-[2/1] bg-[#11151D] border border-white/15 p-4 flex items-center justify-between">
-          <div className="space-y-0.5">
-            <div className="font-mono text-[10px] text-text-muted uppercase tracking-wider">Department</div>
-            <div className="font-mono text-xs text-white font-bold uppercase tracking-wide">Computer Science</div>
-          </div>
-          <div className="w-6 h-6 bg-[#A855F7]/15 border border-[#A855F7]/30 flex items-center justify-center">
-            <div className="w-2 h-2 bg-[#A855F7]" />
-          </div>
-        </div>
-
-        {/* Bottom Row Cell 3: Subtle Purple Wireframe */}
-        <div className="aspect-square bg-[#A855F7]/15 border border-[#A855F7]/40 flex items-center justify-center">
-          <div className="w-3 h-3 bg-[#A855F7]" />
-        </div>
-
-        {/* Bottom Row Cell 4: Minimal Wireframe Grid */}
-        <div className="aspect-square border border-white/15 bg-white/[0.02] flex items-center justify-center">
-          <div className="w-2.5 h-2.5 border border-white/30" />
-        </div>
-
-      </div>
-    </div>
-  );
+  // Hero default composition: AWS Management Console & CloudShell Cockpit
+  return <AwsConsoleWidget className={className} />;
 };
 
 export default GeometricDecoration;
