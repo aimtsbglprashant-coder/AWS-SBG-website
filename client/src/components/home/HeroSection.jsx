@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Terminal, Sparkles, Award } from 'lucide-react';
+import { ArrowRight, Terminal, Sparkles, Award, MessageCircle, Linkedin, Instagram, Calendar } from 'lucide-react';
 import { GeometricDecoration } from '../common/grid/GeometricDecoration';
 
 export const HeroSection = () => {
@@ -75,6 +75,47 @@ export const HeroSection = () => {
                   {tech}
                 </span>
               ))}
+            </div>
+
+            {/* Quick Community Channels */}
+            <div className="pt-2 flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span className="text-[10px] text-text-muted uppercase tracking-wider mr-1">Channels:</span>
+              <a
+                href="https://chat.whatsapp.com/L1Cp713PfCd6lZZAiRO58x"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#1B2230] hover:bg-[#25D366]/10 text-text-secondary hover:text-white border border-white/10 hover:border-[#25D366]/40 transition-all text-[11px]"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                <span>WhatsApp</span>
+              </a>
+              <a
+                href="https://www.meetup.com/aws-sbg-at-ambalika-institute-of-management-and-technology/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#1B2230] hover:bg-[#FF9800]/10 text-text-secondary hover:text-white border border-white/10 hover:border-[#FF9800]/40 transition-all text-[11px]"
+              >
+                <Calendar className="w-3.5 h-3.5 text-[#FF9800]" />
+                <span>Meetup</span>
+              </a>
+              <a
+                href="https://www.linkedin.com/company/aws-student-builder-group-at-ambalika-institute-of-management-and-technology/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#1B2230] hover:bg-[#0A66C2]/10 text-text-secondary hover:text-white border border-white/10 hover:border-[#0A66C2]/40 transition-all text-[11px]"
+              >
+                <Linkedin className="w-3.5 h-3.5 text-[#0A66C2]" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href="https://www.instagram.com/sbg_at_aimt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#1B2230] hover:bg-[#EC45E8]/10 text-text-secondary hover:text-white border border-white/10 hover:border-[#EC45E8]/40 transition-all text-[11px]"
+              >
+                <Instagram className="w-3.5 h-3.5 text-[#EC45E8]" />
+                <span>Instagram</span>
+              </a>
             </div>
 
           </div>

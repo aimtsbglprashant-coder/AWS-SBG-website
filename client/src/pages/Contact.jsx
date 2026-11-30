@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, MapPin, Send, CheckCircle2, AlertCircle, Building2, Terminal } from 'lucide-react';
+import { Mail, MapPin, Send, CheckCircle2, AlertCircle, Building2, Terminal, MessageCircle, Linkedin, Instagram, Calendar, ArrowUpRight, Sparkles } from 'lucide-react';
 import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
 
@@ -93,6 +93,106 @@ export const Contact = () => {
             <div className="p-4 bg-[#11151D] border border-white/10 space-y-1 font-mono text-xs">
               <div className="text-white font-bold uppercase">Response SLA</div>
               <p className="text-[11px] text-text-muted">Inquiries are reviewed by the Student Builder Group executive leads within 24–48 hours.</p>
+            </div>
+          </div>
+
+          {/* Community Channels Card */}
+          <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-5">
+            <div className="border-b border-white/10 pb-3 flex items-center justify-between">
+              <div>
+                <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+                  Official Channels
+                </span>
+                <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight">
+                  Join Community
+                </h3>
+              </div>
+              <span className="font-mono text-[9px] uppercase tracking-wider px-2 py-0.5 border border-[#A855F7]/30 text-[#C084FC] bg-[#A855F7]/10">
+                Active 24/7
+              </span>
+            </div>
+
+            <p className="text-xs text-text-secondary leading-relaxed font-normal">
+              Stay connected with our AWS SBG community and get real-time updates about upcoming workshops, hands-on sessions, projects, and learning opportunities.
+            </p>
+
+            <div className="space-y-2.5 font-mono text-xs">
+              <a
+                href="https://chat.whatsapp.com/L1Cp713PfCd6lZZAiRO58x"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-3 bg-[#171C26] border border-white/10 hover:border-[#25D366] transition-colors flex items-center justify-between group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-[#25D366]/10 border border-[#25D366]/30 flex items-center justify-center">
+                    <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                  </div>
+                  <div>
+                    <div className="text-white font-bold text-xs">WhatsApp Community</div>
+                    <div className="text-[10px] text-text-muted">Direct Builder Chat & Alerts</div>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+              </a>
+
+              <a
+                href="https://www.meetup.com/aws-sbg-at-ambalika-institute-of-management-and-technology/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-3 bg-[#171C26] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-[#FF9800]/10 border border-[#FF9800]/30 flex items-center justify-center">
+                    <Calendar className="w-4 h-4 text-[#FF9800]" />
+                  </div>
+                  <div>
+                    <div className="text-white font-bold text-xs">Meetup Chapter</div>
+                    <div className="text-[10px] text-text-muted">Official Workshops & RSVPs</div>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+              </a>
+
+              <a
+                href="https://www.linkedin.com/company/aws-student-builder-group-at-ambalika-institute-of-management-and-technology/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-3 bg-[#171C26] border border-white/10 hover:border-[#0A66C2] transition-colors flex items-center justify-between group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-[#0A66C2]/10 border border-[#0A66C2]/30 flex items-center justify-center">
+                    <Linkedin className="w-4 h-4 text-[#0A66C2]" />
+                  </div>
+                  <div>
+                    <div className="text-white font-bold text-xs">LinkedIn Company Page</div>
+                    <div className="text-[10px] text-text-muted">Professional Network & Stories</div>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+              </a>
+
+              <a
+                href="https://www.instagram.com/sbg_at_aimt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-3 bg-[#171C26] border border-white/10 hover:border-[#EC45E8] transition-colors flex items-center justify-between group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-[#EC45E8]/10 border border-[#EC45E8]/30 flex items-center justify-center">
+                    <Instagram className="w-4 h-4 text-[#EC45E8]" />
+                  </div>
+                  <div>
+                    <div className="text-white font-bold text-xs">Instagram @sbg_at_aimt</div>
+                    <div className="text-[10px] text-text-muted">Event Photos & Campus Reels</div>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+              </a>
+            </div>
+
+            <div className="pt-2 border-t border-white/10 flex items-center gap-2 font-mono text-[11px] text-text-secondary">
+              <Sparkles className="w-3.5 h-3.5 text-[#A855F7] shrink-0" />
+              <span className="uppercase tracking-wider">Learn • Build • Connect • Grow</span>
             </div>
           </div>
         </div>

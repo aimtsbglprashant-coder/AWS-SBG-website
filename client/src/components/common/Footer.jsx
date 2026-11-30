@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Mail, ExternalLink, ShieldCheck, Terminal, ArrowUpRight } from 'lucide-react';
+import { MapPin, Mail, ExternalLink, ShieldCheck, Terminal, ArrowUpRight, MessageCircle, Linkedin, Instagram, Calendar } from 'lucide-react';
 import { GridBlock } from './grid/GridBlock';
 
 const AwsLogo = ({ className = 'h-5 w-auto' }) => (
@@ -78,9 +78,49 @@ export const Footer = () => {
                 <span>aws.sbg@ambalika.co.in</span>
               </div>
             </div>
+
+            {/* Quick Community Channels */}
+            <div className="pt-2 flex flex-wrap items-center gap-2">
+              <a
+                href="https://www.meetup.com/aws-sbg-at-ambalika-institute-of-management-and-technology/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 bg-[#171C26] border border-white/15 text-text-secondary hover:text-white hover:border-[#FF9800] transition-colors"
+                title="Meetup Community"
+              >
+                <Calendar className="w-4 h-4 text-[#FF9800]" />
+              </a>
+              <a
+                href="https://chat.whatsapp.com/L1Cp713PfCd6lZZAiRO58x"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 bg-[#171C26] border border-white/15 text-text-secondary hover:text-white hover:border-[#A855F7] transition-colors"
+                title="WhatsApp Builder Group"
+              >
+                <MessageCircle className="w-4 h-4 text-[#A855F7]" />
+              </a>
+              <a
+                href="https://www.linkedin.com/company/aws-student-builder-group-at-ambalika-institute-of-management-and-technology/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 bg-[#171C26] border border-white/15 text-text-secondary hover:text-white hover:border-[#A855F7] transition-colors"
+                title="LinkedIn Page"
+              >
+                <Linkedin className="w-4 h-4 text-[#A855F7]" />
+              </a>
+              <a
+                href="https://www.instagram.com/sbg_at_aimt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 bg-[#171C26] border border-white/15 text-text-secondary hover:text-white hover:border-[#EC45E8] transition-colors"
+                title="Instagram Stories"
+              >
+                <Instagram className="w-4 h-4 text-[#EC45E8]" />
+              </a>
+            </div>
           </div>
 
-          {/* Quick Navigation (Col 6-8) */}
+          {/* Quick Navigation (Col 5-7) */}
           <div className="md:col-span-3 space-y-4">
             <div className="font-mono text-xs font-bold uppercase tracking-widest text-white flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-[#A855F7]" />
@@ -130,8 +170,66 @@ export const Footer = () => {
             </ul>
           </div>
 
-          {/* Institutional Governance (Col 9-12) */}
-          <div className="md:col-span-4 space-y-4">
+          {/* Community Links (Col 8-9) */}
+          <div className="md:col-span-2 space-y-4">
+            <div className="font-mono text-xs font-bold uppercase tracking-widest text-white flex items-center gap-2">
+              <span className="w-1.5 h-1.5 bg-[#25D366]" />
+              <span>Channels</span>
+            </div>
+            <ul className="space-y-2.5 font-mono text-xs text-text-secondary">
+              <li>
+                <a
+                  href="https://chat.whatsapp.com/L1Cp713PfCd6lZZAiRO58x"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors flex items-center gap-1.5 group"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                  <span>WhatsApp</span>
+                  <ArrowUpRight className="w-3 h-3 text-white/30 group-hover:text-white" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.meetup.com/aws-sbg-at-ambalika-institute-of-management-and-technology/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors flex items-center gap-1.5 group"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-[#FF9800]" />
+                  <span>Meetup</span>
+                  <ArrowUpRight className="w-3 h-3 text-white/30 group-hover:text-white" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.linkedin.com/company/aws-student-builder-group-at-ambalika-institute-of-management-and-technology/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors flex items-center gap-1.5 group"
+                >
+                  <Linkedin className="w-3.5 h-3.5 text-[#0A66C2]" />
+                  <span>LinkedIn</span>
+                  <ArrowUpRight className="w-3 h-3 text-white/30 group-hover:text-white" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.instagram.com/sbg_at_aimt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors flex items-center gap-1.5 group"
+                >
+                  <Instagram className="w-3.5 h-3.5 text-[#EC45E8]" />
+                  <span>Instagram</span>
+                  <ArrowUpRight className="w-3 h-3 text-white/30 group-hover:text-white" />
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Institutional Governance (Col 10-12) */}
+          <div className="md:col-span-3 space-y-4">
             <div className="font-mono text-xs font-bold uppercase tracking-widest text-white flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-[#FF9800]" />
               <span>Institutional Governance</span>
