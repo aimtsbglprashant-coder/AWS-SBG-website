@@ -81,7 +81,7 @@ export const AdminLayout = () => {
         <div className="flex items-center gap-2.5">
           <img src="/aws-builder-group-logo.png" alt="AWS SBG AIMT" className="w-8 h-8 object-contain shrink-0" />
           <div>
-            <div className="text-xs font-bold text-white uppercase">AWS SBG AIMT</div>
+            <div className="text-xs font-bold text-white uppercase">AWS SBG</div>
             <div className="text-[10px] text-text-secondary">Admin Console</div>
           </div>
         </div>

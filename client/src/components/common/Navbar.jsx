@@ -52,14 +52,9 @@ export const Navbar = () => {
             />
 
             <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-[#A855F7] transition-colors">
-                  AWS SBG
-                </span>
-                <span className="font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 border border-[#A855F7]/30 text-[#C084FC] bg-[#A855F7]/10">
-                  AIMT
-                </span>
-              </div>
+              <span className="font-mono font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-[#A855F7] transition-colors block">
+                AWS SBG
+              </span>
               <p className="font-mono text-[10px] text-text-secondary tracking-wider uppercase -mt-0.5">
                 Student Builder Group
               </p>
