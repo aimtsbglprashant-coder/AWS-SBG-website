@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Shield, Terminal } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { ThemeToggle } from './ThemeToggle';
 
 // Official AWS Logo Mark
 const AwsLogo = ({ className = 'h-5 w-auto' }) => (
@@ -89,8 +90,10 @@ export const Navbar = () => {
             })}
           </div>
 
-          {/* Right Action: Admin / Organizer Portal */}
-          <div className="hidden lg:flex items-center gap-3">
+          {/* Right Action: Admin / Organizer Portal & Theme Toggle */}
+          <div className="hidden lg:flex items-center gap-2.5">
+            <ThemeToggle showLabel={true} />
+
             {admin ? (
               <Link
                 to="/admin"
@@ -110,8 +113,9 @@ export const Navbar = () => {
             )}
           </div>
 
-          {/* Mobile hamburger menu */}
+          {/* Mobile Right: Theme Toggle & Hamburger */}
           <div className="flex lg:hidden items-center gap-2">
+            <ThemeToggle showLabel={false} />
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="p-2 border border-white/15 bg-[#1B2230] text-white hover:border-[#A855F7]/50 transition-colors"

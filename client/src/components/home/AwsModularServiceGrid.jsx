@@ -85,6 +85,7 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
 
   return (
     <div
+      data-theme-keep="dark"
       className={`relative w-full max-w-[500px] select-none rounded-none bg-[#11151D] border border-white/20 shadow-2xl font-mono ${className}`}
     >
       {/* ========================================================= */}
