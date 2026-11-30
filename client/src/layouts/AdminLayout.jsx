@@ -79,9 +79,7 @@ export const AdminLayout = () => {
       {/* Mobile Top Header */}
       <div className="md:hidden bg-[#11151D] text-white p-4 border-b border-white/10 flex items-center justify-between z-30 font-mono">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-sm overflow-hidden bg-white/5 border border-white/20 flex items-center justify-center p-0.5 shrink-0">
-            <img src="/aws-builder-group-logo.png" alt="AWS SBG AIMT" className="w-full h-full object-contain" />
-          </div>
+          <img src="/aws-builder-group-logo.png" alt="AWS SBG AIMT" className="w-8 h-8 object-contain shrink-0" />
           <div>
             <div className="text-xs font-bold text-white uppercase">AWS SBG AIMT</div>
             <div className="text-[10px] text-text-secondary">Admin Console</div>
@@ -104,9 +102,7 @@ export const AdminLayout = () => {
         {/* Brand Header */}
         <div className="p-6 border-b border-white/10">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-9 h-9 rounded-sm overflow-hidden bg-white/5 border border-white/20 flex items-center justify-center p-0.5 shrink-0">
-              <img src="/aws-builder-group-logo.png" alt="AWS SBG AIMT" className="w-full h-full object-contain" />
-            </div>
+            <img src="/aws-builder-group-logo.png" alt="AWS SBG AIMT" className="w-9 h-9 object-contain shrink-0 group-hover:scale-105 transition-transform" />
             <div>
               <div className="font-mono font-bold text-sm text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
                 SBG Console
