@@ -1,26 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Terminal,
-  Search,
-  Bell,
-  Globe,
-  Cpu,
-  Server,
-  ShieldCheck,
-  CheckCircle2,
-  Activity,
-  Layers,
-  ChevronRight,
-  Maximize2,
-  Minus,
-  Square,
-  Sparkles,
-  Zap,
-  Award
-} from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
-// Official AWS Smile Glyph
-const AwsLogoMark = ({ className = 'h-4 w-auto' }) => (
+// Official AWS Logo Mark
+const AwsLogoMark = ({ className = 'h-5 w-auto' }) => (
   <svg
     viewBox="0 0 300.73 179.82"
     className={className}
@@ -32,320 +14,121 @@ const AwsLogoMark = ({ className = 'h-4 w-auto' }) => (
   </svg>
 );
 
+/**
+ * AwsConsoleWidget
+ * A sleek, modern, adaptable AWS CloudShell & Console component
+ * designed specifically for the hero section of the home page.
+ */
 export const AwsConsoleWidget = ({ className = '' }) => {
-  const [activeTab, setActiveTab] = useState('cloudshell'); // 'cloudshell', 'services', 'metrics'
   const [cursorVisible, setCursorVisible] = useState(true);
-  const [uptimeSeconds, setUptimeSeconds] = useState(14820);
 
-  // Blinking cursor
   useEffect(() => {
-    const cursorInterval = setInterval(() => {
+    const interval = setInterval(() => {
       setCursorVisible((v) => !v);
     }, 530);
-
-    const uptimeInterval = setInterval(() => {
-      setUptimeSeconds((s) => s + 1);
-    }, 1000);
-
-    return () => {
-      clearInterval(cursorInterval);
-      clearInterval(uptimeInterval);
-    };
+    return () => clearInterval(interval);
   }, []);
-
-  const formatUptime = (total) => {
-    const hrs = Math.floor(total / 3600);
-    const mins = Math.floor((total % 3600) / 60);
-    const secs = total % 60;
-    return `${hrs}h ${mins}m ${secs}s`;
-  };
 
   return (
     <div
-      className={`relative w-full max-w-[500px] select-none rounded-none bg-[#0D1117] border border-white/20 shadow-2xl shadow-[#A855F7]/15 overflow-hidden font-mono ${className}`}
+      className={`relative w-full max-w-[460px] bg-[#11151D] border border-white/15 shadow-2xl shadow-[#A855F7]/10 overflow-hidden font-mono select-none group transition-all duration-300 hover:border-[#A855F7]/40 ${className}`}
     >
-      {/* 1. AWS MANAGEMENT CONSOLE TOP NAVIGATION BAR */}
-      <div className="bg-[#161B22] border-b border-white/15 px-3 py-2 flex items-center justify-between text-xs gap-2">
-        {/* Left: AWS Logo Mark & Console Title */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="flex items-center gap-1.5 text-white">
-            <AwsLogoMark className="w-6 h-auto text-white" />
-            <span className="font-bold text-[13px] tracking-tight">Console</span>
-          </div>
-
-          <div className="hidden sm:flex items-center gap-1 px-2 py-0.5 bg-[#21262D] border border-white/10 text-[10px] text-text-secondary">
-            <Search className="w-3 h-3 text-[#A855F7]" />
-            <span>Search [Alt+S]</span>
-          </div>
-        </div>
-
-        {/* Right: CloudShell icon, Region, Account */}
-        <div className="flex items-center gap-2 text-[11px] shrink-0">
-          {/* CloudShell prompt toggle */}
-          <div className="hidden xs:flex items-center gap-1 px-2 py-0.5 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#A855F7]">
-            <Terminal className="w-3 h-3" />
-            <span className="text-[10px] font-bold">Shell</span>
-          </div>
-
-          {/* Region selector pill */}
-          <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#21262D] border border-white/10 text-white">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[10px] font-semibold">ap-south-1</span>
-          </div>
-
-          {/* Account name */}
-          <div className="hidden sm:block text-[10px] text-text-secondary truncate max-w-[90px]">
-            aimt-sbg
-          </div>
-
-          {/* Window control dots */}
-          <div className="flex items-center gap-1 pl-1">
-            <div className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-            <div className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-          </div>
-        </div>
-      </div>
-
-      {/* 2. CONSOLE BREADCRUMB / SERVICE BAR */}
-      <div className="bg-[#11151D] border-b border-white/10 px-3.5 py-1.5 flex items-center justify-between text-[11px] text-text-secondary">
-        <div className="flex items-center gap-1.5 overflow-hidden">
-          <span className="text-white font-bold">AWS SBG</span>
-          <span>&gt;</span>
-          <span className="text-[#A855F7] font-semibold truncate">AIMT Chapter Cockpit</span>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 text-[10px]">
-          <span className="text-emerald-400 flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3" />
-            <span>100% OPERATIONAL</span>
-          </span>
-        </div>
-      </div>
-
-      {/* 3. SUB-TABS: CLOUDSHELL, CLOUD SERVICES, TELEMETRY */}
-      <div className="bg-[#161B22]/80 border-b border-white/10 flex items-center text-xs">
-        <button
-          onClick={() => setActiveTab('cloudshell')}
-          className={`flex items-center gap-1.5 px-4 py-2 border-b-2 font-bold text-[11px] uppercase transition-colors ${
-            activeTab === 'cloudshell'
-              ? 'border-[#A855F7] text-white bg-white/5'
-              : 'border-transparent text-text-secondary hover:text-white'
-          }`}
-        >
-          <Terminal className="w-3.5 h-3.5 text-[#A855F7]" />
-          <span>CloudShell CLI</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('services')}
-          className={`flex items-center gap-1.5 px-4 py-2 border-b-2 font-bold text-[11px] uppercase transition-colors ${
-            activeTab === 'services'
-              ? 'border-[#EC45E8] text-white bg-white/5'
-              : 'border-transparent text-text-secondary hover:text-white'
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5 text-[#EC45E8]" />
-          <span>Architecture</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('metrics')}
-          className={`flex items-center gap-1.5 px-4 py-2 border-b-2 font-bold text-[11px] uppercase transition-colors ${
-            activeTab === 'metrics'
-              ? 'border-[#FF9800] text-white bg-white/5'
-              : 'border-transparent text-text-secondary hover:text-white'
-          }`}
-        >
-          <Activity className="w-3.5 h-3.5 text-[#FF9800]" />
-          <span>Cloud Quests</span>
-        </button>
-      </div>
-
-      {/* 4. MAIN CONSOLE CONTENT AREA */}
-      <div className="p-4 sm:p-5 min-h-[260px] bg-[#0A0D12] text-xs">
-        
-        {/* TAB 1: CLOUDSHELL TERMINAL */}
-        {activeTab === 'cloudshell' && (
-          <div className="space-y-3 font-mono text-[11px] sm:text-xs">
-            <div className="text-text-secondary text-[10px] pb-1 border-b border-white/10 flex items-center justify-between">
-              <span>Linux 6.1.0-aws-sbg (x86_64) • bash 5.2.15</span>
-              <span className="text-emerald-400">SESSION: ESTABLISHED</span>
-            </div>
-
-            {/* Command 1: Cluster Info */}
-            <div className="space-y-1">
-              <div className="text-zinc-300 flex items-center gap-1.5 flex-wrap">
-                <span className="text-[#A855F7] font-bold">builder@aimt:~$</span>
-                <span className="text-white font-semibold">aws sbg cluster-status --verbose</span>
-              </div>
-              <div className="pl-3 sm:pl-4 space-y-0.5 text-zinc-400 text-[11px] leading-relaxed border-l-2 border-[#A855F7]/40">
-                <div className="text-emerald-300">
-                  ✔ REGION       : ap-south-1 (Mumbai, India)
-                </div>
-                <div>✔ CHAPTER      : Ambalika Institute of Management & Technology</div>
-                <div>✔ IDENTITY     : IAM Role / AWS Student Builder Group</div>
-                <div>✔ LIVE NODES   : 500+ Community Builders Connected</div>
-              </div>
-            </div>
-
-            {/* Command 2: Quests & Weekly Quiz Engine */}
-            <div className="space-y-1 pt-1">
-              <div className="text-zinc-300 flex items-center gap-1.5 flex-wrap">
-                <span className="text-[#A855F7] font-bold">builder@aimt:~$</span>
-                <span className="text-white font-semibold">aws sbg weekly-quiz --inspect</span>
-              </div>
-              <div className="pl-3 sm:pl-4 space-y-0.5 text-zinc-400 text-[11px] leading-relaxed border-l-2 border-[#EC45E8]/40">
-                <div className="text-[#FF9800] font-bold">
-                  ★ WEEKLY QUIZ : WEEK 01 LIVE • 5 MCQs
-                </div>
-                <div>★ LEADERBOARD : Real-time Sync Active (Leader: 5/5 PTS)</div>
-                <div>★ SECURITY    : Zero Client-Key Exposure • Strict 1-Attempt</div>
-              </div>
-            </div>
-
-            {/* Active Command Prompt with Blinking Cursor */}
-            <div className="pt-2 flex items-center gap-1.5 text-zinc-300">
-              <span className="text-[#A855F7] font-bold">builder@aimt:~$</span>
-              <span className="text-white">aws sbg build --innovate</span>
-              <span
-                className={`w-2 h-4 bg-[#FF9800] inline-block ${
-                  cursorVisible ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* TAB 2: ARCHITECTURE HEALTH & SERVICES */}
-        {activeTab === 'services' && (
-          <div className="space-y-2.5 font-mono">
-            <div className="text-text-secondary text-[10px] pb-1 border-b border-white/10 flex items-center justify-between">
-              <span>Cloud Architecture Stack</span>
-              <span className="text-[#EC45E8]">ALL AZs HEALTHY</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2.5 bg-[#161B22] border border-white/10 hover:border-[#A855F7]/50 transition-colors">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-white font-bold text-[11px]">AWS Lambda</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                </div>
-                <div className="text-[10px] text-text-secondary">Serverless Engine</div>
-                <div className="text-[11px] text-[#A855F7] font-semibold mt-1">24k Invocations</div>
-              </div>
-
-              <div className="p-2.5 bg-[#161B22] border border-white/10 hover:border-[#EC45E8]/50 transition-colors">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-white font-bold text-[11px]">Amazon S3</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                </div>
-                <div className="text-[10px] text-text-secondary">CertifyHub Storage</div>
-                <div className="text-[11px] text-[#EC45E8] font-semibold mt-1">11 9s Durability</div>
-              </div>
-
-              <div className="p-2.5 bg-[#161B22] border border-white/10 hover:border-[#FF9800]/50 transition-colors">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-white font-bold text-[11px]">Amazon EC2</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                </div>
-                <div className="text-[10px] text-text-secondary">Compute Nodes</div>
-                <div className="text-[11px] text-[#FF9800] font-semibold mt-1">VPC Subnets Active</div>
-              </div>
-
-              <div className="p-2.5 bg-[#161B22] border border-white/10 hover:border-emerald-400/50 transition-colors">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-white font-bold text-[11px]">Amazon Bedrock</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                </div>
-                <div className="text-[10px] text-text-secondary">GenAI Foundry</div>
-                <div className="text-[11px] text-emerald-400 font-semibold mt-1">Models Loaded</div>
-              </div>
-            </div>
-
-            <div className="p-2 bg-[#161B22]/70 border border-white/10 text-[10px] text-text-secondary flex items-center justify-between">
-              <span>Security: IAM RBAC + MFA Enforced</span>
-              <span className="text-white font-semibold">Encryption: KMS AES-256</span>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: CLOUD QUESTS & WEEKLY CHALLENGES */}
-        {activeTab === 'metrics' && (
-          <div className="space-y-3 font-mono">
-            <div className="text-text-secondary text-[10px] pb-1 border-b border-white/10 flex items-center justify-between">
-              <span>Weekly Quiz & Leaderboard Telemetry</span>
-              <span className="text-[#FF9800] animate-pulse">WEEK 01 LIVE</span>
-            </div>
-
-            <div className="p-3 bg-[#161B22] border border-[#FF9800]/40 flex items-center justify-between">
-              <div>
-                <div className="text-[10px] text-text-secondary uppercase">Current Challenge</div>
-                <div className="text-white font-bold text-xs sm:text-sm">
-                  AWS Cloud Fundamentals & Core Services
-                </div>
-                <div className="text-[10px] text-[#A855F7] mt-0.5">
-                  15 Minutes • 5 MCQs • Beginner
-                </div>
-              </div>
-
-              <div className="text-right shrink-0">
-                <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-[10px] font-bold border border-emerald-500/30">
-                  ACCEPTING
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Leaderboard Snippet */}
-            <div className="space-y-1.5 text-[11px]">
-              <div className="text-text-secondary text-[10px] uppercase">
-                Podium Highlights (Live)
-              </div>
-              <div className="p-2 bg-[#11151D] border border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-4 h-4 bg-[#FF9800] text-black font-bold flex items-center justify-center text-[10px]">
-                    #1
-                  </span>
-                  <span className="text-white font-semibold">Aarav Patel</span>
-                  <span className="text-text-secondary text-[10px]">(2100••••012)</span>
-                </div>
-                <div className="text-emerald-400 font-bold">5 / 5 PTS (4m 00s)</div>
-              </div>
-
-              <div className="p-2 bg-[#11151D] border border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-4 h-4 bg-zinc-300 text-black font-bold flex items-center justify-center text-[10px]">
-                    #2
-                  </span>
-                  <span className="text-white font-semibold">Sanya Gupta</span>
-                  <span className="text-text-secondary text-[10px]">(2100••••049)</span>
-                </div>
-                <div className="text-zinc-300 font-bold">4 / 5 PTS (5m 30s)</div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 5. BOTTOM TELEMETRY STATUS BAR */}
-      <div className="bg-[#161B22] border-t border-white/10 px-3.5 py-2 flex flex-wrap items-center justify-between text-[10px] text-text-secondary gap-2">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1 text-white">
-            <Cpu className="w-3 h-3 text-[#A855F7]" />
-            <span>CPU: 0.14%</span>
-          </span>
-          <span className="flex items-center gap-1 text-white">
-            <Server className="w-3 h-3 text-[#EC45E8]" />
-            <span>MEM: 384MB</span>
-          </span>
-          <span className="flex items-center gap-1 text-emerald-400">
-            <Zap className="w-3 h-3 text-[#FF9800]" />
-            <span>LATENCY: 14ms</span>
-          </span>
-        </div>
-
+      {/* 1. Terminal Top Window Bar */}
+      <div className="bg-[#171C26] px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
+        {/* Window Controls */}
         <div className="flex items-center gap-2">
-          <span>UPTIME: {formatUptime(uptimeSeconds)}</span>
+          <div className="w-2.5 h-2.5 rounded-full bg-[#EC45E8]/80" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#FF9800]/80" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#A855F7]/80" />
+          <span className="text-[11px] text-text-secondary ml-1 font-semibold">
+            aws-cloudshell
+          </span>
+        </div>
+
+        {/* Region & Status Pill */}
+        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#1B2230] border border-white/10 text-[10px] text-text-secondary">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-white font-medium">ap-south-1</span>
+        </div>
+      </div>
+
+      {/* 2. Console Body / Identity Banner */}
+      <div className="p-5 sm:p-6 space-y-4 bg-gradient-to-b from-[#11151D] to-[#141923]">
+        {/* Header Block: AWS Logo & Identity */}
+        <div className="flex items-start justify-between pb-3.5 border-b border-white/10">
+          <div>
+            <div className="text-[10px] uppercase tracking-widest text-[#A855F7] font-bold">
+              STUDENT BUILDER GROUP
+            </div>
+            <div className="text-xl sm:text-2xl font-bold text-white tracking-tight uppercase mt-0.5">
+              AWS SBG • AIMT
+            </div>
+            <div className="text-[11px] text-text-secondary mt-0.5">
+              Lucknow Chapter • CSE Department
+            </div>
+          </div>
+
+          <div className="p-2 bg-[#1B2230] border border-white/10 text-white shrink-0">
+            <AwsLogoMark className="w-7 h-auto text-white" />
+          </div>
+        </div>
+
+        {/* Terminal Execution Sequence */}
+        <div className="space-y-2.5 text-xs">
+          {/* Command 1 */}
+          <div>
+            <div className="flex items-center gap-1.5 text-zinc-300">
+              <span className="text-[#A855F7] font-bold">$</span>
+              <span className="text-white font-semibold">aws sbg init --chapter aimt</span>
+            </div>
+            <div className="pl-3.5 pt-1 space-y-0.5 text-[11px] text-text-secondary border-l border-[#A855F7]/30 ml-1">
+              <div className="text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                <span>Cluster: Active • 500+ Student Builders</span>
+              </div>
+              <div className="text-zinc-300">
+                <span>VPC: vpc-0aws-aimt (Multi-AZ Enabled)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Command 2: Weekly Quests */}
+          <div>
+            <div className="flex items-center gap-1.5 text-zinc-300">
+              <span className="text-[#EC45E8] font-bold">$</span>
+              <span className="text-white font-semibold">aws sbg weekly-quiz --live</span>
+            </div>
+            <div className="pl-3.5 pt-1 space-y-0.5 text-[11px] text-text-secondary border-l border-[#EC45E8]/30 ml-1">
+              <div className="text-[#FF9800] font-semibold">
+                ★ Challenge: Week 01 (AWS Fundamentals)
+              </div>
+              <div>Leaderboard: Real-time Sync Active</div>
+            </div>
+          </div>
+
+          {/* Interactive Prompt with Blinking Cursor */}
+          <div className="flex items-center gap-1.5 pt-1 text-zinc-300 text-xs">
+            <span className="text-emerald-400 font-bold">$</span>
+            <span className="text-white">aws builder --deploy future</span>
+            <span
+              className={`w-2 h-3.5 bg-[#A855F7] inline-block ${
+                cursorVisible ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* 3. AWS Service Capabilities Badges */}
+        <div className="pt-3 border-t border-white/10 grid grid-cols-3 gap-2 text-center text-[10px]">
+          <div className="py-1.5 px-2 bg-[#1B2230] border border-purple-500/30 text-purple-300">
+            EC2 & Lambda
+          </div>
+          <div className="py-1.5 px-2 bg-[#1B2230] border border-pink-500/30 text-pink-300">
+            Bedrock GenAI
+          </div>
+          <div className="py-1.5 px-2 bg-[#1B2230] border border-amber-500/30 text-amber-300">
+            S3 & VPC
+          </div>
         </div>
       </div>
     </div>
