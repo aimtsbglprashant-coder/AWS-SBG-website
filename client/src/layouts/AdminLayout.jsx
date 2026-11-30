@@ -16,7 +16,8 @@ import {
   X,
   ShieldCheck,
   Terminal,
-  Trophy
+  Trophy,
+  HelpCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -66,6 +67,7 @@ export const AdminLayout = () => {
     { name: 'Registrations', path: '/admin/registrations', icon: Users },
     { name: 'Attendance', path: '/admin/attendance', icon: CheckSquare },
     { name: 'Certifications', path: '/admin/certifications', icon: Award, badge: 'CertifyHub' },
+    { name: 'Quiz Challenges', path: '/admin/quizzes', icon: HelpCircle, badge: 'Weekly' },
     { name: 'Team Roster', path: '/admin/team', icon: UserCheck },
     { name: 'Achievements', path: '/admin/achievements', icon: Trophy },
     { name: 'Gallery', path: '/admin/gallery', icon: Image },

@@ -16,6 +16,10 @@ import { Team } from '../pages/Team';
 import { Achievements } from '../pages/Achievements';
 import { Gallery } from '../pages/Gallery';
 import { Certifications } from '../pages/Certifications';
+import { Quizzes } from '../pages/Quizzes';
+import { QuizAttempt } from '../pages/QuizAttempt';
+import { QuizResult } from '../pages/QuizResult';
+import { QuizLeaderboard } from '../pages/QuizLeaderboard';
 import Contact from '../pages/Contact';
 import AdminLogin from '../pages/AdminLogin';
 
@@ -26,6 +30,8 @@ import AdminEvents from '../pages/admin/AdminEvents';
 import AdminRegistrations from '../pages/admin/AdminRegistrations';
 import AdminAttendance from '../pages/admin/AdminAttendance';
 import AdminCertifications from '../pages/admin/AdminCertifications';
+import AdminQuizzes from '../pages/admin/AdminQuizzes';
+import AdminQuizEditor from '../pages/admin/AdminQuizEditor';
 import AdminTeam from '../pages/admin/AdminTeam';
 import AdminAchievements from '../pages/admin/AdminAchievements';
 import AdminGallery from '../pages/admin/AdminGallery';
@@ -114,9 +120,15 @@ export const AppRoutes = () => {
           <Route path="/achievements" element={<Achievements />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/certifications" element={<Certifications />} />
+          <Route path="/quizzes" element={<Quizzes />} />
+          <Route path="/quizzes/:quizId/result/:attemptId" element={<QuizResult />} />
+          <Route path="/quizzes/:quizId/leaderboard" element={<QuizLeaderboard />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
         </Route>
+
+        {/* Distraction-Free Standalone Quiz Attempt Engine */}
+        <Route path="/quizzes/:quizId/attempt/:attemptId" element={<QuizAttempt />} />
 
         {/* Admin Login Route */}
         <Route path="/admin/login" element={<AdminLogin />} />
@@ -137,6 +149,8 @@ export const AppRoutes = () => {
           <Route path="registrations" element={<AdminRegistrations />} />
           <Route path="attendance" element={<AdminAttendance />} />
           <Route path="certifications" element={<AdminCertifications />} />
+          <Route path="quizzes" element={<AdminQuizzes />} />
+          <Route path="quizzes/:id" element={<AdminQuizEditor />} />
           <Route path="team" element={<AdminTeam />} />
           <Route path="achievements" element={<AdminAchievements />} />
           <Route path="gallery" element={<AdminGallery />} />

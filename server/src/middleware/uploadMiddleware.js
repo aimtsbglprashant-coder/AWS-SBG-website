@@ -4,7 +4,7 @@ const storage = multer.memoryStorage();
 
 const singleMulter = multer({
   storage,
-  limits: { fileSize: 15 * 1024 * 1024 },
+  limits: { fileSize: 25 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (file.mimetype === 'application/pdf' || file.originalname.toLowerCase().endsWith('.pdf')) {
       cb(null, true);
@@ -14,14 +14,21 @@ const singleMulter = multer({
   }
 }).fields([
   { name: 'certificateFile', maxCount: 1 },
-  { name: 'pdf', maxCount: 1 }
+  { name: 'pdf', maxCount: 1 },
+  { name: 'quizPdf', maxCount: 1 },
+  { name: 'file', maxCount: 1 }
 ]);
 
 export const singlePdfUpload = (req, res, next) => {
   singleMulter(req, res, (err) => {
     if (err) return next(err);
     if (req.files) {
-      req.file = req.files['certificateFile']?.[0] || req.files['pdf']?.[0] || null;
+      req.file =
+        req.files['certificateFile']?.[0] ||
+        req.files['pdf']?.[0] ||
+        req.files['quizPdf']?.[0] ||
+        req.files['file']?.[0] ||
+        null;
     }
     next();
   });
@@ -61,3 +68,4 @@ export const bulkUploadMiddleware = (req, res, next) => {
 };
 
 export const replacePdfUpload = singlePdfUpload;
+export const quizPdfUpload = singlePdfUpload;

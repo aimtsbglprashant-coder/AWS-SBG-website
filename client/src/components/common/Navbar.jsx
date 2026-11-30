@@ -30,6 +30,7 @@ export const Navbar = () => {
     { label: 'Home', path: '/' },
     { label: 'About', path: '/about' },
     { label: 'Events', path: '/events' },
+    { label: 'Quizzes', path: '/quizzes' },
     { label: 'Team', path: '/team' },
     { label: 'Achievements', path: '/achievements' },
     { label: 'Gallery', path: '/gallery' },

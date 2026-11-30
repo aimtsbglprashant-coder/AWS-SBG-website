@@ -18,6 +18,8 @@ import { TeamMember } from '../models/TeamMember.js';
 import { Achievement } from '../models/Achievement.js';
 import { GalleryAlbum, GalleryImage } from '../models/Gallery.js';
 import { WebsiteSettings } from '../models/WebsiteSettings.js';
+import { Quiz } from '../models/Quiz.js';
+import { QuizAttempt } from '../models/QuizAttempt.js';
 import { storageService } from '../services/storageService.js';
 import { qrAttendanceService } from '../services/qrAttendanceService.js';
 
@@ -367,17 +369,6 @@ async function runSeed() {
     ]);
     console.log('[Seed] 3 Leadership profiles created.');
   }
-        designation: 'HOD – CSE Department',
-        department: 'Department of Computer Science & Engineering, AIMT',
-        biography: 'Leading the Computer Science & Engineering department towards innovation, institutional industry tie-ups, and cloud enablement.',
-        profileImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80',
-        linkedIn: 'https://www.linkedin.com/school/ambalika-institute-of-management-and-technology/',
-        displayOrder: 3,
-        isPublished: true
-      }
-    ]);
-    console.log('[Seed] 3 Leadership profiles created.');
-  }
 
   // 8. Achievements
   const achCount = await Achievement.countDocuments();
@@ -452,7 +443,202 @@ async function runSeed() {
     console.log('[Seed] Gallery albums and images created.');
   }
 
-  // 10. Sample Bulk ZIP & CSV for Admin Testing
+  // 10. Seed AWS Weekly Quizzes & Live Leaderboard
+  const existingQuizzes = await Quiz.countDocuments();
+  if (existingQuizzes === 0) {
+    console.log('[Seed] Seeding initial AWS Weekly Quizzes...');
+    const now = new Date();
+    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const oneWeekLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    const week1Quiz = new Quiz({
+      title: 'AWS Cloud Fundamentals & Core Services',
+      slug: 'week-1-aws-cloud-fundamentals-core-services',
+      weekNumber: 1,
+      category: 'AWS Cloud Practitioner Prep',
+      difficulty: 'Beginner',
+      durationMinutes: 15,
+      description: 'Test your understanding of the AWS Global Infrastructure, Shared Responsibility Model, EC2, S3, and IAM security best practices.',
+      status: 'live',
+      scoring: { correctMarks: 1, negativeMarks: 0 },
+      startAt: oneWeekAgo,
+      endAt: oneWeekLater,
+      resultVisibility: true,
+      answerReviewEnabled: false,
+      leaderboardVisibility: true,
+      questions: [
+        {
+          questionText: 'Which AWS service provides object storage with 99.999999999% (11 9s) of data durability?',
+          options: ['Amazon EBS', 'Amazon S3', 'Amazon EFS', 'AWS Storage Gateway'],
+          correctOption: 1,
+          explanation: 'Amazon Simple Storage Service (Amazon S3) is designed for 99.999999999% of durability for objects stored across multiple Availability Zones.',
+          order: 0,
+        },
+        {
+          questionText: 'Under the AWS Shared Responsibility Model, which of the following is the customer responsibility?',
+          options: [
+            'Physical data center security',
+            'Patching the hypervisor software',
+            'Configuring customer data encryption and IAM policies',
+            'Disposal of decommissioned storage drives',
+          ],
+          correctOption: 2,
+          explanation: 'Security IN the cloud (customer data, IAM credentials, firewall configurations, OS patches on EC2) is the customer responsibility.',
+          order: 1,
+        },
+        {
+          questionText: 'Which AWS service is best suited for serverless event-driven compute workloads?',
+          options: ['AWS Lambda', 'Amazon EC2', 'Amazon Elastic Beanstalk', 'AWS OpsWorks'],
+          correctOption: 0,
+          explanation: 'AWS Lambda lets you run code without provisioning or managing servers, scaling automatically in response to events.',
+          order: 2,
+        },
+        {
+          questionText: 'What is an AWS Region composed of?',
+          options: [
+            'A single data center building',
+            'Two or more Availability Zones connected via low-latency links',
+            'A global collection of edge locations',
+            'A private virtual cloud hosted on premises',
+          ],
+          correctOption: 1,
+          explanation: 'Each AWS Region consists of multiple, isolated, and physically separate Availability Zones within a geographic area.',
+          order: 3,
+        },
+        {
+          questionText: 'Which IAM entity is used to delegate temporary credentials to an AWS service or EC2 instance?',
+          options: ['IAM Group', 'IAM User', 'IAM Role', 'IAM Access Key Pair'],
+          correctOption: 2,
+          explanation: 'An IAM Role is an identity that you can assume to gain temporary access to AWS permissions without hardcoding permanent credentials.',
+          order: 4,
+        },
+      ],
+      createdBy: admin._id,
+      publishedAt: oneWeekAgo,
+    });
+
+    await week1Quiz.save();
+
+    // Seed sample leaderboard participants for Week 1 Quiz
+    const sampleAttempts = [
+      {
+        quiz: week1Quiz._id,
+        participantName: 'Aarav Patel',
+        rollNumber: '2100520100012',
+        normalizedRollNumber: '2100520100012',
+        email: 'aarav.p@aimt.edu.in',
+        normalizedEmail: 'aarav.p@aimt.edu.in',
+        startedAt: new Date(now.getTime() - 48 * 60 * 60 * 1000),
+        expiresAt: new Date(now.getTime() - 48 * 60 * 60 * 1000 + 15 * 60 * 1000),
+        submittedAt: new Date(now.getTime() - 48 * 60 * 60 * 1000 + 4 * 60 * 1000),
+        score: 5,
+        correctCount: 5,
+        incorrectCount: 0,
+        unansweredCount: 0,
+        totalQuestions: 5,
+        percentage: 100,
+        timeTaken: 240, // 4 mins
+        status: 'completed',
+      },
+      {
+        quiz: week1Quiz._id,
+        participantName: 'Sanya Gupta',
+        rollNumber: '2100520100049',
+        normalizedRollNumber: '2100520100049',
+        email: 'sanya.g@aimt.edu.in',
+        normalizedEmail: 'sanya.g@aimt.edu.in',
+        startedAt: new Date(now.getTime() - 36 * 60 * 60 * 1000),
+        expiresAt: new Date(now.getTime() - 36 * 60 * 60 * 1000 + 15 * 60 * 1000),
+        submittedAt: new Date(now.getTime() - 36 * 60 * 60 * 1000 + 5 * 60 * 1000 + 30 * 1000),
+        score: 4,
+        correctCount: 4,
+        incorrectCount: 1,
+        unansweredCount: 0,
+        totalQuestions: 5,
+        percentage: 80,
+        timeTaken: 330, // 5m 30s
+        status: 'completed',
+      },
+      {
+        quiz: week1Quiz._id,
+        participantName: 'Vikram Singh',
+        rollNumber: '2100520100078',
+        normalizedRollNumber: '2100520100078',
+        email: 'vikram.s@aimt.edu.in',
+        normalizedEmail: 'vikram.s@aimt.edu.in',
+        startedAt: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+        expiresAt: new Date(now.getTime() - 24 * 60 * 60 * 1000 + 15 * 60 * 1000),
+        submittedAt: new Date(now.getTime() - 24 * 60 * 60 * 1000 + 6 * 60 * 1000),
+        score: 4,
+        correctCount: 4,
+        incorrectCount: 1,
+        unansweredCount: 0,
+        totalQuestions: 5,
+        percentage: 80,
+        timeTaken: 360, // 6m
+        status: 'completed',
+      },
+      {
+        quiz: week1Quiz._id,
+        participantName: 'Neha Kumari',
+        rollNumber: '2100520100092',
+        normalizedRollNumber: '2100520100092',
+        email: 'neha.k@aimt.edu.in',
+        normalizedEmail: 'neha.k@aimt.edu.in',
+        startedAt: new Date(now.getTime() - 12 * 60 * 60 * 1000),
+        expiresAt: new Date(now.getTime() - 12 * 60 * 60 * 1000 + 15 * 60 * 1000),
+        submittedAt: new Date(now.getTime() - 12 * 60 * 60 * 1000 + 7 * 60 * 1000),
+        score: 3,
+        correctCount: 3,
+        incorrectCount: 2,
+        unansweredCount: 0,
+        totalQuestions: 5,
+        percentage: 60,
+        timeTaken: 420,
+        status: 'completed',
+      },
+    ];
+
+    await QuizAttempt.insertMany(sampleAttempts);
+
+    // Week 2: Upcoming
+    const week2Quiz = new Quiz({
+      title: 'Amazon EC2 & VPC Networking Deep Dive',
+      slug: 'week-2-amazon-ec2-vpc-networking-deep-dive',
+      weekNumber: 2,
+      category: 'AWS Networking & Compute',
+      difficulty: 'Intermediate',
+      durationMinutes: 20,
+      description: 'Subnets, Route Tables, Internet Gateways, NAT Gateways, Security Groups, and NACLs.',
+      status: 'scheduled',
+      scoring: { correctMarks: 1, negativeMarks: 0 },
+      startAt: oneWeekLater,
+      endAt: new Date(oneWeekLater.getTime() + 7 * 24 * 60 * 60 * 1000),
+      resultVisibility: true,
+      answerReviewEnabled: false,
+      leaderboardVisibility: true,
+      questions: [
+        {
+          questionText: 'What is the primary difference between a Security Group and a Network ACL (NACL)?',
+          options: [
+            'Security Groups are stateless; NACLs are stateful',
+            'Security Groups operate at the instance level and are stateful; NACLs operate at the subnet level and are stateless',
+            'Security Groups only allow outbound traffic; NACLs only allow inbound traffic',
+            'Security Groups cannot block IP addresses; NACLs cannot allow IP addresses',
+          ],
+          correctOption: 1,
+          explanation: 'Security Groups are stateful firewalls at the ENI/instance level, whereas Network ACLs are stateless firewalls at the subnet boundary.',
+          order: 0,
+        },
+      ],
+      createdBy: admin._id,
+    });
+
+    await week2Quiz.save();
+    console.log('[Seed] AWS Weekly Quizzes seeded successfully with live leaderboard.');
+  }
+
+  // 11. Sample Bulk ZIP & CSV for Admin Testing
   const sampleDir = path.join(__dirname, '../../sample-upload');
   if (!fs.existsSync(sampleDir)) {
     fs.mkdirSync(sampleDir, { recursive: true });
