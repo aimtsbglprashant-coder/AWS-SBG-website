@@ -1,6 +1,6 @@
 import React from 'react';
 import { GridBlock } from './GridBlock';
-import { AwsConsoleWidget } from '../../home/AwsConsoleWidget';
+import { AwsModularServiceGrid } from '../../home/AwsModularServiceGrid';
 
 // Minimal AWS Vector Mark
 const AwsGlyph = ({ className = 'h-5 w-auto' }) => (
@@ -47,8 +47,8 @@ export const GeometricDecoration = ({ className = '', variant = 'hero' }) => {
     );
   }
 
-  // Hero default composition: AWS Management Console & CloudShell Cockpit
-  return <AwsConsoleWidget className={className} />;
+  // Hero default composition: Neo-Brutalist Modular AWS Service Grid
+  return <AwsModularServiceGrid className={className} />;
 };
 
 export default GeometricDecoration;
