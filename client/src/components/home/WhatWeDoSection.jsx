@@ -1,107 +1,103 @@
 import React from 'react';
-import { Cloud, Cpu, ShieldCheck, BarChart3, Wrench, Video, GraduationCap, Users } from 'lucide-react';
+import { Cloud, Cpu, ShieldCheck, BarChart3, Wrench, Terminal, ArrowUpRight } from 'lucide-react';
+import { SectionHeading } from '../common/grid/SectionHeading';
 
 export const WhatWeDoSection = () => {
-  const cards = [
+  const topics = [
     {
-      title: 'AWS & Cloud Computing',
-      desc: 'Master global infrastructure, EC2 compute instances, S3 object storage, VPC networking, and serverless architectures.',
+      code: '01',
+      title: 'AWS Cloud Computing',
+      desc: 'Master global cloud architecture, Elastic Compute (EC2), S3 storage tiers, VPC isolation, and resilient serverless patterns.',
       icon: Cloud,
-      color: '#6325E8',
-      textColor: 'text-white'
+      accent: '#A855F7'
     },
     {
+      code: '02',
       title: 'Artificial Intelligence',
-      desc: 'Deploy Generative AI models, explore Amazon Bedrock foundation models, prompt engineering, and machine learning pipelines.',
+      desc: 'Deploy state-of-the-art Generative AI with Amazon Bedrock, fine-tune foundation models, and orchestrate automated LLM agents.',
       icon: Cpu,
-      color: '#B7FF26',
-      textColor: 'text-[#17131F]'
+      accent: '#EC45E8'
     },
     {
+      code: '03',
       title: 'Cloud Security',
-      desc: 'Learn Zero-Trust defense, IAM least-privilege policies, AWS WAF, encryption in transit and rest, and compliance guardrails.',
+      desc: 'Implement Zero Trust identity boundaries, AWS IAM least-privilege roles, GuardDuty threat detection, and automated WAF defenses.',
       icon: ShieldCheck,
-      color: '#FFD329',
-      textColor: 'text-[#17131F]'
+      accent: '#FF9800'
     },
     {
+      code: '04',
       title: 'Business Analytics',
-      desc: 'Harness big data with Amazon Athena, Redshift, and QuickSight to build scalable real-time business intelligence dashboards.',
+      desc: 'Architect data lakes using Amazon Athena, Glue ETL pipelines, and QuickSight visual dashboards for scalable enterprise insights.',
       icon: BarChart3,
-      color: '#17131F',
-      textColor: 'text-white'
+      accent: '#A855F7'
     },
     {
+      code: '05',
       title: 'Hands-on Workshops',
-      desc: 'Step-by-step practical labs building and launching actual projects with industry mentors and AWS cloud engineers.',
+      desc: 'Execute real cloud quests, build live deployments during campus hackathons, and launch production-grade cloud infrastructure.',
       icon: Wrench,
-      color: '#B7FF26',
-      textColor: 'text-[#17131F]'
+      accent: '#EC45E8'
     },
     {
-      title: 'Technical Sessions',
-      desc: 'Deep-dive masterclasses covering serverless microservices, containerization with ECS/EKS, and CI/CD pipelines.',
-      icon: Video,
-      color: '#6325E8',
-      textColor: 'text-white'
-    },
-    {
-      title: 'Practical Learning',
-      desc: 'Move beyond theory by writing Infrastructure as Code (IaC), AWS CDK scripts, and automating cloud deployments.',
-      icon: GraduationCap,
-      color: '#FFD329',
-      textColor: 'text-[#17131F]'
-    },
-    {
-      title: 'Community Collaboration',
-      desc: 'Connect with fellow student builders, participate in hackathons, and collaborate on real campus tech solutions.',
-      icon: Users,
-      color: '#17131F',
-      textColor: 'text-white'
+      code: '06',
+      title: 'Technical Learning',
+      desc: 'Deep-dive into Infrastructure as Code (Terraform/CDK), containerized microservices (ECS), and AWS certification preparation.',
+      icon: Terminal,
+      accent: '#FF9800'
     }
   ];
 
   return (
-    <section className="py-20 bg-[#FFFEFA] border-b-[3px] border-[#17131F]">
+    <section className="py-20 lg:py-24 bg-[#171C26] border-b border-white/15 bg-grid-subtle">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
-          <div className="inline-block bg-[#B7FF26] text-[#17131F] border-2 border-[#17131F] px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_#17131F]">
-            ★ Community Focus Areas
-          </div>
-          <h2 className="font-display font-black text-3xl sm:text-4xl text-[#17131F]">
-            What We Explore & Build Together
-          </h2>
-          <p className="text-gray-600 text-sm font-semibold">
-            Empowering students at AIMT Lucknow with real-world engineering domains and cloud capabilities.
-          </p>
-        </div>
+        <SectionHeading
+          badge="Curriculum & Domains"
+          title="WHAT WE EXPLORE."
+          subtitle="A structured technical roadmap focused on high-demand cloud architecture, generative AI, and enterprise security disciplines."
+          tag="AWS SBG AIMT"
+        />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {cards.map((card, idx) => {
-            const Icon = card.icon;
+        {/* 6 Grid-Inspired Rectangular Topic Cells */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {topics.map((topic) => {
+            const Icon = topic.icon;
             return (
               <div
-                key={idx}
-                className="bg-white border-[3px] border-[#17131F] rounded-2xl p-6 shadow-[5px_5px_0px_0px_#17131F] hover:translate-y-[-4px] hover:shadow-[7px_7px_0px_0px_#17131F] transition-all flex flex-col justify-between"
+                key={topic.code}
+                className="bg-[#1B2230] border border-white/15 p-6 sm:p-7 relative overflow-hidden group hover:border-white/30 transition-all duration-200 flex flex-col justify-between"
               >
-                <div>
-                  <div
-                    className="w-12 h-12 rounded-xl border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F] flex items-center justify-center mb-4"
-                    style={{ backgroundColor: card.color }}
-                  >
-                    <Icon className={`w-6 h-6 ${card.textColor}`} />
+                {/* Small Accent Square at Top Corner */}
+                <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-2.5 h-2.5 shrink-0"
+                      style={{ backgroundColor: topic.accent }}
+                    />
+                    <span className="font-mono text-xs uppercase text-text-secondary tracking-widest font-bold">
+                      Domain {topic.code}
+                    </span>
                   </div>
-                  <h3 className="font-display font-black text-lg text-[#17131F] mb-2">
-                    {card.title}
+                  <Icon className="w-5 h-5 text-white/50 group-hover:text-white transition-colors" />
+                </div>
+
+                {/* Content */}
+                <div className="space-y-3">
+                  <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
+                    {topic.title}
                   </h3>
-                  <p className="text-gray-600 text-xs leading-relaxed font-medium">
-                    {card.desc}
+                  <p className="text-text-secondary text-xs sm:text-sm font-normal leading-relaxed">
+                    {topic.desc}
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-gray-100 flex items-center text-[11px] font-bold text-[#6325E8]">
-                  <span>Explore Domain →</span>
+                {/* Bottom Border Accent Indicator on Hover */}
+                <div
+                  className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs font-mono text-text-muted group-hover:text-white transition-colors"
+                >
+                  <span className="uppercase tracking-wider text-[11px]">Explore Lab</span>
+                  <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-[#A855F7] transition-colors" />
                 </div>
               </div>
             );
@@ -112,3 +108,5 @@ export const WhatWeDoSection = () => {
     </section>
   );
 };
+
+export default WhatWeDoSection;

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Search, Building2, User, ArrowRight, Award, Filter } from 'lucide-react';
+import { Calendar, Search, MapPin, User, ArrowRight, ExternalLink, Filter } from 'lucide-react';
 import api from '../api/axios';
+import { SectionHeading } from '../components/common/grid/SectionHeading';
 
 export const Events = () => {
   const [upcoming, setUpcoming] = useState([]);
@@ -32,163 +33,201 @@ export const Events = () => {
   const filtered = currentList.filter((evt) => {
     const matchesSearch = evt.title.toLowerCase().includes(search.toLowerCase()) ||
                           evt.description.toLowerCase().includes(search.toLowerCase()) ||
-                          evt.venue.toLowerCase().includes(search.toLowerCase());
+                          (evt.venue && evt.venue.toLowerCase().includes(search.toLowerCase()));
     const matchesMode = selectedMode === 'ALL' || evt.eventMode === selectedMode;
     return matchesSearch && matchesMode;
   });
 
   return (
-    <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
       
       {/* Header */}
-      <div className="space-y-3">
-        <div className="inline-block bg-[#FFD329] text-[#17131F] border-2 border-[#17131F] px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_#17131F]">
-          ★ Community Gatherings
-        </div>
-        <h1 className="font-display font-black text-4xl sm:text-5xl text-[#17131F]">
-          Events & Workshops Directory
-        </h1>
-        <p className="text-gray-600 text-sm font-semibold max-w-2xl">
-          Register for upcoming sessions via our official Two-Step Meetup workflow, or retrieve certificates for completed milestone events.
-        </p>
-      </div>
+      <SectionHeading
+        badge="Technical Calendar"
+        title="EVENTS & SESSIONS DIRECTORY."
+        subtitle="Register for upcoming cloud quests via our official Two-Step Meetup workflow, or retrieve certificates for completed milestone events."
+        tag="Academic Season 2026"
+      />
 
       {/* Tabs & Search Filter Bar */}
-      <div className="bg-white border-[3px] border-[#17131F] rounded-2xl p-5 shadow-[5px_5px_0px_0px_#17131F] flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-[#1B2230] border border-white/15 p-4 sm:p-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         
         {/* Tab Buttons */}
-        <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="flex items-center gap-2">
           <button
             onClick={() => setActiveTab('upcoming')}
-            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border-2 border-[#17131F] transition-all cursor-pointer ${
+            className={`font-mono text-xs uppercase px-4 py-2 border transition-all cursor-pointer ${
               activeTab === 'upcoming'
-                ? 'bg-[#B7FF26] text-[#17131F] shadow-[3px_3px_0px_0px_#17131F]'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
+                ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
+                : 'bg-[#11151D] border-white/15 text-text-secondary hover:text-white'
             }`}
           >
-            Upcoming Events ({upcoming.length})
+            Upcoming Sessions ({upcoming.length})
           </button>
           <button
             onClick={() => setActiveTab('past')}
-            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border-2 border-[#17131F] transition-all cursor-pointer ${
+            className={`font-mono text-xs uppercase px-4 py-2 border transition-all cursor-pointer ${
               activeTab === 'past'
-                ? 'bg-[#6325E8] text-white shadow-[3px_3px_0px_0px_#17131F]'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
+                ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
+                : 'bg-[#11151D] border-white/15 text-text-secondary hover:text-white'
             }`}
           >
-            Completed Sessions ({past.length})
+            Completed Events ({past.length})
           </button>
         </div>
 
         {/* Search & Mode Filter */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+            <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-3" />
             <input
               type="text"
-              placeholder="Search events..."
+              placeholder="Search sessions..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-[#FFFEFA] border-2 border-[#17131F] rounded-xl text-xs font-semibold"
+              className="w-full pl-9 pr-3 py-2 bg-[#11151D] border border-white/15 text-white text-xs font-mono focus:outline-none focus:border-[#A855F7]"
             />
           </div>
 
           <select
             value={selectedMode}
             onChange={(e) => setSelectedMode(e.target.value)}
-            className="w-full sm:w-auto px-3 py-2 bg-[#FFFEFA] border-2 border-[#17131F] rounded-xl text-xs font-bold"
+            className="w-full sm:w-auto px-3 py-2 bg-[#11151D] border border-white/15 text-text-secondary text-xs font-mono focus:outline-none focus:border-[#A855F7]"
           >
-            <option value="ALL">All Modes</option>
-            <option value="Online">Online</option>
-            <option value="Offline">Offline</option>
-            <option value="Hybrid">Hybrid</option>
+            <option value="ALL">All Formats</option>
+            <option value="Online">Online / Cloud Lab</option>
+            <option value="Offline">Offline / Campus Hall</option>
+            <option value="Hybrid">Hybrid Masterclass</option>
           </select>
         </div>
 
       </div>
 
-      {/* Grid */}
+      {/* Events Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {[1, 2, 3].map(n => (
-            <div key={n} className="h-72 bg-gray-100 rounded-2xl border-2 border-[#17131F] animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-72 bg-[#1B2230] border border-white/10 animate-pulse" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="p-12 text-center bg-white border-2 border-[#17131F] rounded-2xl shadow-[4px_4px_0px_0px_#17131F]">
-          <p className="font-bold text-base text-[#17131F]">No events found in this category.</p>
+        <div className="p-12 bg-[#1B2230] border border-white/15 text-center font-mono space-y-2">
+          <p className="text-white text-base font-bold">No sessions match your filter criteria.</p>
+          <p className="text-xs text-text-secondary">Try switching between Upcoming/Completed or clearing the search term.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filtered.map((evt) => (
-            <div
-              key={evt._id}
-              className="bg-white border-[3px] border-[#17131F] rounded-2xl overflow-hidden shadow-[6px_6px_0px_0px_#17131F] flex flex-col justify-between hover:translate-y-[-4px] transition-all"
-            >
-              <div>
-                <div className="h-44 w-full bg-[#6325E8] border-b-2 border-[#17131F] relative overflow-hidden">
-                  {evt.coverImage ? (
-                    <img src={evt.coverImage} alt={evt.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Calendar className="w-16 h-16 text-[#B7FF26] opacity-40" />
-                    </div>
-                  )}
-                  <span className="absolute top-3 right-3 bg-[#B7FF26] text-[#17131F] font-black text-[10px] px-2.5 py-1 rounded border border-[#17131F] uppercase shadow-[2px_2px_0px_0px_#17131F]">
-                    {evt.eventMode}
-                  </span>
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {filtered.map((evt) => {
+            const dateStr = evt.eventDate
+              ? new Date(evt.eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+              : 'Date TBD';
 
-                <div className="p-6 space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold text-gray-500">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-[#6325E8]" />
-                      {new Date(evt.eventDate).toLocaleDateString()}
+            return (
+              <div
+                key={evt._id}
+                className="bg-[#1B2230] border border-white/15 p-6 sm:p-7 flex flex-col justify-between hover:border-white/30 transition-all duration-200 group relative overflow-hidden"
+              >
+                {/* Top Banner strip if coverImage exists */}
+                {evt.coverImage && (
+                  <div className="h-44 -mx-6 -mt-6 sm:-mx-7 sm:-mt-7 mb-5 bg-[#11151D] border-b border-white/10 overflow-hidden relative">
+                    <img
+                      src={evt.coverImage}
+                      alt={evt.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90"
+                    />
+                    <span className="absolute top-3 right-3 bg-[#A855F7] text-white font-mono text-[10px] px-2 py-0.5 uppercase tracking-wider font-bold">
+                      {evt.eventMode || 'Masterclass'}
                     </span>
-                    <span>{evt.startTime}</span>
+                  </div>
+                )}
+
+                <div className="space-y-4">
+                  {/* Metadata Bar */}
+                  <div className="flex items-center justify-between pb-3 border-b border-white/10 text-xs font-mono text-text-secondary">
+                    <div className="flex items-center gap-1.5 text-white">
+                      <Calendar className="w-3.5 h-3.5 text-[#A855F7]" />
+                      <span>{dateStr}</span>
+                      {evt.startTime && <span>• {evt.startTime}</span>}
+                    </div>
+
+                    {evt.venue && (
+                      <div className="flex items-center gap-1 truncate max-w-[160px]">
+                        <MapPin className="w-3.5 h-3.5 text-[#FF9800]" />
+                        <span>{evt.venue}</span>
+                      </div>
+                    )}
                   </div>
 
-                  <h3 className="font-display font-black text-xl text-[#17131F] leading-snug line-clamp-2">
+                  {/* Title */}
+                  <h3 className="font-mono font-bold text-xl sm:text-2xl text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
                     {evt.title}
                   </h3>
 
-                  <p className="text-gray-600 text-xs leading-relaxed line-clamp-3">
+                  {/* Description */}
+                  <p className="text-text-secondary text-xs sm:text-sm leading-relaxed line-clamp-3">
                     {evt.description}
                   </p>
 
+                  {/* Speaker */}
                   {evt.speakerName && (
-                    <div className="pt-2 text-xs font-semibold text-gray-700 flex items-center gap-1.5 border-t border-gray-100">
-                      <User className="w-3.5 h-3.5 text-[#6325E8]" />
-                      <span>Speaker: <strong>{evt.speakerName}</strong></span>
+                    <div className="pt-2 flex items-center gap-2 font-mono text-xs text-text-secondary">
+                      <User className="w-3.5 h-3.5 text-[#EC45E8]" />
+                      <span className="text-white font-bold">{evt.speakerName}</span>
+                      {evt.speakerDesignation && (
+                        <span className="text-text-muted">({evt.speakerDesignation})</span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Topics Chips */}
+                  {evt.topics && evt.topics.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {evt.topics.slice(0, 3).map((t, idx) => (
+                        <span
+                          key={idx}
+                          className="font-mono text-[10px] text-text-muted px-2 py-0.5 border border-white/10 bg-white/[0.02]"
+                        >
+                          {t}
+                        </span>
+                      ))}
                     </div>
                   )}
                 </div>
-              </div>
 
-              <div className="p-6 pt-0 flex items-center justify-between gap-3 mt-4">
-                <Link
-                  to={`/events/${evt.slug}`}
-                  className="flex-1 btn-brutal-purple py-2.5 px-3 rounded-xl text-xs uppercase text-center font-bold flex items-center justify-center gap-1"
-                >
-                  View Details & Register
-                  <ArrowRight className="w-3.5 h-3.5 text-[#B7FF26]" />
-                </Link>
-
-                {activeTab === 'past' && (
+                {/* Actions */}
+                <div className="pt-6 mt-6 border-t border-white/10 flex items-center justify-between">
                   <Link
-                    to="/certifications"
-                    className="p-2.5 rounded-xl border-2 border-[#17131F] bg-[#B7FF26] text-[#17131F] shadow-[2px_2px_0px_0px_#17131F]"
-                    title="Get Certificate"
+                    to={`/events/${evt.slug}`}
+                    className="font-mono text-xs uppercase font-bold text-white hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
                   >
-                    <Award className="w-4 h-4" />
+                    <span>Session Dossier</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
-                )}
+
+                  {activeTab === 'upcoming' ? (
+                    <Link
+                      to={`/events/${evt.slug}`}
+                      className="btn-primary py-2 px-4 text-xs"
+                    >
+                      <span>Register</span>
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/certifications"
+                      className="btn-secondary py-2 px-3 text-xs"
+                    >
+                      <span>Claim Certificate</span>
+                    </Link>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
     </div>
   );
 };
+
+export default Events;

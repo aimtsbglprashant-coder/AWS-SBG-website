@@ -9,7 +9,6 @@ import {
   ExternalLink,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   Award,
   ShieldCheck,
   Check
@@ -31,7 +30,7 @@ export const EventDetail = () => {
   const [rollNumber, setRollNumber] = useState('');
   const [meetupConfirmed, setMeetupConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [regSession, setRegSession] = useState(null); // { registrationId, continuationToken, meetupUrl }
+  const [regSession, setRegSession] = useState(null);
   const [regError, setRegError] = useState('');
 
   useEffect(() => {
@@ -41,7 +40,6 @@ export const EventDetail = () => {
         if (res.data?.success) {
           setEvent(res.data.event);
 
-          // Check if there is an active session in sessionStorage for this event
           const savedSession = sessionStorage.getItem(`aws_sbg_reg_${res.data.event._id}`);
           if (savedSession) {
             try {
@@ -98,29 +96,23 @@ export const EventDetail = () => {
         setRegStep(2);
       }
     } catch (err) {
-      setRegError(err.response?.data?.message || 'Registration failed. Please try again.');
+      setRegError(err.response?.data?.message || 'Failed to initiate event registration.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // STEP 2: Open External Meetup in New Browser Tab
-  const handleOpenMeetup = () => {
-    const targetUrl = regSession?.meetupUrl || event.meetupRegistrationUrl || 'https://www.meetup.com/aws-student-builder-group-aimt/';
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
-  };
-
-  // STEP 4: Confirm Registration with Self-Declaration Checkbox
-  const handleConfirmRegistration = async () => {
+  // STEP 2: Finalize registration after Meetup confirmation
+  const handleConfirmMeetup = async () => {
     if (!meetupConfirmed) {
-      setRegError('Please check the confirmation box indicating you completed Meetup registration.');
+      setRegError('Please confirm that you have RSVP\'d on the official Meetup page.');
       return;
     }
 
     setSubmitting(true);
     setRegError('');
     try {
-      const res = await api.post('/api/events/registration/confirm', {
+      const res = await api.post(`/api/events/${event._id}/register/confirm`, {
         registrationId: regSession.registrationId,
         continuationToken: regSession.continuationToken,
         meetupConfirmed: true
@@ -129,22 +121,20 @@ export const EventDetail = () => {
       if (res.data?.success) {
         const updated = {
           ...regSession,
-          status: 'PARTICIPANT_CONFIRMED',
-          confirmedAt: new Date().toISOString()
+          status: 'PARTICIPANT_CONFIRMED'
         };
         setRegSession(updated);
         sessionStorage.setItem(`aws_sbg_reg_${event._id}`, JSON.stringify(updated));
         setRegStep(3);
 
         confetti({
-          particleCount: 120,
-          spread: 80,
-          origin: { y: 0.6 },
-          colors: ['#6325E8', '#B7FF26', '#FFD329', '#17131F']
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 }
         });
       }
     } catch (err) {
-      setRegError(err.response?.data?.message || 'Confirmation failed. Please try again.');
+      setRegError(err.response?.data?.message || 'Could not confirm Meetup registration.');
     } finally {
       setSubmitting(false);
     }
@@ -152,369 +142,402 @@ export const EventDetail = () => {
 
   if (loading) {
     return (
-      <div className="py-20 max-w-4xl mx-auto px-4 text-center">
-        <div className="w-12 h-12 border-4 border-[#6325E8] border-t-transparent rounded-full animate-spin mx-auto" />
+      <div className="py-20 max-w-7xl mx-auto px-4 flex flex-col items-center justify-center space-y-4">
+        <div className="w-10 h-10 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
+        <p className="font-mono text-xs uppercase text-text-secondary">Loading Session Dossier...</p>
       </div>
     );
   }
 
   if (errorMsg || !event) {
     return (
-      <div className="py-20 max-w-2xl mx-auto px-4 text-center space-y-4">
-        <div className="p-8 bg-white border-[3px] border-[#17131F] rounded-2xl shadow-[6px_6px_0px_0px_#17131F]">
-          <h2 className="font-display font-black text-2xl text-[#17131F]">Event Not Found</h2>
-          <p className="text-gray-600 text-sm mt-1">{errorMsg || 'The requested event is not available.'}</p>
-          <Link to="/events" className="mt-4 inline-block btn-brutal-purple px-4 py-2 rounded-xl text-xs uppercase">
-            Return to Events
+      <div className="py-20 max-w-xl mx-auto px-4 text-center space-y-6">
+        <div className="p-8 bg-[#1B2230] border border-white/15 space-y-3 font-mono">
+          <p className="text-red-400 font-bold uppercase">{errorMsg || 'Event Dossier Not Located'}</p>
+          <Link to="/events" className="btn-secondary text-xs inline-flex items-center gap-2">
+            <ArrowLeft className="w-4 h-4" />
+            <span>Return to Events Directory</span>
           </Link>
         </div>
       </div>
     );
   }
 
-  const isCompleted = new Date(event.eventDate) < new Date();
+  const dateStr = event.eventDate
+    ? new Date(event.eventDate).toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      })
+    : 'Date TBD';
+
+  const isClosed = event.registrationStatus === 'closed';
 
   return (
-    <div className="py-12 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
       
-      {/* Back Button */}
-      <Link to="/events" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6325E8] hover:underline">
-        <ArrowLeft className="w-4 h-4" />
-        Back to Events Directory
+      {/* Top Back Link */}
+      <Link
+        to="/events"
+        className="inline-flex items-center gap-2 font-mono text-xs uppercase text-text-secondary hover:text-white transition-colors"
+      >
+        <ArrowLeft className="w-4 h-4 text-[#A855F7]" />
+        <span>Return to Session Directory</span>
       </Link>
 
-      {/* Main Event Banner Header */}
-      <div className="bg-white border-[3px] border-[#17131F] rounded-3xl overflow-hidden shadow-[8px_8px_0px_0px_#17131F]">
+      {/* Main Dossier Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
         
-        {/* Cover Image Banner */}
-        <div className="h-64 sm:h-80 w-full bg-[#6325E8] border-b-2 border-[#17131F] relative overflow-hidden">
-          {event.coverImage ? (
-            <img src={event.coverImage} alt={event.title} className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <Calendar className="w-20 h-20 text-[#B7FF26] opacity-40" />
-            </div>
-          )}
+        {/* Left Column: Event Metadata & Content (Col 1-8) */}
+        <div className="lg:col-span-8 space-y-8">
           
-          <div className="absolute top-4 left-4 flex gap-2">
-            <span className="bg-[#B7FF26] text-[#17131F] font-black text-xs px-3 py-1 rounded-lg border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F] uppercase">
-              {event.eventMode}
-            </span>
-            {isCompleted ? (
-              <span className="bg-[#FFD329] text-[#17131F] font-black text-xs px-3 py-1 rounded-lg border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F] uppercase">
-                Completed Milestone
+          {/* Header Block */}
+          <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-10 space-y-6 relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
+            
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span className="px-2.5 py-1 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] uppercase font-bold">
+                {event.eventMode || 'Masterclass'}
               </span>
-            ) : (
-              <span className="bg-[#6325E8] text-white font-black text-xs px-3 py-1 rounded-lg border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F] uppercase">
-                Upcoming
+              <span className="px-2.5 py-1 bg-white/[0.04] border border-white/15 text-text-secondary uppercase">
+                {event.registrationStatus === 'open' ? '🟢 Registration Active' : '🔴 Registrations Closed'}
               </span>
-            )}
-          </div>
-        </div>
+            </div>
 
-        {/* Event Content Header */}
-        <div className="p-6 sm:p-10 space-y-6">
-          <div className="space-y-3">
-            <h1 className="font-display font-black text-3xl sm:text-4xl lg:text-5xl text-[#17131F] leading-tight">
+            <h1 className="font-mono font-bold text-3xl sm:text-4xl lg:text-5xl text-white uppercase tracking-tight leading-tight">
               {event.title}
             </h1>
 
-            {/* Quick Meta Row */}
-            <div className="flex flex-wrap items-center gap-6 text-xs sm:text-sm font-bold text-gray-700 pt-2 border-t border-gray-100">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#6325E8]" />
-                <span>{new Date(event.eventDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
+            {/* Quick Metadata Matrix */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/10 font-mono text-xs text-text-secondary">
+              <div className="flex items-center gap-2.5">
+                <Calendar className="w-4 h-4 text-[#A855F7]" />
+                <span className="text-white">{dateStr}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#6325E8]" />
-                <span>{event.startTime} - {event.endTime}</span>
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 text-[#EC45E8]" />
+                <span>{event.startTime || 'TBD'} - {event.endTime || 'TBD'}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#6325E8]" />
-                <span>{event.venue}</span>
+              <div className="flex items-center gap-2.5">
+                <MapPin className="w-4 h-4 text-[#FF9800]" />
+                <span>{event.venue || 'Virtual Lab'}</span>
               </div>
-            </div>
-          </div>
-
-          {/* Registration CTA Bar */}
-          <div className="bg-[#FFFEFA] border-2 border-[#17131F] rounded-2xl p-5 shadow-[4px_4px_0px_0px_#17131F] flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <span className="text-xs font-bold text-gray-500 uppercase block">Registration Status</span>
-              <span className="font-display font-black text-lg text-[#17131F]">
-                {isCompleted ? 'Session Concluded' : (event.registrationStatus === 'open' ? 'Registrations Open' : 'Registrations Closed')}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              {isCompleted ? (
-                <Link
-                  to="/certifications"
-                  className="w-full sm:w-auto btn-brutal-lime px-6 py-3 rounded-xl text-xs uppercase font-black text-center flex items-center justify-center gap-2"
-                >
-                  <Award className="w-4 h-4 text-[#17131F]" />
-                  Retrieve Event Certificate
-                </Link>
-              ) : (
-                <button
-                  onClick={() => setShowRegModal(true)}
-                  disabled={event.registrationStatus === 'closed'}
-                  className="w-full sm:w-auto btn-brutal-purple px-6 py-3 rounded-xl text-xs uppercase tracking-wider font-black flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                >
-                  <span>Register Now (2-Step Meetup)</span>
-                  <ExternalLink className="w-4 h-4 text-[#B7FF26]" />
-                </button>
+              {event.speakerName && (
+                <div className="flex items-center gap-2.5">
+                  <User className="w-4 h-4 text-white" />
+                  <span className="text-white font-bold">{event.speakerName}</span>
+                </div>
               )}
             </div>
           </div>
 
-          {/* Speaker Details */}
-          {event.speakerName && (
-            <div className="bg-white border-2 border-[#17131F] rounded-2xl p-5 shadow-[3px_3px_0px_0px_#17131F] flex items-center gap-4">
-              <div className="w-16 h-16 rounded-xl border-2 border-[#17131F] overflow-hidden bg-gray-100 shrink-0">
-                <img
-                  src={event.speakerImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'}
-                  alt={event.speakerName}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div>
-                <span className="text-[10px] font-black uppercase text-[#6325E8] tracking-wider block">Featured Speaker</span>
-                <h4 className="font-display font-black text-lg text-[#17131F]">{event.speakerName}</h4>
-                <p className="text-xs text-gray-600 font-semibold">{event.speakerDesignation}</p>
-              </div>
+          {/* Banner Photo if available */}
+          {event.coverImage && (
+            <div className="h-72 sm:h-96 bg-[#11151D] border border-white/15 overflow-hidden">
+              <img
+                src={event.coverImage}
+                alt={event.title}
+                className="w-full h-full object-cover"
+              />
             </div>
           )}
 
-          {/* Description */}
-          <div className="space-y-3 pt-2">
-            <h3 className="font-display font-black text-xl text-[#17131F]">About this Session</h3>
-            <p className="text-gray-700 text-sm sm:text-base leading-relaxed whitespace-pre-line font-medium">
+          {/* Description Block */}
+          <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-4">
+            <h2 className="font-mono font-bold text-lg text-white uppercase tracking-wider flex items-center gap-2">
+              <span className="w-2 h-2 bg-[#A855F7]" />
+              <span>Session Overview</span>
+            </h2>
+            <p className="text-text-secondary text-sm leading-relaxed whitespace-pre-line font-normal">
               {event.description}
             </p>
           </div>
 
-          {/* Topics Covered */}
-          {event.topics && event.topics.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-gray-100">
-              <h3 className="font-display font-black text-lg text-[#17131F]">AWS Services & Topics Explored</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {event.topics.map((topic, i) => (
-                  <div key={i} className="flex items-start gap-2 bg-[#FFFEFA] border border-[#17131F] p-3 rounded-xl text-xs font-bold text-[#17131F]">
-                    <span className="text-[#6325E8] text-base leading-none">⚡</span>
-                    <span>{topic}</span>
-                  </div>
-                ))}
+          {/* Topics & Learning Outcomes */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {event.topics && event.topics.length > 0 && (
+              <div className="bg-[#1B2230] border border-white/15 p-6 space-y-3">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#A855F7]">
+                  Architecture Syllabus
+                </h3>
+                <ul className="space-y-2 text-xs font-mono text-text-secondary">
+                  {event.topics.map((t, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-[#A855F7] font-bold">&gt;</span>
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Learning Outcomes */}
-          {event.learningOutcomes && event.learningOutcomes.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-gray-100">
-              <h3 className="font-display font-black text-lg text-[#17131F]">What You Will Gain</h3>
-              <div className="space-y-2">
-                {event.learningOutcomes.map((outcome, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700">
-                    <CheckCircle2 className="w-4 h-4 text-[#2E7D32] shrink-0" />
-                    <span>{outcome}</span>
-                  </div>
-                ))}
+            {event.learningOutcomes && event.learningOutcomes.length > 0 && (
+              <div className="bg-[#1B2230] border border-white/15 p-6 space-y-3">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#EC45E8]">
+                  Learning Outcomes
+                </h3>
+                <ul className="space-y-2 text-xs font-mono text-text-secondary">
+                  {event.learningOutcomes.map((o, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <Check className="w-3.5 h-3.5 text-[#EC45E8] shrink-0 mt-0.5" />
+                      <span>{o}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
         </div>
+
+        {/* Right Column: Registration CTA & Speaker Box (Col 9-12) */}
+        <div className="lg:col-span-4 space-y-6">
+          
+          {/* Registration Action Card */}
+          <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-7 space-y-5 sticky top-24">
+            <div className="border-b border-white/10 pb-4">
+              <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+                Builder Enrollment
+              </span>
+              <h3 className="font-mono font-bold text-xl text-white uppercase mt-1">
+                Secure Your Spot
+              </h3>
+              <p className="text-xs text-text-secondary mt-1">
+                Official Two-Step Registration Workflow via AIMT Meetup Group.
+              </p>
+            </div>
+
+            {/* Registration Status Button */}
+            {isClosed ? (
+              <div className="p-4 bg-red-950/30 border border-red-500/30 text-red-300 font-mono text-xs text-center">
+                Registrations are currently closed for this session.
+              </div>
+            ) : regStep === 3 ? (
+              <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-mono text-xs space-y-2 text-center">
+                <CheckCircle2 className="w-6 h-6 text-[#A855F7] mx-auto" />
+                <p className="font-bold uppercase">Registration Confirmed</p>
+                <p className="text-[11px] text-text-secondary">Attendee verified. Scan your QR code at the hall to claim your e-certificate.</p>
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowRegModal(true)}
+                className="w-full btn-primary justify-center py-3 text-xs"
+              >
+                <span>Initiate Registration</span>
+                <ExternalLink className="w-4 h-4" />
+              </button>
+            )}
+
+            {/* Workflow Explainer */}
+            <div className="space-y-2.5 pt-4 border-t border-white/10 font-mono text-[11px] text-text-secondary">
+              <div className="flex items-start gap-2">
+                <span className="text-[#A855F7] font-bold">01.</span>
+                <span>Enter AIMT Roll Number & details</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-[#EC45E8] font-bold">02.</span>
+                <span>Confirm RSVP on official Meetup</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-[#FF9800] font-bold">03.</span>
+                <span>Receive QR code for verified attendance</span>
+              </div>
+            </div>
+
+            {/* Speaker Card */}
+            {event.speakerName && (
+              <div className="mt-6 pt-6 border-t border-white/10 space-y-2">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-text-muted">
+                  Featured Instructor
+                </span>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-[#11151D] border border-white/15 flex items-center justify-center font-mono font-bold text-white text-sm">
+                    {event.speakerName.charAt(0)}
+                  </div>
+                  <div>
+                    <h4 className="font-mono font-bold text-sm text-white uppercase">{event.speakerName}</h4>
+                    <p className="text-[11px] text-text-secondary">{event.speakerDesignation || 'Cloud Specialist'}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+        </div>
+
       </div>
 
-      {/* TWO-STEP MEETUP REGISTRATION MODAL */}
+      {/* REGISTRATION MODAL */}
       {showRegModal && (
-        <div className="fixed inset-0 z-50 bg-[#17131F]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFEFA] border-[3px] border-[#17131F] rounded-2xl w-full max-w-lg shadow-[10px_10px_0px_0px_#17131F] p-6 sm:p-8 space-y-6 relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-lg w-full space-y-6 shadow-card-dark">
             
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b-2 border-[#17131F] pb-3">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-[#B7FF26] border border-black" />
-                <h3 className="font-display font-black text-lg text-[#17131F]">
-                  AWS SBG Event Registration
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+              <div>
+                <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+                  Step {regStep} of 2
+                </span>
+                <h3 className="font-mono font-bold text-xl text-white uppercase mt-0.5">
+                  {regStep === 1 ? 'Attendee Verification' : regStep === 2 ? 'Meetup Synchronization' : 'Registration Complete'}
                 </h3>
               </div>
               <button
                 onClick={() => setShowRegModal(false)}
-                className="text-xs font-black px-2 py-1 bg-white border-2 border-[#17131F] rounded-lg shadow-[1px_1px_0px_0px_#17131F]"
+                className="font-mono text-xs text-text-secondary hover:text-white p-1"
               >
-                ✕ Close
+                [CLOSE]
               </button>
             </div>
 
-            {/* Error banner */}
             {regError && (
-              <div className="bg-[#FFEBEE] border-2 border-[#D32F2F] text-[#D32F2F] p-3 rounded-xl text-xs font-bold flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="p-3 bg-red-950/40 border border-red-500/30 text-red-300 font-mono text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{regError}</span>
               </div>
             )}
 
-            {/* STEP 1: Form */}
+            {/* STEP 1: Candidate Information */}
             {regStep === 1 && (
-              <form onSubmit={handleInitiateRegistration} className="space-y-4">
-                <div className="bg-purple-50 p-3 rounded-xl border border-purple-200 text-xs text-purple-950 font-semibold">
-                  Step 1 of 2: Enter your student details. You will then be directed to complete registration on the official AWS Meetup page.
-                </div>
-
+              <form onSubmit={handleInitiateRegistration} className="space-y-4 font-mono">
                 <div>
-                  <label className="block text-xs font-black uppercase text-[#17131F] mb-1">Full Name</label>
+                  <label className="block text-xs uppercase text-text-secondary mb-1">
+                    Full Name <span className="text-[#A855F7]">*</span>
+                  </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Lokesh Sharma"
                     value={participantName}
                     onChange={(e) => setParticipantName(e.target.value)}
-                    className="w-full p-2.5 bg-white border-2 border-[#17131F] rounded-xl text-sm font-semibold"
+                    placeholder="e.g. Rahul Sharma"
+                    className="w-full px-3 py-2 text-xs bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase text-[#17131F] mb-1">Email Address</label>
+                  <label className="block text-xs uppercase text-text-secondary mb-1">
+                    Email Address <span className="text-[#A855F7]">*</span>
+                  </label>
                   <input
                     type="email"
                     required
-                    placeholder="e.g. your.email@aimt.edu.in"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full p-2.5 bg-white border-2 border-[#17131F] rounded-xl text-sm font-semibold"
+                    placeholder="rahul@aimt.edu.in"
+                    className="w-full px-3 py-2 text-xs bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase text-[#17131F] mb-1">College Roll Number</label>
+                  <label className="block text-xs uppercase text-text-secondary mb-1">
+                    College Roll Number <span className="text-[#A855F7]">*</span>
+                  </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. 2101650100001"
                     value={rollNumber}
                     onChange={(e) => setRollNumber(e.target.value)}
-                    className="w-full p-2.5 bg-white border-2 border-[#17131F] rounded-xl text-sm font-semibold"
+                    placeholder="e.g. 210123010001"
+                    className="w-full px-3 py-2 text-xs bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
+                  <p className="text-[10px] text-text-muted mt-1">Used to verify and issue your CertifyHub e-certificate.</p>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowRegModal(false)}
+                    className="btn-secondary py-2 px-4 text-xs"
+                  >
+                    Cancel
+                  </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full btn-brutal-purple py-3 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+                    className="btn-primary py-2 px-5 text-xs"
                   >
-                    {submitting ? 'Saving Details...' : 'Continue to AWS Meetup →'}
+                    {submitting ? 'Validating...' : 'Continue to Step 2'}
                   </button>
                 </div>
               </form>
             )}
 
-            {/* STEP 2: External Meetup Redirect & Self-Declaration */}
+            {/* STEP 2: External Meetup Sync */}
             {regStep === 2 && (
-              <div className="space-y-5 text-center sm:text-left">
-                <div className="text-center space-y-1">
-                  <div className="inline-block bg-[#FFD329] text-[#17131F] px-3 py-0.5 rounded-full text-[10px] font-black uppercase border border-black mb-1">
-                    Step 2 of 2
-                  </div>
-                  <h3 className="font-display font-black text-2xl text-[#17131F]">
-                    ONE MORE STEP!
-                  </h3>
-                  <p className="text-xs text-gray-600 font-semibold">
-                    Complete your registration on the official AWS Meetup event page.
+              <div className="space-y-5 font-mono text-xs">
+                <div className="p-4 bg-[#11151D] border border-white/10 space-y-2">
+                  <p className="text-white font-bold uppercase">Official Meetup Confirmation Required</p>
+                  <p className="text-text-secondary leading-relaxed">
+                    To maintain AWS Student Builder Group community compliance, please RSVP on our official Meetup session page:
                   </p>
-                </div>
-
-                {/* External Meetup Button */}
-                <div className="p-4 bg-white border-2 border-[#17131F] rounded-2xl shadow-[3px_3px_0px_0px_#17131F] space-y-3 text-center">
-                  <p className="text-xs font-bold text-gray-700">
-                    Click below to open the official AWS Meetup page in a new tab:
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleOpenMeetup}
-                    className="w-full btn-brutal-lime py-3 rounded-xl text-xs font-black uppercase flex items-center justify-center gap-2 cursor-pointer"
+                  <a
+                    href={regSession?.meetupUrl || event.meetupRegistrationUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-primary py-2 px-4 inline-flex items-center gap-2 mt-2"
                   >
-                    <span>REGISTER ON MEETUP</span>
-                    <ExternalLink className="w-4 h-4 text-[#17131F]" />
-                  </button>
-                  <p className="text-[10px] text-gray-500 font-medium">
-                    (Keep this tab open while you register on Meetup, then return here to confirm).
-                  </p>
+                    <span>Open Official Meetup Page</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                 </div>
 
-                {/* Return Confirmation Checkbox */}
-                <div className="p-4 bg-yellow-50 border-2 border-[#17131F] rounded-2xl space-y-3">
-                  <h4 className="font-bold text-xs text-[#17131F]">
-                    Have you successfully registered on AWS Meetup?
-                  </h4>
-
-                  <label className="flex items-start gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={meetupConfirmed}
-                      onChange={(e) => setMeetupConfirmed(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 accent-[#6325E8] border-2 border-[#17131F] rounded cursor-pointer"
-                    />
-                    <span className="text-xs font-bold text-gray-900 leading-snug">
-                      I have successfully completed my registration on AWS Meetup.
-                    </span>
+                <div className="flex items-start gap-3 p-3 bg-white/[0.02] border border-white/15">
+                  <input
+                    type="checkbox"
+                    id="meetupCheck"
+                    checked={meetupConfirmed}
+                    onChange={(e) => setMeetupConfirmed(e.target.checked)}
+                    className="w-4 h-4 accent-[#A855F7] mt-0.5 shrink-0"
+                  />
+                  <label htmlFor="meetupCheck" className="text-text-secondary cursor-pointer leading-tight">
+                    I confirm that I have registered / clicked RSVP on the Meetup event page for "{event.title}".
                   </label>
                 </div>
 
-                {/* Complete Button */}
-                <button
-                  type="button"
-                  onClick={handleConfirmRegistration}
-                  disabled={!meetupConfirmed || submitting}
-                  className="w-full btn-brutal-purple py-3.5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {submitting ? 'Verifying...' : 'CONFIRM & COMPLETE REGISTRATION'}
-                </button>
+                <div className="flex justify-between items-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setRegStep(1)}
+                    className="text-text-muted hover:text-white"
+                  >
+                    &lt; Back to Step 1
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={submitting || !meetupConfirmed}
+                    onClick={handleConfirmMeetup}
+                    className="btn-primary py-2 px-5 text-xs disabled:opacity-50"
+                  >
+                    {submitting ? 'Confirming...' : 'Finalize Registration'}
+                  </button>
+                </div>
               </div>
             )}
 
-            {/* STEP 3: YOU'RE ALL SET! */}
+            {/* STEP 3: Success Confirmation */}
             {regStep === 3 && (
-              <div className="text-center space-y-5 py-4">
-                <div className="w-16 h-16 rounded-2xl bg-[#B7FF26] border-2 border-[#17131F] shadow-[3px_3px_0px_0px_#17131F] mx-auto flex items-center justify-center">
-                  <Check className="w-9 h-9 text-[#17131F]" />
+              <div className="space-y-4 font-mono text-center">
+                <div className="w-12 h-12 bg-[#A855F7]/20 border border-[#A855F7] flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6 text-[#A855F7]" />
                 </div>
 
-                <div className="space-y-1">
-                  <h3 className="font-display font-black text-3xl text-[#17131F]">
-                    YOU'RE ALL SET!
-                  </h3>
-                  <p className="text-xs text-gray-600 font-semibold max-w-sm mx-auto">
-                    Your AWS SBG event registration details have been submitted successfully.
-                  </p>
-                </div>
+                <h4 className="text-lg font-bold text-white uppercase">You're Registered!</h4>
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Your seat for <strong>{event.title}</strong> is locked in. Attend the session and scan the hall QR code to mark verified attendance and unlock your e-certificate on CertifyHub.
+                </p>
 
-                <div className="bg-white border-2 border-[#17131F] rounded-2xl p-4 text-left text-xs font-semibold space-y-2 shadow-[2px_2px_0px_0px_#17131F]">
-                  <div className="flex justify-between border-b pb-1.5">
-                    <span className="text-gray-500">Participant:</span>
-                    <span className="font-bold text-[#17131F]">{regSession?.participantName}</span>
-                  </div>
-                  <div className="flex justify-between border-b pb-1.5">
-                    <span className="text-gray-500">Event:</span>
-                    <span className="font-bold text-[#17131F]">{event.title}</span>
-                  </div>
-                  <div className="flex justify-between border-b pb-1.5">
-                    <span className="text-gray-500">Date & Venue:</span>
-                    <span className="font-bold text-[#17131F]">{event.venue}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Status:</span>
-                    <span className="font-black text-[#2E7D32] bg-green-100 px-2 py-0.5 rounded border border-green-300 uppercase text-[10px]">
-                      PARTICIPANT_CONFIRMED
-                    </span>
-                  </div>
+                <div className="p-3 bg-[#11151D] border border-white/15 text-left text-xs space-y-1">
+                  <div><span className="text-text-muted">Attendee:</span> {participantName || regSession?.participantName}</div>
+                  <div><span className="text-text-muted">Roll No:</span> {rollNumber || regSession?.rollNumber}</div>
+                  <div><span className="text-text-muted">Format:</span> {event.eventMode}</div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setShowRegModal(false)}
-                  className="w-full btn-brutal-purple py-3 rounded-xl text-xs font-black uppercase"
+                  className="btn-primary w-full justify-center py-2.5 text-xs"
                 >
                   Done
                 </button>
@@ -528,3 +551,5 @@ export const EventDetail = () => {
     </div>
   );
 };
+
+export default EventDetail;

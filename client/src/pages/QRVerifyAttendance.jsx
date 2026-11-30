@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { QrCode, CheckCircle2, AlertCircle, Calendar, User, Mail, Hash, ShieldCheck } from 'lucide-react';
+import { QrCode, CheckCircle2, AlertCircle, Calendar, User, Mail, Hash, ShieldCheck, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import api from '../api/axios';
 
@@ -62,127 +62,123 @@ export const QRVerifyAttendance = () => {
 
       if (res.data?.success) {
         setSuccessData(res.data);
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#6325E8', '#B7FF26', '#FFD329', '#17131F']
-        });
+        confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
       }
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Attendance verification failed.');
+      setErrorMsg(err.response?.data?.message || 'Failed to verify attendance.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-[#FFFEFA]">
-      <div className="w-full max-w-md">
-        
-        <div className="bg-white border-[3px] border-[#17131F] rounded-2xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_#17131F] space-y-6">
-          
-          <div className="text-center space-y-2">
-            <div className="w-14 h-14 rounded-2xl bg-[#B7FF26] border-2 border-[#17131F] shadow-[3px_3px_0px_0px_#17131F] mx-auto flex items-center justify-center">
-              <QrCode className="w-7 h-7 text-[#17131F]" />
-            </div>
-            <div className="inline-block bg-[#FFD329] text-[#17131F] px-3 py-0.5 rounded-full text-[10px] font-black uppercase border border-black">
-              ★ Event QR Attendance Check-In
-            </div>
-            <h1 className="font-display font-black text-2xl text-[#17131F]">
-              Verify Your Attendance
-            </h1>
-            {event && (
-              <p className="text-xs font-bold text-[#6325E8]">
-                {event.title}
-              </p>
-            )}
+    <div className="py-16 max-w-xl mx-auto px-4 sm:px-6 space-y-8 bg-grid-pattern min-h-[75vh] flex flex-col justify-center">
+      
+      {/* Header */}
+      <div className="text-center space-y-2">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#A855F7]/10 border border-[#A855F7]/30 text-[#C084FC] font-mono text-[10px] uppercase font-bold">
+          <QrCode className="w-3.5 h-3.5" />
+          <span>Real-Time Attendance Verification</span>
+        </div>
+        <h1 className="font-mono font-bold text-3xl sm:text-4xl text-white uppercase tracking-tight">
+          Verify Presence
+        </h1>
+        <p className="text-xs text-text-secondary font-mono">
+          AWS Student Builder Group • Ambalika Institute of Management & Technology
+        </p>
+      </div>
+
+      {errorMsg && (
+        <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 font-mono text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {successData ? (
+        <div className="bg-[#1B2230] border border-white/15 p-8 text-center space-y-5 font-mono">
+          <div className="w-12 h-12 bg-[#A855F7]/20 border border-[#A855F7] flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-6 h-6 text-[#A855F7]" />
+          </div>
+          <h2 className="text-xl font-bold text-white uppercase">Attendance Logged</h2>
+          <p className="text-xs text-text-secondary">
+            Thank you, <strong>{successData.participantName || participantName}</strong>! Your presence at{' '}
+            <strong>{event?.title || 'the event'}</strong> is officially recorded.
+          </p>
+
+          <div className="p-4 bg-[#11151D] border border-white/10 text-left text-xs space-y-1">
+            <div><span className="text-text-muted">Attendee:</span> {participantName}</div>
+            <div><span className="text-text-muted">Roll Number:</span> {rollNumber}</div>
+            <div><span className="text-text-muted">Status:</span> <span className="text-[#A855F7]">Verified</span></div>
           </div>
 
-          {errorMsg && (
-            <div className="bg-[#FFEBEE] border-2 border-[#D32F2F] text-[#D32F2F] p-3 rounded-xl text-xs font-bold flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {successData ? (
-            <div className="text-center space-y-4 py-2">
-              <div className="w-14 h-14 rounded-full bg-[#E8F5E9] border-2 border-[#2E7D32] mx-auto flex items-center justify-center">
-                <CheckCircle2 className="w-8 h-8 text-[#2E7D32]" />
-              </div>
-              <h3 className="font-display font-black text-xl text-[#2E7D32]">
-                Attendance Verified!
-              </h3>
-              <p className="text-xs text-gray-700 font-semibold">
-                Your attendance has been recorded for <strong>{successData.attendance.participantName}</strong> ({successData.attendance.rollNumber}).
-              </p>
-              <div className="pt-2">
-                <Link to="/" className="btn-brutal-purple px-5 py-2 rounded-xl text-xs uppercase inline-block">
-                  Return to Home
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-black uppercase text-[#17131F] mb-1">Full Name</label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Lokesh Sharma"
-                    value={participantName}
-                    onChange={(e) => setParticipantName(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#FFFEFA] border-2 border-[#17131F] rounded-xl text-sm font-semibold"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-black uppercase text-[#17131F] mb-1">Registered Email</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="email"
-                    required
-                    placeholder="e.g. your.email@aimt.edu.in"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#FFFEFA] border-2 border-[#17131F] rounded-xl text-sm font-semibold"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-black uppercase text-[#17131F] mb-1">College Roll Number</label>
-                <div className="relative">
-                  <Hash className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. 2101650100001"
-                    value={rollNumber}
-                    onChange={(e) => setRollNumber(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#FFFEFA] border-2 border-[#17131F] rounded-xl text-sm font-semibold"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting || loadingEvent}
-                className="w-full btn-brutal-purple py-3 rounded-xl text-xs uppercase tracking-wider font-black flex items-center justify-center gap-2 cursor-pointer mt-2"
-              >
-                {submitting ? 'Checking In...' : 'Verify Attendance Check-In'}
-              </button>
-            </form>
-          )}
-
+          <Link
+            to="/certifications"
+            className="btn-primary w-full justify-center py-2.5 text-xs inline-flex items-center gap-2"
+          >
+            <span>Go to CertifyHub</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
+      ) : (
+        <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-5">
+          {event && (
+            <div className="p-3 bg-[#11151D] border border-white/10 font-mono text-xs space-y-1">
+              <div className="text-[#A855F7] font-bold uppercase">{event.title}</div>
+              <div className="text-text-secondary">{event.venue} • {event.startTime}</div>
+            </div>
+          )}
 
-      </div>
+          <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs">
+            <div>
+              <label className="block uppercase text-text-secondary mb-1">Full Name</label>
+              <input
+                type="text"
+                required
+                value={participantName}
+                onChange={(e) => setParticipantName(e.target.value)}
+                placeholder="e.g. Priyanshu Singh"
+                className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+              />
+            </div>
+
+            <div>
+              <label className="block uppercase text-text-secondary mb-1">Email Address</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="priyanshu@aimt.edu.in"
+                className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+              />
+            </div>
+
+            <div>
+              <label className="block uppercase text-text-secondary mb-1">College Roll Number</label>
+              <input
+                type="text"
+                required
+                value={rollNumber}
+                onChange={(e) => setRollNumber(e.target.value)}
+                placeholder="e.g. 210123010045"
+                className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full btn-primary justify-center py-2.5 text-xs font-bold"
+            >
+              {submitting ? 'Verifying...' : 'Submit Attendance'}
+            </button>
+          </form>
+        </div>
+      )}
+
     </div>
   );
 };
+
+export default QRVerifyAttendance;

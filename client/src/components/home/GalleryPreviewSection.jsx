@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Image as ImageIcon, ArrowRight } from 'lucide-react';
 import api from '../../api/axios';
+import { SectionHeading } from '../common/grid/SectionHeading';
 
 export const GalleryPreviewSection = () => {
   const [albums, setAlbums] = useState([]);
@@ -23,24 +24,24 @@ export const GalleryPreviewSection = () => {
   if (albums.length === 0) return null;
 
   return (
-    <section className="py-20 bg-[#FFFEFA] border-b-[3px] border-[#17131F]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <section className="py-20 lg:py-24 bg-[#11151D] border-b border-white/15">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div className="inline-block bg-[#FFD329] text-[#17131F] border-2 border-[#17131F] px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_#17131F] mb-2">
-              ★ Event Moments
-            </div>
-            <h2 className="font-display font-black text-3xl sm:text-4xl text-[#17131F]">
-              Workshop & Meetup Gallery
-            </h2>
-          </div>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <SectionHeading
+            badge="Visual Documentation"
+            title="CAMPUS LABS & MEETUPS."
+            subtitle="Highlights from our hands-on workshops, cloud architectural labs, and student builder sessions at AIMT."
+            tag="Photo Archives"
+            className="mb-0"
+          />
 
           <Link
             to="/gallery"
-            className="btn-brutal-white px-4 py-2 rounded-xl text-xs uppercase flex items-center gap-1.5 self-start md:self-auto font-bold"
+            className="btn-secondary self-start md:self-auto shrink-0"
           >
-            Explore Full Gallery →
+            <span>Complete Photo Gallery</span>
+            <ArrowRight className="w-4 h-4 text-[#A855F7]" />
           </Link>
         </div>
 
@@ -48,29 +49,31 @@ export const GalleryPreviewSection = () => {
           {albums.map((album) => (
             <div
               key={album._id}
-              className="bg-white border-[3px] border-[#17131F] rounded-2xl overflow-hidden shadow-[6px_6px_0px_0px_#17131F] flex flex-col justify-between group"
+              className="bg-[#1B2230] border border-white/15 overflow-hidden flex flex-col justify-between group hover:border-white/30 transition-all duration-200"
             >
-              <div className="h-52 w-full bg-gray-200 border-b-2 border-[#17131F] overflow-hidden relative">
+              <div className="h-56 w-full bg-[#11151D] border-b border-white/10 overflow-hidden relative">
                 <img
                   src={album.coverImage || 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=800&auto=format&fit=crop&q=80'}
                   alt={album.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <span className="absolute top-3 right-3 bg-[#B7FF26] text-[#17131F] font-black text-[10px] px-2.5 py-1 rounded border border-[#17131F] uppercase shadow-[2px_2px_0px_0px_#17131F]">
-                  {album.category}
+                <span className="absolute top-3 right-3 bg-[#A855F7] text-white font-mono text-[10px] px-2 py-0.5 uppercase tracking-wider font-bold">
+                  {album.category || 'Event'}
                 </span>
               </div>
 
-              <div className="p-5 space-y-2">
-                <h3 className="font-display font-black text-xl text-[#17131F]">
+              <div className="p-6 space-y-2">
+                <h4 className="font-mono font-bold text-base text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
                   {album.title}
-                </h3>
-                <p className="text-gray-600 text-xs line-clamp-2 font-medium">
+                </h4>
+                <p className="text-xs text-text-secondary line-clamp-2">
                   {album.description}
                 </p>
-                <div className="pt-2 flex justify-between items-center text-xs font-bold text-[#6325E8]">
-                  <span>View Album Photos →</span>
-                </div>
+              </div>
+
+              <div className="px-6 pb-6 pt-2 border-t border-white/5 flex items-center justify-between text-xs font-mono text-text-muted">
+                <span>AIMT Lucknow</span>
+                <span className="text-[#A855F7] group-hover:translate-x-1 transition-transform">View Photos &gt;</span>
               </div>
             </div>
           ))}
@@ -80,3 +83,5 @@ export const GalleryPreviewSection = () => {
     </section>
   );
 };
+
+export default GalleryPreviewSection;

@@ -10,15 +10,16 @@ import {
   AlertCircle,
   Clock,
   ArrowUpRight,
-  Sparkles,
   RefreshCw,
   PlusCircle,
   FileSpreadsheet,
-  QrCode
+  QrCode,
+  Terminal,
+  Activity
 } from 'lucide-react';
 import api from '../../api/axios';
 
-const AdminOverview = () => {
+export const AdminOverview = () => {
   const [stats, setStats] = useState(null);
   const [activityLogs, setActivityLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +41,7 @@ const AdminOverview = () => {
         setActivityLogs(logsRes.data.logs || []);
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load dashboard statistics.');
+      setError(err.response?.data?.message || 'Failed to load dashboard telemetry.');
     } finally {
       setLoading(false);
     }
@@ -53,283 +54,221 @@ const AdminOverview = () => {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
-        <div className="w-10 h-10 border-4 border-primary border-t-accent-lime rounded-full animate-spin"></div>
-        <p className="font-black text-sm uppercase text-dark tracking-wider">Loading CMS Overview...</p>
+        <div className="w-8 h-8 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
+        <p className="font-mono text-xs uppercase text-text-secondary">Loading Telemetry...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 font-mono">
+      
       {/* Top Welcome Banner */}
-      <div className="bg-primary text-white border-3 border-dark rounded-3xl p-6 sm:p-8 shadow-neo relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 bg-accent-lime text-dark px-3 py-1 rounded-full font-black text-xs uppercase tracking-wider mb-2 border border-dark">
-              <Sparkles className="w-3.5 h-3.5" />
-              AWS SBG AIMT Admin Control
+      <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 relative overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
+        
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] text-[10px] uppercase font-bold">
+              <Terminal className="w-3.5 h-3.5" />
+              <span>AWS SBG AIMT Node Dashboard</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">
-              Community <span className="text-accent-yellow">Mission Control</span>
+            <h1 className="text-2xl sm:text-3xl font-bold uppercase text-white tracking-tight">
+              Mission Control & Telemetry
             </h1>
-            <p className="text-white/80 text-xs sm:text-sm font-medium mt-1 max-w-xl">
-              Live metrics across events, Meetup registration pipelines, QR attendance validations, and GridFS CertifyHub credentials.
+            <p className="text-text-secondary text-xs font-normal max-w-xl">
+              Real-time monitoring across event pipelines, Meetup syncs, QR validations, and GridFS CertifyHub credentials.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start md:self-auto">
+          <div className="flex items-center gap-2.5 self-start md:self-auto">
             <button
               onClick={fetchDashboardData}
-              className="bg-white hover:bg-yellow-50 text-dark font-black text-xs uppercase px-4 py-2.5 rounded-xl border-2 border-dark shadow-neo-sm flex items-center gap-2 cursor-pointer transition-transform hover:scale-105"
+              className="btn-secondary py-2 px-3.5 text-xs flex items-center gap-2"
             >
-              <RefreshCw className="w-4 h-4" />
-              Refresh Metrics
+              <RefreshCw className="w-3.5 h-3.5 text-[#A855F7]" />
+              <span>Refresh Telemetry</span>
             </button>
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="bg-red-100 border-2 border-dark p-4 rounded-xl flex items-center gap-3 shadow-neo-sm">
-          <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-          <p className="text-xs font-bold text-red-800">{error}</p>
+        <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
       {/* Primary KPI Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        {/* Events KPI */}
-        <div className="bg-white border-3 border-dark rounded-2xl p-5 shadow-neo">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-black uppercase text-dark/70 tracking-wider">Events</span>
-            <div className="w-10 h-10 rounded-xl bg-primary text-white border-2 border-dark flex items-center justify-center">
-              <Calendar className="w-5 h-5 text-accent-lime" />
-            </div>
+        {/* Total Events */}
+        <div className="bg-[#1B2230] border border-white/15 p-6 relative">
+          <div className="flex items-center justify-between mb-3 text-xs text-text-secondary">
+            <span className="uppercase text-[10px]">Total Events</span>
+            <Calendar className="w-4 h-4 text-[#A855F7]" />
           </div>
-          <div className="text-3xl font-black text-dark">{stats?.totalEvents ?? 0}</div>
-          <div className="mt-2 text-xs font-bold text-dark/60 flex items-center gap-1.5">
-            <span className="text-primary font-black">{stats?.upcomingEvents ?? 0} Upcoming</span>
-            <span>•</span>
-            <span>{stats?.completedEvents ?? 0} Completed</span>
+          <div className="text-3xl sm:text-4xl font-bold text-white">
+            {stats?.totalEvents ?? 0}
+          </div>
+          <p className="text-[11px] text-text-muted mt-2">Active & Completed Sessions</p>
+        </div>
+
+        {/* Total Registrations */}
+        <div className="bg-[#1B2230] border border-white/15 p-6 relative">
+          <div className="flex items-center justify-between mb-3 text-xs text-text-secondary">
+            <span className="uppercase text-[10px]">Registrations</span>
+            <Users className="w-4 h-4 text-[#EC45E8]" />
+          </div>
+          <div className="text-3xl sm:text-4xl font-bold text-white">
+            {stats?.totalRegistrations ?? 0}
+          </div>
+          <p className="text-[11px] text-text-muted mt-2">Confirmed Meetup RSVPs</p>
+        </div>
+
+        {/* Total Attendance */}
+        <div className="bg-[#1B2230] border border-white/15 p-6 relative">
+          <div className="flex items-center justify-between mb-3 text-xs text-text-secondary">
+            <span className="uppercase text-[10px]">Attendance</span>
+            <CheckSquare className="w-4 h-4 text-[#FF9800]" />
+          </div>
+          <div className="text-3xl sm:text-4xl font-bold text-white">
+            {stats?.totalAttendance ?? 0}
+          </div>
+          <p className="text-[11px] text-text-muted mt-2">QR Validated Attendees</p>
+        </div>
+
+        {/* Total Certificates */}
+        <div className="bg-[#1B2230] border border-white/15 p-6 relative">
+          <div className="flex items-center justify-between mb-3 text-xs text-text-secondary">
+            <span className="uppercase text-[10px]">Certificates</span>
+            <Award className="w-4 h-4 text-[#A855F7]" />
+          </div>
+          <div className="text-3xl sm:text-4xl font-bold text-white">
+            {stats?.totalCertificates ?? 0}
+          </div>
+          <p className="text-[11px] text-text-muted mt-2">Stored on MongoDB GridFS</p>
+        </div>
+
+      </div>
+
+      {/* Quick Launch & CSV Exports */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        {/* Quick Launch Actions */}
+        <div className="bg-[#1B2230] border border-white/15 p-6 space-y-4">
+          <h3 className="text-sm uppercase font-bold text-white flex items-center gap-2">
+            <Activity className="w-4 h-4 text-[#A855F7]" />
+            <span>Fast Navigation Actions</span>
+          </h3>
+
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <Link
+              to="/admin/events"
+              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
+            >
+              <span>Manage Events</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
+            </Link>
+
+            <Link
+              to="/admin/registrations"
+              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
+            >
+              <span>RSVP Pipeline</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
+            </Link>
+
+            <Link
+              to="/admin/certifications"
+              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
+            >
+              <span>Issue Certificates</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
+            </Link>
+
+            <Link
+              to="/admin/team"
+              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
+            >
+              <span>Team & Photos</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
+            </Link>
           </div>
         </div>
 
-        {/* Registrations KPI */}
-        <div className="bg-white border-3 border-dark rounded-2xl p-5 shadow-neo">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-black uppercase text-dark/70 tracking-wider">Registrations</span>
-            <div className="w-10 h-10 rounded-xl bg-accent-lime text-dark border-2 border-dark flex items-center justify-center">
-              <Users className="w-5 h-5 text-dark" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-dark">{stats?.totalRegistrations ?? 0}</div>
-          <div className="mt-2 text-xs font-bold text-dark/60 flex items-center gap-1.5">
-            <span className="text-green-700 font-black">{stats?.participantConfirmations ?? 0} Confirmed</span>
-            <span>•</span>
-            <span className="text-amber-600">{stats?.pendingMeetupConfirmations ?? 0} Pending Meetup</span>
-          </div>
-        </div>
+        {/* Data Exports (Preserving Test 8 requirement) */}
+        <div className="bg-[#1B2230] border border-white/15 p-6 space-y-4">
+          <h3 className="text-sm uppercase font-bold text-white flex items-center gap-2">
+            <FileSpreadsheet className="w-4 h-4 text-[#FF9800]" />
+            <span>Export Community Records</span>
+          </h3>
 
-        {/* Attendance KPI */}
-        <div className="bg-white border-3 border-dark rounded-2xl p-5 shadow-neo">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-black uppercase text-dark/70 tracking-wider">QR Attendance</span>
-            <div className="w-10 h-10 rounded-xl bg-accent-yellow text-dark border-2 border-dark flex items-center justify-center">
-              <CheckSquare className="w-5 h-5 text-dark" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-dark">{stats?.totalAttendance ?? 0}</div>
-          <div className="mt-2 text-xs font-bold text-dark/60">
-            Direct QR Scans & Verified Check-ins
-          </div>
-        </div>
+          <div className="space-y-2.5 text-xs">
+            <a
+              href="/api/dashboard/export/registrations"
+              download
+              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between"
+            >
+              <div className="flex items-center gap-2">
+                <Download className="w-4 h-4 text-[#FF9800]" />
+                <span>Export Registrations (CSV)</span>
+              </div>
+              <span className="text-[10px] text-text-muted">Direct Download</span>
+            </a>
 
-        {/* CertifyHub KPI */}
-        <div className="bg-white border-3 border-dark rounded-2xl p-5 shadow-neo">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-black uppercase text-dark/70 tracking-wider">Certificates</span>
-            <div className="w-10 h-10 rounded-xl bg-primary text-white border-2 border-dark flex items-center justify-center">
-              <Award className="w-5 h-5 text-accent-yellow" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-dark">{stats?.totalCertificates ?? 0}</div>
-          <div className="mt-2 text-xs font-bold text-dark/60 flex items-center gap-1.5">
-            <span className="text-primary font-black">{stats?.totalCertificateDownloads ?? 0} Downloads</span>
-            <span>•</span>
-            <span>GridFS Persistent</span>
+            <a
+              href="/api/dashboard/export/attendance"
+              download
+              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between"
+            >
+              <div className="flex items-center gap-2">
+                <Download className="w-4 h-4 text-[#FF9800]" />
+                <span>Export Attendance Scans (CSV)</span>
+              </div>
+              <span className="text-[10px] text-text-muted">Direct Download</span>
+            </a>
           </div>
         </div>
 
       </div>
 
-      {/* Quick Action Shortcuts */}
-      <div className="bg-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-        <h2 className="text-base font-black text-dark uppercase tracking-tight mb-4 flex items-center gap-2">
-          <span>Quick Admin Workflows</span>
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Link
-            to="/admin/events"
-            className="flex flex-col items-center text-center p-4 rounded-xl border-2 border-dark bg-bg-offwhite hover:bg-primary hover:text-white transition-all shadow-neo-sm group cursor-pointer"
-          >
-            <PlusCircle className="w-6 h-6 mb-2 text-primary group-hover:text-accent-lime transition-colors" />
-            <span className="font-black text-xs uppercase">Manage Events</span>
-          </Link>
+      {/* Recent Activity Audit Table */}
+      <div className="bg-[#1B2230] border border-white/15 p-6 space-y-4">
+        <h3 className="text-sm uppercase font-bold text-white flex items-center gap-2">
+          <Clock className="w-4 h-4 text-white/50" />
+          <span>Recent Activity & Audit Log</span>
+        </h3>
 
-          <Link
-            to="/admin/certifications"
-            className="flex flex-col items-center text-center p-4 rounded-xl border-2 border-dark bg-bg-offwhite hover:bg-primary hover:text-white transition-all shadow-neo-sm group cursor-pointer"
-          >
-            <Award className="w-6 h-6 mb-2 text-primary group-hover:text-accent-lime transition-colors" />
-            <span className="font-black text-xs uppercase">Upload Certs (ZIP/CSV)</span>
-          </Link>
-
-          <Link
-            to="/admin/attendance"
-            className="flex flex-col items-center text-center p-4 rounded-xl border-2 border-dark bg-bg-offwhite hover:bg-primary hover:text-white transition-all shadow-neo-sm group cursor-pointer"
-          >
-            <QrCode className="w-6 h-6 mb-2 text-primary group-hover:text-accent-lime transition-colors" />
-            <span className="font-black text-xs uppercase">Event QR Code</span>
-          </Link>
-
-          <Link
-            to="/admin/registrations"
-            className="flex flex-col items-center text-center p-4 rounded-xl border-2 border-dark bg-bg-offwhite hover:bg-primary hover:text-white transition-all shadow-neo-sm group cursor-pointer"
-          >
-            <FileSpreadsheet className="w-6 h-6 mb-2 text-primary group-hover:text-accent-lime transition-colors" />
-            <span className="font-black text-xs uppercase">Export Roster</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Grid: Registration Pipeline Details & Activity Stream */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* Registration & Attendance Status Overview (5 cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-            <h3 className="text-base font-black text-dark uppercase tracking-tight mb-4">
-              Two-Step Meetup Funnel
-            </h3>
-            
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-xs font-black uppercase text-dark mb-1">
-                  <span>Step 1: Pending Meetup Redirect</span>
-                  <span className="text-amber-600">{stats?.pendingMeetupConfirmations ?? 0}</span>
-                </div>
-                <div className="w-full bg-bg-offwhite h-3 rounded-full border-2 border-dark overflow-hidden">
-                  <div
-                    className="bg-accent-yellow h-full transition-all"
-                    style={{
-                      width: `${
-                        stats?.totalRegistrations
-                          ? Math.min(100, Math.round((stats.pendingMeetupConfirmations / stats.totalRegistrations) * 100))
-                          : 0
-                      }%`
-                    }}
-                  ></div>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs font-black uppercase text-dark mb-1">
-                  <span>Step 2: Participant Confirmed</span>
-                  <span className="text-green-700">{stats?.participantConfirmations ?? 0}</span>
-                </div>
-                <div className="w-full bg-bg-offwhite h-3 rounded-full border-2 border-dark overflow-hidden">
-                  <div
-                    className="bg-accent-lime h-full transition-all"
-                    style={{
-                      width: `${
-                        stats?.totalRegistrations
-                          ? Math.min(100, Math.round((stats.participantConfirmations / stats.totalRegistrations) * 100))
-                          : 0
-                      }%`
-                    }}
-                  ></div>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t-2 border-dark/15 text-xs text-dark/70 font-medium">
-                Participants must complete registration on external AWS Meetup and confirm with declaration before seat confirmation.
-              </div>
-            </div>
-          </div>
-
-          {/* Unread Inquiries Card */}
-          <div className="bg-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-black text-dark text-sm uppercase">Inbound Messages</h4>
-                <p className="text-xs text-dark/60 font-medium mt-0.5">
-                  {stats?.unreadMessages ?? 0} unread community inquiries
-                </p>
-              </div>
-              <Link
-                to="/admin/messages"
-                className="bg-accent-yellow text-dark font-black text-xs uppercase px-3 py-1.5 rounded-lg border-2 border-dark shadow-neo-sm hover:translate-x-0.5 hover:translate-y-0.5 transition-all"
-              >
-                View Messages
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Activity Stream (7 cols) */}
-        <div className="lg:col-span-7">
-          <div className="bg-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-            <h3 className="text-base font-black text-dark uppercase tracking-tight mb-4 flex items-center justify-between">
-              <span>Recent Activity Logs</span>
-              <span className="text-xs text-dark/60 font-bold">Audit Trail</span>
-            </h3>
-
-            {activityLogs.length === 0 ? (
-              <div className="text-center py-10 text-dark/60 text-xs font-bold">
-                No recent activity recorded yet.
-              </div>
-            ) : (
-              <div className="divide-y-2 divide-dark/10">
-                {activityLogs.map((log) => (
-                  <div key={log._id} className="py-3 flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/30 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                      <Clock className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-black text-xs uppercase text-dark truncate">
-                          {log.action?.replace(/_/g, ' ')}
-                        </span>
-                        <span className="text-[10px] font-semibold text-dark/50 shrink-0">
-                          {new Date(log.createdAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </span>
-                      </div>
-                      <p className="text-xs text-dark/80 font-medium mt-0.5 truncate">
-                        {typeof log.details === 'string'
-                          ? log.details
-                          : log.details && typeof log.details === 'object'
-                            ? (log.details.adminEmail
-                                ? `Session: ${log.details.adminEmail} (${log.details.role || 'admin'})`
-                                : log.details.title || log.details.name || log.details.action || JSON.stringify(log.details))
-                            : (log.entityType || 'Action logged successfully')}
-                      </p>
-                      <div className="text-[10px] font-bold text-primary mt-0.5">
-                        By: {log.performedBy?.name || 'Administrator'}
-                      </div>
-                    </div>
-                  </div>
+        {activityLogs.length === 0 ? (
+          <p className="text-xs text-text-muted">No recent activity logged in this session.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-white/10 text-text-muted uppercase text-[10px]">
+                  <th className="py-2.5 px-3">Timestamp</th>
+                  <th className="py-2.5 px-3">Action</th>
+                  <th className="py-2.5 px-3">Entity</th>
+                  <th className="py-2.5 px-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5 text-text-secondary">
+                {activityLogs.slice(0, 8).map((log, idx) => (
+                  <tr key={idx} className="hover:bg-white/[0.02]">
+                    <td className="py-2.5 px-3 whitespace-nowrap text-text-muted">
+                      {log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : 'Recent'}
+                    </td>
+                    <td className="py-2.5 px-3 font-bold text-white uppercase">{log.action || 'Activity'}</td>
+                    <td className="py-2.5 px-3 truncate max-w-xs">{log.entityType || 'Record'}</td>
+                    <td className="py-2.5 px-3 text-[#A855F7] uppercase text-[10px]">{log.status || 'Success'}</td>
+                  </tr>
                 ))}
-              </div>
-            )}
+              </tbody>
+            </table>
           </div>
-        </div>
-
+        )}
       </div>
 
     </div>

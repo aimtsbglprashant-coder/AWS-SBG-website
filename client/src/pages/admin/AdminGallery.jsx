@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 
-const AdminGallery = () => {
+export const AdminGallery = () => {
   const [albums, setAlbums] = useState([]);
   const [selectedAlbum, setSelectedAlbum] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -65,21 +65,19 @@ const AdminGallery = () => {
 
   const handleCreateAlbum = async (e) => {
     e.preventDefault();
-    if (!albumForm.title.trim()) return;
+    if (!albumForm.title.trim()) {
+      setError('Album title is required');
+      return;
+    }
 
     try {
       setSubmitting(true);
       setError('');
-      const res = await api.post('/api/gallery/admin/album', albumForm);
+      const res = await api.post('/api/gallery/admin/albums', albumForm);
       if (res.data?.success) {
-        setSuccess(`Album "${albumForm.title}" created successfully!`);
+        setSuccess(`Album "${albumForm.title}" created successfully`);
         setIsAlbumModalOpen(false);
-        setAlbumForm({
-          title: '',
-          description: '',
-          coverImage: '',
-          tags: 'AWS Cloud Quest, Workshop, AIMT'
-        });
+        setAlbumForm({ title: '', description: '', coverImage: '', tags: 'AWS Cloud Quest, Workshop, AIMT' });
         fetchAlbums();
       }
     } catch (err) {
@@ -91,46 +89,32 @@ const AdminGallery = () => {
 
   const handleAddPhoto = async (e) => {
     e.preventDefault();
-    if (!selectedAlbum) return;
-    if (!photoForm.imageUrl.trim()) return;
+    if (!photoForm.imageUrl.trim() || !selectedAlbum) {
+      setError('Please provide a valid image URL');
+      return;
+    }
 
     try {
       setSubmitting(true);
       setError('');
-      const res = await api.post('/api/gallery/admin/image', {
-        albumId: selectedAlbum._id,
-        ...photoForm
-      });
+      const res = await api.post(`/api/gallery/admin/albums/${selectedAlbum._id}/images`, photoForm);
       if (res.data?.success) {
-        setSuccess('Photo added to album!');
+        setSuccess('Image added to album archive');
         setIsPhotoModalOpen(false);
         setPhotoForm({ imageUrl: '', caption: '', takenAt: '' });
         fetchAlbums();
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to add photo');
+      setError(err.response?.data?.message || 'Failed to add image');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDeletePhoto = async (photoId) => {
-    if (!window.confirm('Delete this photo?')) return;
+  const handleDeleteAlbum = async (id, title) => {
+    if (!window.confirm(`Delete album "${title}" and all its photos?`)) return;
     try {
-      const res = await api.delete(`/api/gallery/admin/image/${photoId}`);
-      if (res.data?.success) {
-        setSuccess('Photo removed from album.');
-        fetchAlbums();
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete photo');
-    }
-  };
-
-  const handleDeleteAlbum = async (albumId, title) => {
-    if (!window.confirm(`Delete entire album "${title}" and all its photos?`)) return;
-    try {
-      const res = await api.delete(`/api/gallery/admin/album/${albumId}`);
+      const res = await api.delete(`/api/gallery/admin/albums/${id}`);
       if (res.data?.success) {
         setSuccess(`Album "${title}" deleted.`);
         setSelectedAlbum(null);
@@ -141,202 +125,228 @@ const AdminGallery = () => {
     }
   };
 
+  const handleDeletePhoto = async (photoId) => {
+    if (!window.confirm('Delete this photograph?')) return;
+    try {
+      const res = await api.delete(`/api/gallery/admin/images/${photoId}`);
+      if (res.data?.success) {
+        setSuccess('Photograph removed.');
+        fetchAlbums();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete image');
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-mono text-xs">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-dark/20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-dark uppercase tracking-tight">
-            Event <span className="text-primary">Photo Gallery</span>
+          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+            Visual Curations
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
+            Event Photo Gallery
           </h1>
-          <p className="text-xs sm:text-sm text-dark/70 font-medium">
-            Curate event moments, seminar halls, student workshop labs, and speaker sessions.
+          <p className="text-xs text-text-secondary mt-0.5">
+            Organize campus workshop albums, technical photo showcases, and builder archives.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsAlbumModalOpen(true)}
-            className="bg-accent-yellow hover:bg-yellow-400 text-dark font-black text-xs uppercase px-4 py-2.5 rounded-xl border-2 border-dark shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
           >
-            <FolderPlus className="w-4 h-4" />
-            Create Album
+            <FolderPlus className="w-3.5 h-3.5 text-[#FF9800]" />
+            <span>New Album</span>
           </button>
           <button
             onClick={() => setIsPhotoModalOpen(true)}
             disabled={!selectedAlbum}
-            className="bg-primary hover:bg-primary-dark text-white font-black text-xs uppercase px-4 py-2.5 rounded-xl border-2 border-dark shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="btn-primary py-2 px-3 text-xs flex items-center gap-1.5 disabled:opacity-50"
           >
-            <Plus className="w-4 h-4 text-accent-lime" />
-            Add Photo to Album
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Photo</span>
           </button>
         </div>
       </div>
 
       {success && (
-        <div className="bg-accent-lime/20 border-2 border-dark p-3.5 rounded-xl flex items-center justify-between shadow-neo-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-dark">
-            <CheckCircle2 className="w-4 h-4 text-green-700" />
+        <div className="p-4 bg-[#A855F7]/10 border border-[#A855F7]/30 text-white flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#A855F7]" />
             <span>{success}</span>
           </div>
-          <button onClick={() => setSuccess('')} className="text-dark/70 hover:text-dark">
-            <X className="w-4 h-4" />
-          </button>
+          <button onClick={() => setSuccess('')}><X className="w-4 h-4" /></button>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-100 border-2 border-dark p-3.5 rounded-xl flex items-center justify-between shadow-neo-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-red-800">
-            <AlertCircle className="w-4 h-4 text-red-600" />
+        <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError('')} className="text-red-700 hover:text-red-900">
-            <X className="w-4 h-4" />
-          </button>
+          <button onClick={() => setError('')}><X className="w-4 h-4" /></button>
         </div>
       )}
 
-      {/* Album Selector Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b-2 border-dark/20">
-        {albums.map((alb) => (
-          <button
-            key={alb._id}
-            onClick={() => setSelectedAlbum(alb)}
-            className={`px-4 py-2 rounded-xl border-2 font-black text-xs uppercase shrink-0 transition-all cursor-pointer ${
-              selectedAlbum?._id === alb._id
-                ? 'bg-primary text-white border-dark shadow-neo-sm'
-                : 'bg-white text-dark/70 border-transparent hover:border-dark/30 hover:text-dark'
-            }`}
-          >
-            {alb.title} ({alb.images?.length || 0})
-          </button>
-        ))}
-      </div>
+      {/* Main Albums & Photos Split View */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        {/* Left: Album Directory (Col 1-4) */}
+        <div className="lg:col-span-4 bg-[#1B2230] border border-white/15 p-4 space-y-3">
+          <h3 className="text-xs uppercase font-bold text-white flex items-center gap-2 border-b border-white/10 pb-2">
+            <span>Published Albums ({albums.length})</span>
+          </h3>
 
-      {/* Selected Album Details */}
-      {selectedAlbum && (
-        <div className="bg-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b-2 border-dark/15">
-            <div>
-              <h2 className="text-xl font-black text-dark uppercase">{selectedAlbum.title}</h2>
-              <p className="text-xs text-dark/70 font-medium mt-0.5">{selectedAlbum.description}</p>
-            </div>
-            <button
-              onClick={() => handleDeleteAlbum(selectedAlbum._id, selectedAlbum.title)}
-              className="text-red-600 hover:text-red-800 text-xs font-bold flex items-center gap-1 self-start sm:self-auto"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete Album</span>
-            </button>
-          </div>
-
-          {/* Photo Grid */}
-          {(!selectedAlbum.images || selectedAlbum.images.length === 0) ? (
-            <div className="text-center py-12 text-dark/60 text-xs font-bold">
-              No photos in this album yet. Click "Add Photo to Album" above.
-            </div>
+          {loading ? (
+            <div className="p-4 text-center text-text-muted">Loading albums...</div>
+          ) : albums.length === 0 ? (
+            <div className="p-4 text-center text-text-muted">No albums created yet.</div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {selectedAlbum.images.map((img) => (
+            <div className="space-y-2">
+              {albums.map((alb) => (
                 <div
-                  key={img._id}
-                  className="bg-bg-offwhite border-2 border-dark rounded-xl overflow-hidden shadow-neo-sm group relative flex flex-col"
+                  key={alb._id}
+                  onClick={() => setSelectedAlbum(alb)}
+                  className={`p-3 border transition-colors cursor-pointer flex items-center justify-between ${
+                    selectedAlbum?._id === alb._id
+                      ? 'bg-[#11151D] border-[#A855F7] text-white font-bold'
+                      : 'bg-[#11151D]/50 border-white/10 text-text-secondary hover:text-white hover:border-white/20'
+                  }`}
                 >
-                  <div className="h-44 w-full overflow-hidden bg-dark/5 relative">
-                    <img
-                      src={img.imageUrl}
-                      alt={img.caption || 'Event photo'}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <button
-                      onClick={() => handleDeletePhoto(img._id)}
-                      className="absolute top-2 right-2 p-1.5 rounded-lg bg-red-600 text-white border border-dark opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      title="Delete Photo"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="uppercase truncate text-xs">{alb.title}</h4>
+                    <p className="text-[10px] text-text-muted">{alb.images?.length || 0} photos</p>
                   </div>
-                  <div className="p-3 bg-white border-t border-dark/10">
-                    <div className="font-bold text-xs text-dark truncate">
-                      {img.caption || 'Community Moment'}
-                    </div>
-                  </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleDeleteAlbum(alb._id, alb.title); }}
+                    className="p-1 hover:text-red-400 ml-2"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               ))}
             </div>
           )}
         </div>
-      )}
 
-      {/* Create Album Modal */}
+        {/* Right: Album Photographs Grid (Col 5-12) */}
+        <div className="lg:col-span-8 bg-[#1B2230] border border-white/15 p-6 space-y-4">
+          {selectedAlbum ? (
+            <>
+              <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                <div>
+                  <h3 className="font-bold text-base text-white uppercase">{selectedAlbum.title}</h3>
+                  <p className="text-xs text-text-secondary">{selectedAlbum.description || 'Archive collection'}</p>
+                </div>
+                <button
+                  onClick={() => setIsPhotoModalOpen(true)}
+                  className="btn-primary py-1.5 px-3 text-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Photo</span>
+                </button>
+              </div>
+
+              {(!selectedAlbum.images || selectedAlbum.images.length === 0) ? (
+                <div className="p-8 text-center text-text-muted">
+                  No images in this album. Click "Add Photo" to upload one.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {selectedAlbum.images.map((img) => (
+                    <div
+                      key={img._id}
+                      className="group bg-[#11151D] border border-white/15 overflow-hidden aspect-video relative"
+                    >
+                      <img
+                        src={img.imageUrl}
+                        alt={img.caption || 'Gallery photo'}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
+                        <button
+                          onClick={() => handleDeletePhoto(img._id)}
+                          className="p-1.5 bg-red-600 text-white rounded"
+                          title="Delete photo"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="p-8 text-center text-text-muted">
+              Select an album from the left to view and manage its photographs.
+            </div>
+          )}
+        </div>
+
+      </div>
+
+      {/* CREATE ALBUM MODAL */}
       {isAlbumModalOpen && (
-        <div className="fixed inset-0 z-50 bg-dark/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-dark rounded-3xl max-w-md w-full p-6 shadow-neo-lg animate-fade-in">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b-2 border-dark">
-              <span className="text-xs font-black uppercase tracking-wider text-primary">New Album</span>
-              <button
-                onClick={() => setIsAlbumModalOpen(false)}
-                className="p-1 rounded-lg border border-dark hover:bg-bg-offwhite"
-              >
-                <X className="w-4 h-4" />
-              </button>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-md w-full space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h2 className="font-bold text-sm text-white uppercase">Create Event Album</h2>
+              <button onClick={() => setIsAlbumModalOpen(false)}><X className="w-4 h-4 text-text-muted" /></button>
             </div>
 
             <form onSubmit={handleCreateAlbum} className="space-y-4">
               <div>
-                <label className="block text-[11px] font-black uppercase text-dark mb-1">
-                  Album Title *
-                </label>
+                <label className="block uppercase text-text-secondary mb-1">Album Title *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. AWS Cloud Quest 2026"
                   value={albumForm.title}
                   onChange={(e) => setAlbumForm({ ...albumForm, title: e.target.value })}
-                  className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark"
+                  placeholder="e.g. AWS Cloud Quest 2026"
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-black uppercase text-dark mb-1">
-                  Description
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Event workshop highlights, speaker sessions..."
-                  value={albumForm.description}
-                  onChange={(e) => setAlbumForm({ ...albumForm, description: e.target.value })}
-                  className="w-full bg-bg-offwhite border-2 border-dark rounded-xl p-2.5 text-xs font-bold text-dark"
-                ></textarea>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black uppercase text-dark mb-1">
-                  Cover Image URL
-                </label>
+                <label className="block uppercase text-text-secondary mb-1">Cover Image URL</label>
                 <input
-                  type="text"
-                  placeholder="https://images.unsplash.com/..."
+                  type="url"
                   value={albumForm.coverImage}
                   onChange={(e) => setAlbumForm({ ...albumForm, coverImage: e.target.value })}
-                  className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark"
+                  placeholder="https://images.unsplash.com/..."
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div>
+                <label className="block uppercase text-text-secondary mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={albumForm.description}
+                  onChange={(e) => setAlbumForm({ ...albumForm, description: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7] resize-none"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-white/10 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsAlbumModalOpen(false)}
-                  className="px-3 py-1.5 bg-bg-offwhite border border-dark rounded-lg text-xs font-bold"
+                  className="btn-secondary py-2 px-4 text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-1.5 bg-primary text-white border-2 border-dark rounded-lg text-xs font-black uppercase shadow-neo-sm cursor-pointer disabled:opacity-50"
+                  className="btn-primary py-2 px-5 text-xs"
                 >
                   {submitting ? 'Creating...' : 'Create Album'}
                 </button>
@@ -346,64 +356,53 @@ const AdminGallery = () => {
         </div>
       )}
 
-      {/* Add Photo Modal */}
-      {isPhotoModalOpen && (
-        <div className="fixed inset-0 z-50 bg-dark/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-dark rounded-3xl max-w-md w-full p-6 shadow-neo-lg animate-fade-in">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b-2 border-dark">
-              <span className="text-xs font-black uppercase tracking-wider text-primary">
-                Add Photo to {selectedAlbum?.title}
-              </span>
-              <button
-                onClick={() => setIsPhotoModalOpen(false)}
-                className="p-1 rounded-lg border border-dark hover:bg-bg-offwhite"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      {/* ADD PHOTO MODAL */}
+      {isPhotoModalOpen && selectedAlbum && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-md w-full space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h2 className="font-bold text-sm text-white uppercase">Add Photograph</h2>
+              <button onClick={() => setIsPhotoModalOpen(false)}><X className="w-4 h-4 text-text-muted" /></button>
             </div>
 
             <form onSubmit={handleAddPhoto} className="space-y-4">
               <div>
-                <label className="block text-[11px] font-black uppercase text-dark mb-1">
-                  Image Direct URL *
-                </label>
+                <label className="block uppercase text-text-secondary mb-1">Image URL *</label>
                 <input
                   type="url"
                   required
-                  placeholder="https://images.unsplash.com/..."
                   value={photoForm.imageUrl}
                   onChange={(e) => setPhotoForm({ ...photoForm, imageUrl: e.target.value })}
-                  className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark"
+                  placeholder="https://..."
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-black uppercase text-dark mb-1">
-                  Photo Caption
-                </label>
+                <label className="block uppercase text-text-secondary mb-1">Caption / Description</label>
                 <input
                   type="text"
-                  placeholder="e.g. Participants building VPC architectures"
                   value={photoForm.caption}
                   onChange={(e) => setPhotoForm({ ...photoForm, caption: e.target.value })}
-                  className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark"
+                  placeholder="Hands-on terminal session at Lab 3"
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="pt-2 border-t border-white/10 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsPhotoModalOpen(false)}
-                  className="px-3 py-1.5 bg-bg-offwhite border border-dark rounded-lg text-xs font-bold"
+                  className="btn-secondary py-2 px-4 text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-1.5 bg-primary text-white border-2 border-dark rounded-lg text-xs font-black uppercase shadow-neo-sm cursor-pointer disabled:opacity-50"
+                  className="btn-primary py-2 px-5 text-xs"
                 >
-                  {submitting ? 'Adding...' : 'Add Photo'}
+                  {submitting ? 'Adding...' : 'Save Photograph'}
                 </button>
               </div>
             </form>

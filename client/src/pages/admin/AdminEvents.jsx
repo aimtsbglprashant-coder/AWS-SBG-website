@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 
-const AdminEvents = () => {
+export const AdminEvents = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -89,7 +89,7 @@ const AdminEvents = () => {
       slug: ev.slug || '',
       description: ev.description || '',
       category: ev.category || 'Cloud Architecture',
-      eventDate: ev.eventDate ? new Date(ev.eventDate).toISOString().split('T')[0] : '',
+      eventDate: ev.eventDate ? ev.eventDate.split('T')[0] : '',
       time: ev.time || '',
       venue: ev.venue || '',
       mode: ev.mode || 'Offline',
@@ -108,12 +108,44 @@ const AdminEvents = () => {
     setIsModalOpen(true);
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.title.trim()) {
+      setError('Event title is required.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError('');
+      if (editingEventId) {
+        const res = await api.put(`/api/events/admin/${editingEventId}`, formData);
+        if (res.data?.success) {
+          setSuccess(`Event "${formData.title}" updated successfully.`);
+          setIsModalOpen(false);
+          fetchEvents();
+        }
+      } else {
+        const res = await api.post('/api/events/admin', formData);
+        if (res.data?.success) {
+          setSuccess(`Event "${formData.title}" published successfully.`);
+          setIsModalOpen(false);
+          fetchEvents();
+        }
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to save event.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleDelete = async (id, title) => {
-    if (!window.confirm(`Are you sure you want to delete event "${title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Are you sure you want to delete event "${title}"?`)) return;
     try {
       const res = await api.delete(`/api/events/admin/${id}`);
       if (res.data?.success) {
-        setSuccess(`Event "${title}" successfully removed.`);
+        setSuccess(`Event "${title}" deleted.`);
         fetchEvents();
       }
     } catch (err) {
@@ -121,108 +153,80 @@ const AdminEvents = () => {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      setSubmitting(true);
-      setError('');
-      if (editingEventId) {
-        const res = await api.put(`/api/events/admin/${editingEventId}`, formData);
-        if (res.data?.success) {
-          setSuccess('Event updated successfully!');
-          setIsModalOpen(false);
-          fetchEvents();
-        }
-      } else {
-        const res = await api.post('/api/events/admin/create', formData);
-        if (res.data?.success) {
-          setSuccess('New event created successfully with generated attendance QR!');
-          setIsModalOpen(false);
-          fetchEvents();
-        }
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save event');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const filteredEvents = events.filter((ev) => {
-    const matchesSearch = ev.title?.toLowerCase().includes(search.toLowerCase()) ||
-      ev.category?.toLowerCase().includes(search.toLowerCase());
-    if (statusFilter === 'all') return matchesSearch;
-    if (statusFilter === 'published') return matchesSearch && ev.publicationStatus === 'published';
-    if (statusFilter === 'draft') return matchesSearch && ev.publicationStatus === 'draft';
-    return matchesSearch;
+    const matchesSearch =
+      ev.title.toLowerCase().includes(search.toLowerCase()) ||
+      (ev.category && ev.category.toLowerCase().includes(search.toLowerCase()));
+    const matchesStatus =
+      statusFilter === 'all' || ev.publicationStatus === statusFilter;
+    return matchesSearch && matchesStatus;
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-mono text-xs">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-dark/20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-dark uppercase tracking-tight">
-            Event <span className="text-primary">Management</span>
+          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+            Curriculum Operations
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
+            Events & Workshops
           </h1>
-          <p className="text-xs sm:text-sm text-dark/70 font-medium">
-            Manage AWS technical sessions, Meetup URLs, and attendance QR tokens.
+          <p className="text-xs text-text-secondary mt-0.5">
+            Create, schedule, and manage technical sessions, Meetup URLs, and QR check-in assets.
           </p>
         </div>
 
         <button
           onClick={openCreateModal}
-          className="bg-primary hover:bg-primary-dark text-white font-black text-xs uppercase px-4 py-3 rounded-xl border-2 border-dark shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+          className="btn-primary py-2.5 px-4"
         >
-          <Plus className="w-4 h-4 text-accent-lime" />
-          Create New Event
+          <Plus className="w-4 h-4" />
+          <span>New Session</span>
         </button>
       </div>
 
       {success && (
-        <div className="bg-accent-lime/20 border-2 border-dark p-3.5 rounded-xl flex items-center justify-between shadow-neo-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-dark">
-            <CheckCircle2 className="w-4 h-4 text-green-700" />
+        <div className="p-4 bg-[#A855F7]/10 border border-[#A855F7]/30 text-white flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#A855F7]" />
             <span>{success}</span>
           </div>
-          <button onClick={() => setSuccess('')} className="text-dark/70 hover:text-dark">
-            <X className="w-4 h-4" />
-          </button>
+          <button onClick={() => setSuccess('')}><X className="w-4 h-4" /></button>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-100 border-2 border-dark p-3.5 rounded-xl flex items-center justify-between shadow-neo-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-red-800">
-            <AlertCircle className="w-4 h-4 text-red-600" />
+        <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError('')} className="text-red-700 hover:text-red-900">
-            <X className="w-4 h-4" />
-          </button>
+          <button onClick={() => setError('')}><X className="w-4 h-4" /></button>
         </div>
       )}
 
       {/* Filter / Search Bar */}
-      <div className="bg-white border-3 border-dark rounded-2xl p-4 shadow-neo flex flex-col sm:flex-row items-center gap-4">
+      <div className="bg-[#1B2230] border border-white/15 p-4 flex flex-col sm:flex-row items-center gap-4">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-dark/40" />
+          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search events by title or category..."
-            className="w-full pl-10 pr-4 py-2 bg-bg-offwhite border-2 border-dark rounded-xl font-bold text-xs text-dark focus:outline-none focus:border-primary shadow-neo-sm"
+            className="w-full pl-9 pr-4 py-2 bg-[#11151D] border border-white/15 text-white placeholder-text-muted focus:outline-none focus:border-[#A855F7]"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-dark/60 shrink-0" />
+          <Filter className="w-3.5 h-3.5 text-text-secondary shrink-0" />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 font-bold text-xs text-dark focus:outline-none focus:border-primary shadow-neo-sm cursor-pointer w-full sm:w-auto"
+            className="bg-[#11151D] border border-white/15 px-3 py-2 text-white focus:outline-none focus:border-[#A855F7] cursor-pointer w-full sm:w-auto"
           >
             <option value="all">All Events ({events.length})</option>
             <option value="published">Published</option>
@@ -231,21 +235,21 @@ const AdminEvents = () => {
         </div>
       </div>
 
-      {/* Events Table / Card List */}
-      <div className="bg-white border-3 border-dark rounded-2xl shadow-neo overflow-hidden">
+      {/* Events Table */}
+      <div className="bg-[#1B2230] border border-white/15 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center font-bold text-xs uppercase text-dark/70">
-            Fetching Event Catalog...
+          <div className="p-8 text-center text-text-secondary">
+            Fetching Session Catalog...
           </div>
         ) : filteredEvents.length === 0 ? (
-          <div className="p-8 text-center text-dark/60 font-medium text-xs">
+          <div className="p-8 text-center text-text-muted">
             No events match your criteria.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-bg-offwhite border-b-2 border-dark text-[11px] font-black uppercase text-dark tracking-wider">
+                <tr className="bg-[#11151D] border-b border-white/10 text-[10px] uppercase text-text-muted tracking-wider">
                   <th className="py-3 px-4">Event Details</th>
                   <th className="py-3 px-4">Date & Mode</th>
                   <th className="py-3 px-4">Speaker</th>
@@ -253,13 +257,13 @@ const AdminEvents = () => {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-dark/10 text-xs">
+              <tbody className="divide-y divide-white/5 text-text-secondary">
                 {filteredEvents.map((ev) => (
-                  <tr key={ev._id} className="hover:bg-yellow-50/50 transition-colors">
+                  <tr key={ev._id} className="hover:bg-white/[0.02] transition-colors">
                     <td className="py-3 px-4">
-                      <div className="font-black text-dark text-sm">{ev.title}</div>
+                      <div className="font-bold text-white text-sm">{ev.title}</div>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold px-2 py-0.5 rounded">
+                        <span className="text-[10px] text-[#A855F7] px-1.5 py-0.2 border border-[#A855F7]/30 bg-[#A855F7]/10">
                           {ev.category}
                         </span>
                         {ev.meetupUrl && (
@@ -267,68 +271,56 @@ const AdminEvents = () => {
                             href={ev.meetupUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-xs text-primary underline flex items-center gap-0.5 font-bold"
+                            className="text-text-muted hover:text-white flex items-center gap-1"
                           >
-                            Meetup Link <ExternalLink className="w-3 h-3" />
+                            Meetup <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
                       </div>
                     </td>
 
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-dark">
-                        {new Date(ev.eventDate).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric'
-                        })}
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <div className="text-white font-bold">
+                        {ev.eventDate ? new Date(ev.eventDate).toLocaleDateString() : 'TBD'}
                       </div>
-                      <div className="text-[11px] text-dark/60 font-semibold">{ev.time} • {ev.mode}</div>
+                      <div className="text-[10px] text-text-muted">{ev.mode} • {ev.time || 'TBD'}</div>
                     </td>
 
-                    <td className="py-3 px-4">
-                      {ev.speaker?.name ? (
-                        <div>
-                          <div className="font-bold text-dark">{ev.speaker.name}</div>
-                          <div className="text-[10px] text-dark/60">{ev.speaker.title} ({ev.speaker.company})</div>
-                        </div>
-                      ) : (
-                        <span className="text-dark/40 font-semibold">—</span>
-                      )}
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <div className="text-white">{ev.speaker?.name || 'TBD'}</div>
+                      <div className="text-[10px] text-text-muted">{ev.speaker?.title || 'Instructor'}</div>
                     </td>
 
-                    <td className="py-3 px-4">
-                      <span
-                        className={`text-[10px] font-black uppercase px-2 py-1 rounded-md border ${
-                          ev.publicationStatus === 'published'
-                            ? 'bg-accent-lime text-dark border-dark'
-                            : 'bg-dark/10 text-dark/70 border-dark/30'
-                        }`}
-                      >
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <span className={`px-2 py-0.5 text-[9px] uppercase font-bold border ${
+                        ev.publicationStatus === 'published'
+                          ? 'border-green-500/40 text-green-400 bg-green-950/20'
+                          : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
+                      }`}>
                         {ev.publicationStatus}
                       </span>
                     </td>
 
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => setQrModalEvent(ev)}
-                          title="View Attendance QR Code"
-                          className="p-1.5 rounded-lg border border-dark bg-accent-yellow hover:bg-yellow-400 text-dark transition-all cursor-pointer shadow-neo-sm"
+                          className="p-1.5 bg-[#11151D] border border-white/15 hover:border-[#A855F7] text-[#A855F7]"
+                          title="View Attendance QR"
                         >
                           <QrCode className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => openEditModal(ev)}
-                          title="Edit Event"
-                          className="p-1.5 rounded-lg border border-dark bg-white hover:bg-bg-offwhite text-dark transition-all cursor-pointer shadow-neo-sm"
+                          className="p-1.5 bg-[#11151D] border border-white/15 hover:border-yellow-400 text-yellow-400"
+                          title="Edit"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDelete(ev._id, ev.title)}
-                          title="Delete Event"
-                          className="p-1.5 rounded-lg border border-dark bg-red-100 hover:bg-red-200 text-red-700 transition-all cursor-pointer shadow-neo-sm"
+                          className="p-1.5 bg-[#11151D] border border-white/15 hover:border-red-400 text-red-400"
+                          title="Delete"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -342,252 +334,149 @@ const AdminEvents = () => {
         )}
       </div>
 
-      {/* QR Code Inspection Modal */}
+      {/* QR MODAL */}
       {qrModalEvent && (
-        <div className="fixed inset-0 z-50 bg-dark/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-dark rounded-3xl max-w-sm w-full p-6 shadow-neo-lg text-center animate-fade-in">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b-2 border-dark">
-              <span className="text-xs font-black uppercase tracking-wider text-primary">Attendance QR</span>
-              <button
-                onClick={() => setQrModalEvent(null)}
-                className="p-1 rounded-lg border border-dark hover:bg-bg-offwhite"
-              >
-                <X className="w-4 h-4" />
-              </button>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#1B2230] border border-white/20 p-6 max-w-sm w-full text-center space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <h3 className="font-bold text-white uppercase text-sm">Attendance QR Code</h3>
+              <button onClick={() => setQrModalEvent(null)}><X className="w-4 h-4 text-text-muted" /></button>
             </div>
-
-            <h3 className="font-black text-dark text-base uppercase mb-1">{qrModalEvent.title}</h3>
-            <p className="text-[11px] font-semibold text-dark/60 mb-4">
-              Scan this code during the session at AIMT Lucknow to verify attendance.
-            </p>
-
-            <div className="p-4 bg-bg-offwhite border-3 border-dark rounded-2xl inline-block shadow-neo-sm mb-4">
-              {qrModalEvent.qrCodeDataUrl ? (
-                <img
-                  src={qrModalEvent.qrCodeDataUrl}
-                  alt={`QR for ${qrModalEvent.title}`}
-                  className="w-48 h-48 mx-auto"
-                />
-              ) : (
-                <div className="w-48 h-48 flex items-center justify-center text-xs font-bold text-dark/50">
-                  QR Not Generated
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {qrModalEvent.qrCodeDataUrl && (
-                <a
-                  href={qrModalEvent.qrCodeDataUrl}
-                  download={`aws-sbg-${qrModalEvent.slug}-attendance-qr.png`}
-                  className="flex-1 bg-accent-lime text-dark font-black text-xs uppercase py-2.5 rounded-xl border-2 border-dark shadow-neo-sm flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Download Image
-                </a>
-              )}
-              <button
-                onClick={() => setQrModalEvent(null)}
-                className="bg-dark text-white font-bold text-xs uppercase px-4 py-2.5 rounded-xl border-2 border-dark"
-              >
-                Close
-              </button>
-            </div>
+            <p className="text-[11px] text-text-secondary">{qrModalEvent.title}</p>
+            {qrModalEvent.qrCode ? (
+              <div className="p-3 bg-white inline-block">
+                <img src={qrModalEvent.qrCode} alt="Attendance QR" className="w-48 h-48 mx-auto" />
+              </div>
+            ) : (
+              <div className="p-6 bg-[#11151D] border border-white/10 text-text-muted text-xs">
+                QR Code Not Generated
+              </div>
+            )}
+            <button
+              onClick={() => setQrModalEvent(null)}
+              className="btn-secondary w-full justify-center py-2 text-xs"
+            >
+              Close
+            </button>
           </div>
         </div>
       )}
 
-      {/* Create / Edit Event Modal */}
+      {/* CREATE / EDIT MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-dark/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border-4 border-dark rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-neo-lg my-8">
-            <div className="flex justify-between items-center mb-6 pb-3 border-b-2 border-dark">
-              <div>
-                <h2 className="text-xl font-black text-dark uppercase">
-                  {editingEventId ? 'Edit AWS Event' : 'Create AWS Event'}
-                </h2>
-                <p className="text-xs text-dark/60 font-semibold">
-                  Configure event details and external Meetup integration.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-lg border border-dark hover:bg-bg-offwhite"
-              >
-                <X className="w-5 h-5" />
-              </button>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h2 className="font-bold text-base text-white uppercase">
+                {editingEventId ? 'Edit Session Dossier' : 'Schedule New Session'}
+              </h2>
+              <button onClick={() => setIsModalOpen(false)}><X className="w-5 h-5 text-text-muted" /></button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block uppercase text-text-secondary mb-1">Session Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  placeholder="e.g. Serverless Architecture on AWS"
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-black uppercase text-dark mb-1">
-                    Event Title *
-                  </label>
+                  <label className="block uppercase text-text-secondary mb-1">Category</label>
                   <input
                     type="text"
-                    required
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="e.g. AWS Cloud Quest Workshop"
-                    className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark focus:outline-none focus:border-primary shadow-neo-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black uppercase text-dark mb-1">
-                    Category
-                  </label>
-                  <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark focus:outline-none focus:border-primary shadow-neo-sm"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  />
+                </div>
+                <div>
+                  <label className="block uppercase text-text-secondary mb-1">Format Mode</label>
+                  <select
+                    value={formData.mode}
+                    onChange={(e) => setFormData({ ...formData, mode: e.target.value })}
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   >
-                    <option value="Cloud Architecture">Cloud Architecture</option>
-                    <option value="AI & Machine Learning">AI & Machine Learning</option>
-                    <option value="Hands-on Workshop">Hands-on Workshop</option>
-                    <option value="Certification Bootcamp">Certification Bootcamp</option>
-                    <option value="Hackathon">Hackathon</option>
+                    <option value="Offline">Offline / Campus Hall</option>
+                    <option value="Online">Online / Cloud Lab</option>
+                    <option value="Hybrid">Hybrid Masterclass</option>
                   </select>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-black uppercase text-dark mb-1">
-                  Description *
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Event agenda, topics covered, prerequisites..."
-                  className="w-full bg-bg-offwhite border-2 border-dark rounded-xl p-3 text-xs font-bold text-dark focus:outline-none focus:border-primary shadow-neo-sm"
-                ></textarea>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-black uppercase text-dark mb-1">
-                    Date *
-                  </label>
+                  <label className="block uppercase text-text-secondary mb-1">Event Date</label>
                   <input
                     type="date"
-                    required
                     value={formData.eventDate}
                     onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
-                    className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark focus:outline-none focus:border-primary shadow-neo-sm"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-xs font-black uppercase text-dark mb-1">
-                    Time
-                  </label>
+                  <label className="block uppercase text-text-secondary mb-1">Time Range</label>
                   <input
                     type="text"
                     value={formData.time}
                     onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                    placeholder="10:00 AM - 1:00 PM IST"
-                    className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark focus:outline-none focus:border-primary shadow-neo-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black uppercase text-dark mb-1">
-                    Mode
-                  </label>
-                  <select
-                    value={formData.mode}
-                    onChange={(e) => setFormData({ ...formData, mode: e.target.value })}
-                    className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark focus:outline-none focus:border-primary shadow-neo-sm"
-                  >
-                    <option value="Offline">Offline (Campus)</option>
-                    <option value="Online">Online</option>
-                    <option value="Hybrid">Hybrid</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-black uppercase text-dark mb-1">
-                    Venue
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.venue}
-                    onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
-                    placeholder="Seminar Hall 1, AIMT Lucknow"
-                    className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark focus:outline-none focus:border-primary shadow-neo-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black uppercase text-dark mb-1">
-                    External AWS Meetup URL *
-                  </label>
-                  <input
-                    type="url"
-                    required
-                    value={formData.meetupUrl}
-                    onChange={(e) => setFormData({ ...formData, meetupUrl: e.target.value })}
-                    placeholder="https://www.meetup.com/aws-student-builder-group-aimt-lucknow/events/..."
-                    className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 text-xs font-bold text-dark focus:outline-none focus:border-primary shadow-neo-sm"
+                    placeholder="02:00 PM - 04:30 PM"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
               </div>
 
-              {/* Speaker Details */}
-              <div className="p-4 bg-bg-offwhite border-2 border-dark rounded-xl space-y-3">
-                <div className="text-xs font-black uppercase text-dark tracking-wide">
-                  Featured Speaker Details
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="Speaker Name"
-                      value={formData.speaker.name}
-                      onChange={(e) => setFormData({ ...formData, speaker: { ...formData.speaker, name: e.target.value } })}
-                      className="w-full bg-white border border-dark rounded-lg px-2.5 py-1.5 text-xs font-bold text-dark"
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="Title (e.g. Cloud Support Eng)"
-                      value={formData.speaker.title}
-                      onChange={(e) => setFormData({ ...formData, speaker: { ...formData.speaker, title: e.target.value } })}
-                      className="w-full bg-white border border-dark rounded-lg px-2.5 py-1.5 text-xs font-bold text-dark"
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      placeholder="Company (e.g. AWS)"
-                      value={formData.speaker.company}
-                      onChange={(e) => setFormData({ ...formData, speaker: { ...formData.speaker, company: e.target.value } })}
-                      className="w-full bg-white border border-dark rounded-lg px-2.5 py-1.5 text-xs font-bold text-dark"
-                    />
-                  </div>
-                </div>
+              <div>
+                <label className="block uppercase text-text-secondary mb-1">Venue / Physical Location</label>
+                <input
+                  type="text"
+                  value={formData.venue}
+                  onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t-2 border-dark/20">
+              <div>
+                <label className="block uppercase text-text-secondary mb-1">Official Meetup RSVP URL</label>
+                <input
+                  type="url"
+                  value={formData.meetupUrl}
+                  onChange={(e) => setFormData({ ...formData, meetupUrl: e.target.value })}
+                  placeholder="https://www.meetup.com/aws-student-builder-group-aimt/..."
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                />
+              </div>
+
+              <div>
+                <label className="block uppercase text-text-secondary mb-1">Session Description</label>
+                <textarea
+                  rows={3}
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7] resize-none"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-white/10 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-bg-offwhite border-2 border-dark rounded-xl text-xs font-black uppercase text-dark hover:bg-gray-100"
+                  className="btn-secondary py-2 px-4 text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-primary hover:bg-primary-dark text-white border-2 border-dark rounded-xl text-xs font-black uppercase shadow-neo flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="btn-primary py-2 px-5 text-xs"
                 >
-                  {submitting ? 'Saving...' : editingEventId ? 'Update Event' : 'Create Event'}
+                  {submitting ? 'Saving...' : 'Save Session'}
                 </button>
               </div>
             </form>

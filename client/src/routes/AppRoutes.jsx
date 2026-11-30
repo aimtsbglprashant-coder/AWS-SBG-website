@@ -13,6 +13,7 @@ import { Events } from '../pages/Events';
 import { EventDetail } from '../pages/EventDetail';
 import { QRVerifyAttendance } from '../pages/QRVerifyAttendance';
 import { Team } from '../pages/Team';
+import { Achievements } from '../pages/Achievements';
 import { Gallery } from '../pages/Gallery';
 import { Certifications } from '../pages/Certifications';
 import Contact from '../pages/Contact';
@@ -26,6 +27,7 @@ import AdminRegistrations from '../pages/admin/AdminRegistrations';
 import AdminAttendance from '../pages/admin/AdminAttendance';
 import AdminCertifications from '../pages/admin/AdminCertifications';
 import AdminTeam from '../pages/admin/AdminTeam';
+import AdminAchievements from '../pages/admin/AdminAchievements';
 import AdminGallery from '../pages/admin/AdminGallery';
 import AdminMessages from '../pages/admin/AdminMessages';
 import AdminContentSettings from '../pages/admin/AdminContentSettings';
@@ -39,10 +41,10 @@ export const ScrollToTop = () => {
   return null;
 };
 
-// Public Layout Container
+// Public Layout Container with Dark Presentation Background
 export const PublicLayout = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-bg-offwhite text-dark font-sans selection:bg-accent-lime selection:text-dark">
+    <div className="flex flex-col min-h-screen bg-[#171C26] text-white font-sans selection:bg-[#A855F7] selection:text-white">
       <Navbar />
       <main className="flex-1">
         <Outlet />
@@ -59,9 +61,9 @@ export const ProtectedAdminRoute = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-bg-offwhite gap-3">
-        <div className="w-12 h-12 border-4 border-primary border-t-accent-lime rounded-full animate-spin"></div>
-        <p className="font-black text-xs uppercase tracking-wider text-dark">Validating Admin Access...</p>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#11151D] gap-4">
+        <div className="w-10 h-10 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin"></div>
+        <p className="font-mono text-xs uppercase tracking-wider text-text-secondary">Validating Admin Credentials...</p>
       </div>
     );
   }
@@ -76,21 +78,21 @@ export const ProtectedAdminRoute = ({ children }) => {
 // 404 Not Found Page
 export const NotFound = () => {
   return (
-    <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
-      <div className="inline-block bg-accent-yellow border-2 border-dark px-4 py-1.5 rounded-full font-black text-xs uppercase tracking-wider shadow-neo-sm mb-4">
-        HTTP 404
+    <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center bg-grid-pattern">
+      <div className="inline-block bg-[#1B2230] border border-white/20 px-4 py-1.5 font-mono text-xs uppercase tracking-widest text-[#A855F7] mb-4">
+        HTTP 404 • Resource Not Located
       </div>
-      <h1 className="text-5xl md:text-7xl font-black uppercase text-dark mb-4">
-        Page <span className="text-primary underline decoration-accent-lime">Lost in Cloud</span>
+      <h1 className="text-4xl md:text-6xl font-mono font-bold uppercase text-white mb-4 tracking-tight">
+        PAGE LOST IN <span className="text-[#A855F7]">CLOUD.</span>
       </h1>
-      <p className="text-dark/70 text-sm max-w-md font-medium mb-8">
-        The AWS resource or route you requested does not exist or has been relocated to another availability zone.
+      <p className="text-text-secondary text-sm max-w-md font-normal mb-8 leading-relaxed">
+        The AWS resource, laboratory quest, or route you requested does not exist or has been relocated to another availability zone.
       </p>
       <a
         href="/"
-        className="bg-primary hover:bg-primary-dark text-white font-black uppercase text-xs tracking-wider px-6 py-3.5 rounded-xl border-3 border-dark shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 transition-all"
+        className="btn-primary"
       >
-        Return to Home Station
+        <span>Return to Home Station</span>
       </a>
     </div>
   );
@@ -109,6 +111,7 @@ export const AppRoutes = () => {
           <Route path="/events/:slug" element={<EventDetail />} />
           <Route path="/attendance/verify" element={<QRVerifyAttendance />} />
           <Route path="/team" element={<Team />} />
+          <Route path="/achievements" element={<Achievements />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/certifications" element={<Certifications />} />
           <Route path="/contact" element={<Contact />} />
@@ -135,6 +138,7 @@ export const AppRoutes = () => {
           <Route path="attendance" element={<AdminAttendance />} />
           <Route path="certifications" element={<AdminCertifications />} />
           <Route path="team" element={<AdminTeam />} />
+          <Route path="achievements" element={<AdminAchievements />} />
           <Route path="gallery" element={<AdminGallery />} />
           <Route path="messages" element={<AdminMessages />} />
           <Route path="settings" element={<AdminContentSettings />} />

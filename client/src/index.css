@@ -3,106 +3,164 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    color-scheme: dark;
+    background-color: #171C26;
+  }
+
   body {
-    background-color: #FFFEFA;
-    color: #17131F;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: #171C26;
+    color: #FFFFFF;
+    font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  h1, h2, h3, h4, h5, h6, .font-mono, .font-display {
+    font-family: 'Space Mono', 'IBM Plex Mono', monospace;
+    letter-spacing: -0.02em;
   }
 }
 
-.bg-dots {
-  background-image: radial-gradient(#17131F 1.2px, transparent 1.2px);
-  background-size: 18px 18px;
+/* ===================================================
+   GEOMETRIC GRID BACKGROUND SYSTEM
+   Thin horizontal and vertical lines with dark navy cells
+   =================================================== */
+
+.bg-grid-pattern {
+  background-size: 56px 56px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.10) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.10) 1px, transparent 1px);
 }
 
-.bg-dots-purple {
-  background-image: radial-gradient(#6325E8 1.2px, transparent 1.2px);
-  background-size: 16px 16px;
+.bg-grid-dense {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
 }
 
-/* Neo-Brutalist Buttons */
-.btn-brutal-purple {
-  background-color: #6325E8;
+.bg-grid-subtle {
+  background-size: 64px 64px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+}
+
+/* ===================================================
+   MINIMALIST EDITORIAL BUTTONS & ACCENTS
+   =================================================== */
+
+.btn-primary {
+  background-color: #A855F7;
   color: #FFFFFF;
-  border: 3px solid #17131F;
-  box-shadow: 4px 4px 0px 0px #17131F;
-  font-weight: 700;
-  transition: all 0.15s ease-in-out;
+  font-family: 'Space Mono', 'IBM Plex Mono', monospace;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1.5rem;
+  border: 1px solid #C084FC;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
-.btn-brutal-purple:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0px 0px #17131F;
-}
-.btn-brutal-purple:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px 0px #17131F;
-}
-
-.btn-brutal-lime {
-  background-color: #B7FF26;
-  color: #17131F;
-  border: 3px solid #17131F;
-  box-shadow: 4px 4px 0px 0px #17131F;
-  font-weight: 800;
-  transition: all 0.15s ease-in-out;
-}
-.btn-brutal-lime:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0px 0px #17131F;
-}
-.btn-brutal-lime:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px 0px #17131F;
+.btn-primary:hover {
+  background-color: #9333EA;
+  box-shadow: 0 0 20px -2px rgba(168, 85, 247, 0.5);
+  transform: translateY(-1px);
 }
 
-.btn-brutal-yellow {
-  background-color: #FFD329;
-  color: #17131F;
-  border: 3px solid #17131F;
-  box-shadow: 4px 4px 0px 0px #17131F;
-  font-weight: 800;
-  transition: all 0.15s ease-in-out;
+.btn-secondary {
+  background-color: #1B2230;
+  color: #FFFFFF;
+  font-family: 'Space Mono', 'IBM Plex Mono', monospace;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
-.btn-brutal-yellow:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0px 0px #17131F;
-}
-
-.btn-brutal-white {
-  background-color: #FFFFFF;
-  color: #17131F;
-  border: 3px solid #17131F;
-  box-shadow: 4px 4px 0px 0px #17131F;
-  font-weight: 700;
-  transition: all 0.15s ease-in-out;
-}
-.btn-brutal-white:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0px 0px #17131F;
-}
-.btn-brutal-white:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px 0px #17131F;
+.btn-secondary:hover {
+  background-color: #242D40;
+  border-color: #A855F7;
+  transform: translateY(-1px);
 }
 
+.btn-magenta {
+  background-color: #EC45E8;
+  color: #FFFFFF;
+  font-family: 'Space Mono', 'IBM Plex Mono', monospace;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.75rem 1.5rem;
+  border: 1px solid #F472B6;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-magenta:hover {
+  background-color: #DB2777;
+  box-shadow: 0 0 20px -2px rgba(236, 69, 232, 0.5);
+}
+
+/* Editorial Card */
+.editorial-card {
+  background-color: #1B2230;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.editorial-card:hover {
+  border-color: rgba(168, 85, 247, 0.45);
+}
+
+/* Monospace Badge */
+.mono-badge {
+  font-family: 'Space Mono', 'IBM Plex Mono', monospace;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.05);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* Custom Scrollbar for Dark Theme */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #FFFEFA;
-  border-left: 2px solid #17131F;
+  background: #11151D;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
 }
 ::-webkit-scrollbar-thumb {
-  background: #B7FF26;
-  border: 2px solid #17131F;
-  border-radius: 4px;
+  background: #242D40;
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #6325E8;
+  background: #A855F7;
+}
+
+/* Respect user's motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,97 +1,165 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Cloud, Award, MapPin, Mail, Phone, ExternalLink, ShieldCheck } from 'lucide-react';
+import { MapPin, Mail, ExternalLink, ShieldCheck, Terminal, ArrowUpRight } from 'lucide-react';
+import { GridBlock } from './grid/GridBlock';
 
 export const Footer = () => {
   return (
-    <footer className="bg-[#17131F] text-white border-t-[4px] border-[#17131F] mt-24">
+    <footer className="relative bg-[#11151D] text-white border-t border-white/15 overflow-hidden">
       
-      {/* Neo-brutalist banner marquee */}
-      <div className="bg-[#B7FF26] text-[#17131F] py-2.5 px-4 font-black text-xs sm:text-sm tracking-wider uppercase border-b-[3px] border-[#17131F] overflow-hidden whitespace-nowrap">
-        <div className="flex items-center justify-around gap-6">
-          <span>⚡ AWS STUDENT BUILDER GROUP</span>
-          <span className="hidden sm:inline">★ AIMT LUCKNOW</span>
-          <span>⚡ CLOUD COMPUTING & GENAI</span>
-          <span className="hidden md:inline">★ VERIFIED E-CERTIFICATES</span>
-          <span>⚡ EXTERNAL MEETUP WORKFLOW</span>
+      {/* Subtle Top Decorative Strip with Geometric Blocks */}
+      <div className="border-b border-white/10 py-3 px-4 sm:px-8 bg-[#171C26]/50">
+        <div className="max-w-7xl mx-auto flex items-center justify-between text-xs font-mono text-text-secondary">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 bg-[#A855F7]" />
+              <span className="w-2 h-2 bg-[#EC45E8]" />
+              <span className="w-2 h-2 bg-[#FF9800]" />
+            </div>
+            <span className="uppercase tracking-widest text-[11px] text-white font-bold">
+              AWS STUDENT BUILDER GROUP
+            </span>
+            <span className="text-white/30 hidden sm:inline">•</span>
+            <span className="uppercase tracking-widest text-[11px] text-text-secondary hidden sm:inline">
+              AMBALIKA INSTITUTE OF MANAGEMENT & TECHNOLOGY
+            </span>
+          </div>
+          <div className="font-mono text-[10px] uppercase tracking-wider text-[#A855F7] hidden md:flex items-center gap-1.5">
+            <Terminal className="w-3 h-3" />
+            <span>AIMT CSE CHAPTER</span>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
           
-          {/* Brand Info */}
-          <div className="md:col-span-2 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#6325E8] border-2 border-white flex items-center justify-center">
-                <Cloud className="w-6 h-6 text-[#B7FF26]" />
+          {/* Brand Info & Mission (Col 1-5) */}
+          <div className="md:col-span-5 space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="w-12 h-12 bg-[#A855F7] flex items-center justify-center border border-white/20 shrink-0">
+                <span className="font-mono text-sm font-bold text-white tracking-widest">AWS</span>
               </div>
-              <span className="font-display font-black text-2xl tracking-tight text-white">
-                AWS Student Builder Group <span className="text-[#B7FF26] text-lg font-bold">@ AIMT</span>
-              </span>
+              <div>
+                <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight">
+                  AWS Student Builder Group
+                </h3>
+                <p className="font-mono text-xs text-[#A855F7] uppercase tracking-wider">
+                  Ambalika Institute of Management & Technology
+                </p>
+              </div>
             </div>
-            
-            <p className="text-gray-300 text-xs sm:text-sm max-w-md leading-relaxed font-medium">
-              A student-led technical community at Ambalika Institute of Management & Technology (AIMT), Lucknow, fostering hands-on practical skills in AWS Cloud, Artificial Intelligence, Serverless, and Cloud Security.
+
+            <p className="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md font-normal">
+              A student-led technical community driving cloud education, hands-on workshops, serverless engineering, and real-world builder architectures at AIMT Lucknow.
             </p>
 
-            <div className="pt-2 text-xs text-gray-300 space-y-1.5 font-medium">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#FFD329]" />
+            <div className="pt-2 text-xs font-mono text-text-secondary space-y-2">
+              <div className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-[#A855F7] shrink-0 mt-0.5" />
                 <span>Mohanlalganj, Raebareli Road, Lucknow, Uttar Pradesh 226301</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-[#B7FF26]" />
+              <div className="flex items-center gap-2.5">
+                <Mail className="w-4 h-4 text-[#EC45E8] shrink-0" />
                 <span>aws.sbg@ambalika.co.in</span>
               </div>
             </div>
           </div>
 
-          {/* Quick Links (Strict: No Projects, No Join Us, No Mentors) */}
-          <div className="space-y-3">
-            <h4 className="font-display font-black text-xs tracking-wider uppercase text-[#B7FF26]">
-              Explore Platform
-            </h4>
-            <ul className="space-y-2 text-xs font-semibold text-gray-300">
-              <li><Link to="/" className="hover:text-[#B7FF26]">Home</Link></li>
-              <li><Link to="/about" className="hover:text-[#B7FF26]">About Us</Link></li>
-              <li><Link to="/events" className="hover:text-[#B7FF26]">Events & Meetups</Link></li>
-              <li><Link to="/team" className="hover:text-[#B7FF26]">Institutional Leadership</Link></li>
-              <li><Link to="/gallery" className="hover:text-[#B7FF26]">Event Gallery</Link></li>
-              <li><Link to="/certifications" className="hover:text-[#B7FF26]">E-Certifications (CertifyHub)</Link></li>
-              <li><Link to="/contact" className="hover:text-[#B7FF26]">Contact Community</Link></li>
+          {/* Quick Navigation (Col 6-8) */}
+          <div className="md:col-span-3 space-y-4">
+            <div className="font-mono text-xs font-bold uppercase tracking-widest text-white flex items-center gap-2">
+              <span className="w-1.5 h-1.5 bg-[#A855F7]" />
+              <span>Platform Index</span>
+            </div>
+            <ul className="space-y-2 font-mono text-xs text-text-secondary">
+              <li>
+                <Link to="/" className="hover:text-white transition-colors flex items-center gap-1 group">
+                  <span className="text-white/30 group-hover:text-[#A855F7]">&gt;</span> Home
+                </Link>
+              </li>
+              <li>
+                <Link to="/about" className="hover:text-white transition-colors flex items-center gap-1 group">
+                  <span className="text-white/30 group-hover:text-[#A855F7]">&gt;</span> About Chapter
+                </Link>
+              </li>
+              <li>
+                <Link to="/events" className="hover:text-white transition-colors flex items-center gap-1 group">
+                  <span className="text-white/30 group-hover:text-[#A855F7]">&gt;</span> Events & Workshops
+                </Link>
+              </li>
+              <li>
+                <Link to="/team" className="hover:text-white transition-colors flex items-center gap-1 group">
+                  <span className="text-white/30 group-hover:text-[#A855F7]">&gt;</span> Leadership Roster
+                </Link>
+              </li>
+              <li>
+                <Link to="/achievements" className="hover:text-white transition-colors flex items-center gap-1 group">
+                  <span className="text-white/30 group-hover:text-[#A855F7]">&gt;</span> Achievements
+                </Link>
+              </li>
+              <li>
+                <Link to="/certifications" className="hover:text-white transition-colors flex items-center gap-1 group">
+                  <span className="text-white/30 group-hover:text-[#A855F7]">&gt;</span> CertifyHub Verification
+                </Link>
+              </li>
+              <li>
+                <Link to="/gallery" className="hover:text-white transition-colors flex items-center gap-1 group">
+                  <span className="text-white/30 group-hover:text-[#A855F7]">&gt;</span> Event Photo Gallery
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="hover:text-white transition-colors flex items-center gap-1 group">
+                  <span className="text-white/30 group-hover:text-[#A855F7]">&gt;</span> Contact & Inquiries
+                </Link>
+              </li>
             </ul>
           </div>
 
-          {/* Official Disclaimers */}
-          <div className="space-y-3">
-            <h4 className="font-display font-black text-xs tracking-wider uppercase text-[#FFD329]">
-              Institutional Notice
-            </h4>
-            <p className="text-[11px] text-gray-400 leading-relaxed font-medium">
-              This is the official student community platform of the AWS Student Builder Group at Ambalika Institute of Management & Technology (AIMT), Lucknow. It is an independent student-led educational chapter and not an official AWS corporate portal.
+          {/* Institutional Governance (Col 9-12) */}
+          <div className="md:col-span-4 space-y-4">
+            <div className="font-mono text-xs font-bold uppercase tracking-widest text-white flex items-center gap-2">
+              <span className="w-1.5 h-1.5 bg-[#FF9800]" />
+              <span>Institutional Governance</span>
+            </div>
+            
+            <p className="text-xs text-text-secondary leading-relaxed">
+              Operating under the guidance of the Department of Computer Science & Engineering, Ambalika Institute of Management & Technology. Certified student community advancing practical industry readiness.
             </p>
-            <div className="pt-2">
+
+            <div className="p-4 bg-[#171C26] border border-white/10 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] text-text-secondary uppercase">Chapter Status</span>
+                <span className="font-mono text-[10px] font-bold text-[#A855F7] uppercase">Active • 2026</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] text-text-secondary uppercase">Affiliation</span>
+                <span className="font-mono text-[10px] text-white">AIMT CSE Dept</span>
+              </div>
+            </div>
+
+            <div className="pt-1">
               <Link
                 to="/admin/login"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/30 text-white text-[11px] font-bold"
+                className="inline-flex items-center gap-2 font-mono text-xs text-text-secondary hover:text-white transition-colors px-3 py-1.5 border border-white/15 bg-white/[0.02] hover:border-[#A855F7]/40"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#B7FF26]" />
-                Organizer Portal
+                <ShieldCheck className="w-3.5 h-3.5 text-[#A855F7]" />
+                <span>Organizer Management Login</span>
               </Link>
             </div>
           </div>
 
         </div>
 
-        <div className="border-t border-gray-800 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
+        {/* Bottom Credits & Copyright */}
+        <div className="border-t border-white/10 mt-14 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs text-text-secondary">
           <p>
-            © {new Date().getFullYear()} AWS Student Builder Group at AIMT Lucknow. All rights reserved.
+            © {new Date().getFullYear()} AWS Student Builder Group • AIMT Lucknow Chapter.
           </p>
-          <div className="flex items-center gap-2 font-semibold text-gray-300">
-            <span>Built with MERN & MongoDB GridFS</span>
-            <span className="text-[#B7FF26]">★</span>
-            <span>AIMT CSE Department</span>
+          <div className="flex items-center gap-4 text-[11px]">
+            <span>Cloud Architecture Labs</span>
+            <span className="text-white/20">•</span>
+            <span>AIMT Lucknow</span>
           </div>
         </div>
       </div>

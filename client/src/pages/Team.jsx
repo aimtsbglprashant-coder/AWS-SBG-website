@@ -1,55 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Building2,
-  Linkedin,
-  ShieldCheck,
-  Sparkles,
-  Users,
-  Crown,
-  Star,
-  ExternalLink,
-  Layers,
-  GraduationCap
-} from 'lucide-react';
+import { Building2, Linkedin, ShieldCheck, Sparkles, Crown, ArrowRight, User } from 'lucide-react';
 import api from '../api/axios';
+import { SectionHeading } from '../components/common/grid/SectionHeading';
 import { studentLeader as defaultLeader, coreTeams as defaultCoreTeams } from '../data/teamData';
-
-// Safe image component with graceful fallback
-const MemberAvatar = ({ src, name, size = 'md', className = '', accentColor = '#6325E8' }) => {
-  const [hasError, setHasError] = useState(false);
-
-  const sizeClasses = {
-    sm: 'w-10 h-10 text-xs',
-    md: 'w-14 h-14 text-lg',
-    lg: 'w-18 h-18 sm:w-20 sm:h-20 text-xl',
-    xl: 'w-28 h-28 sm:w-32 sm:h-32 text-3xl'
-  };
-
-  const initial = name ? name.trim().charAt(0).toUpperCase() : '?';
-
-  return (
-    <div
-      className={`${sizeClasses[size] || sizeClasses.md} rounded-2xl bg-[#FFFEFA] border-2 border-[#17131F] shadow-[3px_3px_0px_0px_#17131F] overflow-hidden shrink-0 flex items-center justify-center relative ${className}`}
-    >
-      {src && !hasError ? (
-        <img
-          src={src}
-          alt={name}
-          onError={() => setHasError(true)}
-          className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-          loading="lazy"
-        />
-      ) : (
-        <div
-          className="w-full h-full flex items-center justify-center font-display font-black text-white"
-          style={{ backgroundColor: accentColor }}
-        >
-          {initial}
-        </div>
-      )}
-    </div>
-  );
-};
 
 export const Team = () => {
   const [institutionalTeam, setInstitutionalTeam] = useState([]);
@@ -62,13 +15,13 @@ export const Team = () => {
     const fetchTeamData = async () => {
       try {
         setLoading(true);
-        // 1. Fetch institutional leadership (strictly 3 positions)
+        // Strictly 3 institutional profiles
         const mentorRes = await api.get('/api/team');
         if (mentorRes.data?.team && mentorRes.data.team.length > 0) {
           setInstitutionalTeam(mentorRes.data.team);
         }
 
-        // 2. Fetch student builder teams (Leader + 6 Functional Teams)
+        // Student teams
         const studentRes = await api.get('/api/team/student-teams');
         if (studentRes.data?.leader) {
           setStudentLeader(studentRes.data.leader);
@@ -77,12 +30,11 @@ export const Team = () => {
           setCoreTeams(studentRes.data.teams);
         }
       } catch (err) {
-        console.warn('Using default team data due to API error:', err);
+        console.warn('Using default team data:', err);
       } finally {
         setLoading(false);
       }
     };
-
     fetchTeamData();
   }, []);
 
@@ -90,398 +42,291 @@ export const Team = () => {
     ? coreTeams
     : coreTeams.filter(t => t.id === selectedDepartment);
 
-  const totalMembersCount = coreTeams.reduce((acc, t) => acc + (t.members?.length || 0) + 2, 1);
-
   return (
-    <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+    <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20 bg-grid-subtle">
       
-      {/* Page Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <div className="inline-flex items-center gap-2 bg-[#6325E8] text-white border-2 border-[#17131F] px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_0px_#17131F]">
-          <Sparkles className="w-3.5 h-3.5 text-[#B7FF26]" />
-          <span>AWS Builder Group • AIMT Lucknow Chapter</span>
-        </div>
-        <h1 className="font-display font-black text-4xl sm:text-5xl lg:text-6xl text-[#17131F] tracking-tight">
-          Leadership & Core Team
-        </h1>
-        <p className="text-gray-700 text-sm sm:text-base font-semibold leading-relaxed max-w-2xl mx-auto">
-          The student-led technical community driving cloud innovation, hands-on workshops, and AWS certifications at Ambalika Institute of Management & Technology.
-        </p>
+      {/* SECTION 1: Academic Mentorship & Institutional Governance (PRIMARY STRICT FOCUS) */}
+      <section className="space-y-10">
+        <SectionHeading
+          badge="Governing Authority"
+          title="INSTITUTIONAL LEADERSHIP."
+          subtitle="Department of Computer Science & Engineering, Ambalika Institute of Management & Technology. Providing strategic oversight, academic accreditation, and industry mentorship."
+          tag="Faculty Governance"
+        />
 
-        {/* Community Stats Strip */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-          <span className="px-3 py-1 bg-white border-2 border-[#17131F] rounded-full text-xs font-black shadow-[2px_2px_0px_0px_#17131F]">
-            🏛️ 3 Institutional Mentors
-          </span>
-          <span className="px-3 py-1 bg-[#FFD329] border-2 border-[#17131F] rounded-full text-xs font-black shadow-[2px_2px_0px_0px_#17131F]">
-            ⚡ 1 Student Leader
-          </span>
-          <span className="px-3 py-1 bg-[#B7FF26] text-[#17131F] border-2 border-[#17131F] rounded-full text-xs font-black shadow-[2px_2px_0px_0px_#17131F]">
-            🚀 {coreTeams.length} Functional Teams
-          </span>
-          <span className="px-3 py-1 bg-white border-2 border-[#17131F] rounded-full text-xs font-black shadow-[2px_2px_0px_0px_#17131F]">
-            👥 {totalMembersCount} Dedicated Builders
-          </span>
-        </div>
-      </div>
-
-      {/* SECTION 1: Academic Mentorship & Institutional Leadership */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between border-b-2 border-[#17131F] pb-3">
-          <div>
-            <div className="inline-block bg-[#FFD329] text-[#17131F] border border-[#17131F] px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider mb-1">
-              Department of Computer Science & Engineering
-            </div>
-            <h2 className="font-display font-black text-2xl sm:text-3xl text-[#17131F]">
-              Institutional Mentorship & Governance
-            </h2>
-          </div>
-          <span className="text-xs font-black uppercase text-gray-500 hidden sm:inline">
-            Academic Advisors
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {loading ? (
             [1, 2, 3].map(n => (
-              <div key={n} className="h-80 bg-gray-100 rounded-3xl border-2 border-[#17131F] animate-pulse" />
+              <div key={n} className="h-96 bg-[#1B2230] border border-white/10 animate-pulse" />
             ))
           ) : (
-            institutionalTeam.map((member) => (
-              <div
-                key={member._id}
-                className="bg-white border-[3px] border-[#17131F] rounded-3xl p-7 shadow-[6px_6px_0px_0px_#17131F] flex flex-col justify-between hover:translate-y-[-4px] transition-all"
-              >
-                <div className="space-y-4">
-                  <MemberAvatar
-                    src={member.profileImage}
-                    name={member.name}
-                    size="xl"
-                    className="mx-auto"
-                    accentColor="#6325E8"
+            institutionalTeam.map((member, idx) => {
+              const accent = idx === 0 ? '#A855F7' : idx === 1 ? '#EC45E8' : '#FF9800';
+
+              return (
+                <div
+                  key={member._id}
+                  className="bg-[#1B2230] border border-white/15 p-7 flex flex-col justify-between hover:border-white/30 transition-all duration-200 group relative overflow-hidden"
+                >
+                  {/* Top Subtle Accent Strip */}
+                  <div
+                    className="absolute top-0 left-0 right-0 h-[2px]"
+                    style={{ backgroundColor: accent }}
                   />
 
-                  <div className="text-center space-y-1">
-                    <span className="text-[11px] font-black uppercase px-3 py-0.5 rounded-full bg-[#FFD329] text-[#17131F] border border-[#17131F] inline-block mb-1 shadow-[1px_1px_0px_0px_#17131F]">
-                      {member.designation}
-                    </span>
-                    <h3 className="font-display font-black text-2xl text-[#17131F]">
-                      {member.name}
-                    </h3>
-                    <p className="text-xs font-bold text-gray-500 flex items-center justify-center gap-1">
-                      <Building2 className="w-3.5 h-3.5 text-[#6325E8]" />
-                      <span>{member.department}</span>
+                  <div className="space-y-5">
+                    {/* Editorial Photo Frame */}
+                    <div className="w-28 h-28 bg-[#11151D] border border-white/20 overflow-hidden relative mx-auto">
+                      {member.profileImage ? (
+                        <img
+                          src={member.profileImage}
+                          alt={member.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            e.currentTarget.nextSibling.style.display = 'flex';
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        className={`w-full h-full flex items-center justify-center font-mono font-bold text-2xl text-white ${
+                          member.profileImage ? 'hidden' : 'flex'
+                        }`}
+                        style={{ backgroundColor: `${accent}20` }}
+                      >
+                        {member.name.charAt(0)}
+                      </div>
+                    </div>
+
+                    {/* Metadata */}
+                    <div className="text-center space-y-1.5">
+                      <span
+                        className="font-mono text-[10px] uppercase tracking-widest font-bold px-2 py-0.5 border inline-block"
+                        style={{ color: accent, borderColor: `${accent}40`, backgroundColor: `${accent}10` }}
+                      >
+                        {member.designation}
+                      </span>
+                      <h3 className="font-mono font-bold text-xl sm:text-2xl text-white uppercase tracking-tight">
+                        {member.name}
+                      </h3>
+                      <p className="font-mono text-xs text-text-secondary flex items-center justify-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-white/40" />
+                        <span>{member.department}</span>
+                      </p>
+                    </div>
+
+                    <p className="text-xs text-text-muted leading-relaxed font-normal text-center">
+                      {member.biography || 'Guiding student builders at AIMT Lucknow in cloud computing and AWS.'}
                     </p>
                   </div>
 
-                  <p className="text-gray-600 text-xs sm:text-sm leading-relaxed font-medium text-center">
-                    {member.biography || member.bio}
-                  </p>
+                  {member.linkedIn && (
+                    <div className="pt-4 mt-6 border-t border-white/10 flex justify-center font-mono text-xs">
+                      <a
+                        href={member.linkedIn}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-text-secondary hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
+                      >
+                        <Linkedin className="w-3.5 h-3.5" />
+                        <span>Academic Profile</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
-
-                {(member.linkedIn || member.linkedinUrl) && (
-                  <div className="pt-4 mt-6 border-t border-gray-100 flex justify-center">
-                    <a
-                      href={member.linkedIn || member.linkedinUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-brutal-white px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
-                    >
-                      <Linkedin className="w-4 h-4 text-[#6325E8]" />
-                      <span>LinkedIn Profile</span>
-                    </a>
-                  </div>
-                )}
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </section>
 
       {/* SECTION 2: Student Builder Group Leader */}
       <section className="space-y-6">
-        <div className="flex items-center justify-between border-b-2 border-[#17131F] pb-3">
-          <div>
-            <div className="inline-block bg-[#B7FF26] text-[#17131F] border border-[#17131F] px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider mb-1">
-              Community Leadership
-            </div>
-            <h2 className="font-display font-black text-2xl sm:text-3xl text-[#17131F]">
-              Student Builder Group Leader
-            </h2>
-          </div>
-          <span className="text-xs font-black uppercase text-gray-500 hidden sm:inline">
-            Chapter Head
-          </span>
-        </div>
+        <SectionHeading
+          badge="Chapter Leadership"
+          title="STUDENT CHAPTER LEAD."
+          subtitle="Directing community operations, technical workshops, and cloud initiatives across AIMT campus."
+          tag="Community Operations"
+        />
 
-        <div className="bg-white border-[3px] border-[#17131F] rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_#17131F] relative overflow-hidden">
-          <div className="flex flex-col md:flex-row items-center gap-6 sm:gap-8">
-            
-            {/* Leader Image Avatar */}
-            <div className="relative group shrink-0">
-              <MemberAvatar
+        <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 flex flex-col md:flex-row items-center gap-8 relative overflow-hidden">
+          <div className="w-32 h-32 sm:w-36 sm:h-36 bg-[#11151D] border border-white/20 overflow-hidden shrink-0 relative">
+            {studentLeader.profileImage ? (
+              <img
                 src={studentLeader.profileImage}
-                name={studentLeader.name}
-                size="xl"
-                className="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl border-[3px] shadow-[6px_6px_0px_0px_#17131F]"
-                accentColor="#6325E8"
+                alt={studentLeader.name}
+                className="w-full h-full object-cover"
               />
-              <div className="absolute -bottom-2 -right-2 bg-[#FFD329] text-[#17131F] p-2 rounded-xl border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F]">
-                <Crown className="w-5 h-5 text-[#17131F]" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center font-mono text-3xl text-[#A855F7] font-bold">
+                {studentLeader.name.charAt(0)}
               </div>
-            </div>
+            )}
+            <div className="absolute bottom-1 right-1 w-3 h-3 bg-[#A855F7]" />
+          </div>
 
-            <div className="space-y-2 text-center md:text-left flex-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B7FF26] text-[#17131F] border border-[#17131F] text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_0px_#17131F]">
-                <Star className="w-3.5 h-3.5 text-[#6325E8]" />
-                <span>{studentLeader.role || studentLeader.designation}</span>
-              </div>
-              <h3 className="font-display font-black text-3xl sm:text-4xl text-[#17131F]">
-                {studentLeader.name}
-              </h3>
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-bold text-gray-700">
-                <span className="text-[#6325E8]">{studentLeader.organization}</span>
-                <span>•</span>
-                <span>{studentLeader.institution || 'AIMT Lucknow'}</span>
-                {studentLeader.year && (
-                  <>
-                    <span>•</span>
-                    <span className="px-2 py-0.5 rounded bg-gray-100 border border-[#17131F] text-[11px] font-black">
-                      {studentLeader.year} ({studentLeader.branch})
-                    </span>
-                  </>
-                )}
-              </div>
-              <p className="text-gray-600 text-xs sm:text-sm leading-relaxed font-medium max-w-2xl pt-1">
-                {studentLeader.description || studentLeader.biography} Responsible for coordinating with academic leadership, overseeing all 6 functional departments, and directing event execution and AWS community initiatives across campus.
-              </p>
+          <div className="space-y-2.5 text-center md:text-left flex-1 font-mono">
+            <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold px-2 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10 inline-block">
+              {studentLeader.role || studentLeader.designation}
+            </span>
+            <h3 className="font-bold text-2xl sm:text-3xl text-white uppercase tracking-tight">
+              {studentLeader.name}
+            </h3>
+            <p className="text-xs text-text-secondary">
+              {studentLeader.organization} • {studentLeader.institution || 'AIMT Lucknow'}
+              {studentLeader.year && ` • ${studentLeader.year} (${studentLeader.branch})`}
+            </p>
+            <p className="text-xs text-text-muted max-w-2xl leading-relaxed pt-1">
+              {studentLeader.description || 'Responsible for coordinating with faculty advisors, overseeing functional departments, and directing event execution.'}
+            </p>
 
-              {studentLeader.linkedIn && (
-                <div className="pt-2">
-                  <a
-                    href={studentLeader.linkedIn}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 bg-[#FFFEFA] hover:bg-gray-100 text-[#17131F] text-xs font-black uppercase px-3.5 py-1.5 rounded-xl border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F]"
-                  >
-                    <Linkedin className="w-3.5 h-3.5 text-[#6325E8]" />
-                    <span>Connect on LinkedIn</span>
-                  </a>
-                </div>
-              )}
-            </div>
+            {studentLeader.linkedIn && (
+              <div className="pt-2">
+                <a
+                  href={studentLeader.linkedIn}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-secondary py-1.5 px-3 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Linkedin className="w-3.5 h-3.5 text-[#A855F7]" />
+                  <span>Connect on LinkedIn</span>
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* SECTION 3: The 6 Core Student Functional Teams */}
+      {/* SECTION 3: The 6 Functional Department Teams */}
       <section className="space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-[#17131F] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
           <div>
-            <div className="inline-block bg-[#6325E8] text-white border border-[#17131F] px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider mb-1">
-              Core Team Structure
-            </div>
-            <h2 className="font-display font-black text-2xl sm:text-3xl text-[#17131F]">
-              Functional Department Teams
+            <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+              Functional Teams
+            </span>
+            <h2 className="font-mono font-bold text-2xl sm:text-3xl text-white uppercase tracking-tight mt-1">
+              Core Departments
             </h2>
-            <p className="text-gray-600 text-xs sm:text-sm font-semibold mt-1">
-              The selected heads, co-heads, and builder members driving each division of the student community.
-            </p>
           </div>
 
-          {/* Quick Department Filter */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
+          {/* Department Filter */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full text-xs font-mono uppercase">
             <button
               onClick={() => setSelectedDepartment('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider border-2 border-[#17131F] transition-all cursor-pointer shrink-0 ${
+              className={`px-3 py-1.5 border transition-all shrink-0 cursor-pointer ${
                 selectedDepartment === 'all'
-                  ? 'bg-[#17131F] text-white shadow-[2px_2px_0px_0px_#B7FF26]'
-                  : 'bg-white text-[#17131F] hover:bg-gray-100 shadow-[2px_2px_0px_0px_#17131F]'
+                  ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
+                  : 'bg-[#1B2230] border-white/15 text-text-secondary hover:text-white'
               }`}
             >
-              All Teams ({coreTeams.length})
+              All ({coreTeams.length})
             </button>
-            {coreTeams.map(team => (
+            {coreTeams.map(t => (
               <button
-                key={team.id}
-                onClick={() => setSelectedDepartment(team.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider border-2 border-[#17131F] transition-all cursor-pointer shrink-0 ${
-                  selectedDepartment === team.id
-                    ? 'bg-[#6325E8] text-white shadow-[2px_2px_0px_0px_#17131F]'
-                    : 'bg-white text-[#17131F] hover:bg-gray-100 shadow-[2px_2px_0px_0px_#17131F]'
+                key={t.id}
+                onClick={() => setSelectedDepartment(t.id)}
+                className={`px-3 py-1.5 border transition-all shrink-0 cursor-pointer ${
+                  selectedDepartment === t.id
+                    ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
+                    : 'bg-[#1B2230] border-white/15 text-text-secondary hover:text-white'
                 }`}
               >
-                {team.name.replace(' Team', '')}
+                {t.name.replace(' Team', '')}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Teams Display Grid */}
-        <div className="space-y-10">
-          {filteredTeams.map((team, idx) => (
+        {/* Departments List */}
+        <div className="space-y-8">
+          {filteredTeams.map((team) => (
             <div
               key={team.id}
-              className="bg-white border-[3px] border-[#17131F] rounded-3xl p-6 sm:p-8 shadow-[6px_6px_0px_0px_#17131F] relative overflow-hidden"
+              className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6"
             >
-              {/* Department Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-6 border-b-2 border-[#17131F]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#17131F] text-white font-black text-sm flex items-center justify-center border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#B7FF26]">
-                    0{coreTeams.findIndex(t => t.id === team.id) + 1}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/10">
+                <div>
+                  <h3 className="font-mono font-bold text-xl text-white uppercase tracking-tight">
+                    {team.name}
+                  </h3>
+                  <p className="text-xs text-text-secondary font-normal mt-0.5">
+                    {team.description}
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] uppercase text-text-muted px-2.5 py-1 border border-white/10 self-start sm:self-auto">
+                  {(team.members?.length || 0) + 2} Members
+                </span>
+              </div>
+
+              {/* Head & Co-Head Row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Head */}
+                <div className="bg-[#11151D] border border-white/10 p-4 flex items-center gap-4">
+                  <div className="w-14 h-14 bg-[#171C26] border border-white/15 overflow-hidden shrink-0">
+                    {team.head.profileImage ? (
+                      <img src={team.head.profileImage} alt={team.head.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center font-mono font-bold text-lg text-white">
+                        {team.head.name.charAt(0)}
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <h3 className="font-display font-black text-2xl text-[#17131F]">
-                      {team.name}
-                    </h3>
-                    <p className="text-xs text-gray-500 font-semibold">
-                      {team.description}
-                    </p>
+                  <div className="font-mono text-xs min-w-0 flex-1">
+                    <span className="text-[9px] text-[#A855F7] uppercase tracking-wider font-bold">Team Head</span>
+                    <h4 className="font-bold text-white uppercase truncate text-sm">{team.head.name}</h4>
+                    <p className="text-text-secondary text-[11px]">{team.head.year} • {team.head.branch}</p>
                   </div>
                 </div>
 
-                <div className="self-start sm:self-auto">
-                  <span className="px-3 py-1 rounded-full bg-gray-100 border border-[#17131F] text-[11px] font-black uppercase tracking-wider text-[#17131F]">
-                    {(team.members?.length || 0) + 2} Total Members
+                {/* Co-Head */}
+                <div className="bg-[#11151D] border border-white/10 p-4 flex items-center gap-4">
+                  <div className="w-14 h-14 bg-[#171C26] border border-white/15 overflow-hidden shrink-0">
+                    {team.coHead.profileImage ? (
+                      <img src={team.coHead.profileImage} alt={team.coHead.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center font-mono font-bold text-lg text-white">
+                        {team.coHead.name.charAt(0)}
+                      </div>
+                    )}
+                  </div>
+                  <div className="font-mono text-xs min-w-0 flex-1">
+                    <span className="text-[9px] text-[#EC45E8] uppercase tracking-wider font-bold">Co-Head</span>
+                    <h4 className="font-bold text-white uppercase truncate text-sm">{team.coHead.name}</h4>
+                    <p className="text-text-secondary text-[11px]">{team.coHead.year} • {team.coHead.branch}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Members */}
+              {team.members && team.members.length > 0 && (
+                <div className="pt-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted block mb-3">
+                    Associate Builders ({team.members.length})
                   </span>
-                </div>
-              </div>
-
-              {/* Heads Row - Prominent Photo Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-                
-                {/* Head Card with Photo */}
-                <div className="bg-[#FFFEFA] border-2 border-[#17131F] rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#17131F] flex items-center gap-4 hover:translate-x-0.5 hover:translate-y-0.5 transition-all">
-                  <MemberAvatar
-                    src={team.head.profileImage}
-                    name={team.head.name}
-                    size="lg"
-                    accentColor="#6325E8"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#6325E8] text-white text-[10px] font-black uppercase tracking-wider mb-1 shadow-[1px_1px_0px_0px_#17131F]">
-                      <span>⚡</span>
-                      <span>Team Head</span>
-                    </div>
-                    <h4 className="font-display font-black text-lg sm:text-xl text-[#17131F] truncate">
-                      {team.head.name}
-                    </h4>
-                    <p className="text-xs font-bold text-gray-600">
-                      {team.head.year} • <span className="text-[#6325E8] font-black">{team.head.branch}</span>
-                    </p>
-                    {team.head.designation && (
-                      <p className="text-[11px] text-gray-500 font-semibold truncate mt-0.5">
-                        {team.head.designation}
-                      </p>
-                    )}
-                  </div>
-                  {team.head.linkedIn && (
-                    <a
-                      href={team.head.linkedIn}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-2 rounded-xl border border-[#17131F] bg-white hover:bg-gray-100 text-[#6325E8] shadow-[2px_2px_0px_0px_#17131F] self-center"
-                      title="LinkedIn"
-                    >
-                      <Linkedin className="w-4 h-4" />
-                    </a>
-                  )}
-                </div>
-
-                {/* Co-Head Card with Photo */}
-                <div className="bg-[#FFFEFA] border-2 border-[#17131F] rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_#17131F] flex items-center gap-4 hover:translate-x-0.5 hover:translate-y-0.5 transition-all">
-                  <MemberAvatar
-                    src={team.coHead.profileImage}
-                    name={team.coHead.name}
-                    size="lg"
-                    accentColor="#FFD329"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFD329] text-[#17131F] border border-[#17131F] text-[10px] font-black uppercase tracking-wider mb-1 shadow-[1px_1px_0px_0px_#17131F]">
-                      <span>★</span>
-                      <span>Co-Head</span>
-                    </div>
-                    <h4 className="font-display font-black text-lg sm:text-xl text-[#17131F] truncate">
-                      {team.coHead.name}
-                    </h4>
-                    <p className="text-xs font-bold text-gray-600">
-                      {team.coHead.year} • <span className="text-[#6325E8] font-black">{team.coHead.branch}</span>
-                    </p>
-                    {team.coHead.designation && (
-                      <p className="text-[11px] text-gray-500 font-semibold truncate mt-0.5">
-                        {team.coHead.designation}
-                      </p>
-                    )}
-                  </div>
-                  {team.coHead.linkedIn && (
-                    <a
-                      href={team.coHead.linkedIn}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-2 rounded-xl border border-[#17131F] bg-white hover:bg-gray-100 text-[#6325E8] shadow-[2px_2px_0px_0px_#17131F] self-center"
-                      title="LinkedIn"
-                    >
-                      <Linkedin className="w-4 h-4" />
-                    </a>
-                  )}
-                </div>
-
-              </div>
-
-              {/* Members Section with Rich Photo Cards */}
-              <div>
-                <div className="text-[11px] font-black uppercase text-gray-500 tracking-wider mb-4 flex items-center gap-2">
-                  <span className="text-dark font-black">Team Members ({team.members?.length || 0})</span>
-                  <div className="h-px bg-gray-200 flex-1"></div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-                  {(team.members || []).map((member, mIdx) => (
-                    <div
-                      key={member._id || mIdx}
-                      className="bg-[#FFFEFA] border-2 border-[#17131F] rounded-2xl p-3 shadow-[3px_3px_0px_0px_#17131F] hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center gap-3 group"
-                    >
-                      {/* Member Photo Avatar */}
-                      <MemberAvatar
-                        src={member.profileImage}
-                        name={member.name}
-                        size="sm"
-                        accentColor="#B7FF26"
-                        className="group-hover:border-[#6325E8] transition-colors"
-                      />
-                      
-                      <div className="min-w-0 flex-1">
-                        <div className="font-extrabold text-xs text-[#17131F] truncate group-hover:text-[#6325E8] transition-colors">
-                          {member.name}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {team.members.map((m, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 bg-[#11151D] border border-white/10 flex items-center gap-3 font-mono text-xs"
+                      >
+                        <div className="w-9 h-9 bg-[#171C26] border border-white/15 overflow-hidden shrink-0">
+                          {m.profileImage ? (
+                            <img src={m.profileImage} alt={m.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center font-bold text-xs text-white">
+                              {m.name.charAt(0)}
+                            </div>
+                          )}
                         </div>
-                        <div className="text-[10px] font-bold text-gray-500 truncate">
-                          {member.designation || 'Core Builder'}
-                        </div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-gray-100 border border-gray-300 text-gray-700">
-                            {member.year}
-                          </span>
-                          <span className="text-[9px] font-black text-[#6325E8]">
-                            {member.branch}
-                          </span>
+                        <div className="min-w-0 flex-1">
+                          <h5 className="font-bold text-white uppercase truncate text-[11px]">{m.name}</h5>
+                          <p className="text-[9px] text-text-muted truncate">{m.year} • {m.branch}</p>
                         </div>
                       </div>
-
-                      {member.linkedIn && (
-                        <a
-                          href={member.linkedIn}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-gray-400 hover:text-[#6325E8] p-1"
-                        >
-                          <Linkedin className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-
+              )}
             </div>
           ))}
         </div>

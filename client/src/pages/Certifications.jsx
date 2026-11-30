@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Award, CheckCircle2, AlertCircle, Eye, Download, X, FileText, Sparkles } from 'lucide-react';
+import { Search, Award, CheckCircle2, AlertCircle, Eye, Download, X, FileText, Sparkles, Terminal } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import api from '../api/axios';
+import { SectionHeading } from '../components/common/grid/SectionHeading';
+import { GridBlock } from '../components/common/grid/GridBlock';
 
 export const Certifications = () => {
   const [events, setEvents] = useState([]);
@@ -41,15 +43,15 @@ export const Certifications = () => {
     setResult(null);
 
     if (!selectedEventId) {
-      setErrorMsg('Please select an event');
+      setErrorMsg('Please select an event.');
       return;
     }
     if (!email.trim() || !email.includes('@')) {
-      setErrorMsg('Please enter a valid registered email address');
+      setErrorMsg('Please enter a valid registered email address.');
       return;
     }
     if (!rollNumber.trim()) {
-      setErrorMsg('Please enter your college roll number');
+      setErrorMsg('Please enter your college roll number.');
       return;
     }
 
@@ -64,16 +66,15 @@ export const Certifications = () => {
       if (res.data?.success) {
         setResult(res.data);
         confetti({
-          particleCount: 100,
+          particleCount: 80,
           spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#6325E8', '#B7FF26', '#FFD329', '#17131F']
+          origin: { y: 0.6 }
         });
       }
     } catch (err) {
       setErrorMsg(
         err.response?.data?.message ||
-        "We couldn't find a certificate matching those details. Please check your information and try again."
+        "No verified certificate found matching those credentials. Please check your details and try again."
       );
     } finally {
       setSearching(false);
@@ -85,58 +86,56 @@ export const Certifications = () => {
   };
 
   return (
-    <div className="py-12 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+    <div className="py-12 sm:py-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
       
-      {/* Mandatory Page Heading from Specification */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <div className="inline-block bg-[#B7FF26] text-[#17131F] border-2 border-[#17131F] px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_0px_#17131F]">
-          ★ Integrated CertifyHub Module
-        </div>
-        <h1 className="font-display font-black text-3xl sm:text-5xl text-[#17131F]">
-          YOUR LEARNING. YOUR ACHIEVEMENT. YOUR CERTIFICATE.
-        </h1>
-        <p className="text-gray-700 text-sm sm:text-base font-semibold leading-relaxed">
-          Find and download your AWS SBG event certificates using your registered email and college roll number.
-        </p>
-      </div>
+      {/* Header */}
+      <SectionHeading
+        badge="CertifyHub Engine"
+        title="YOUR ACHIEVEMENTS. YOUR CERTIFICATES."
+        subtitle="Find and download your AWS SBG event certificates using your registered email and college roll number."
+        tag="Cryptographically Verified"
+      />
 
-      {/* Main Search Card */}
-      <div className="bg-white border-[3px] border-[#17131F] rounded-3xl p-6 sm:p-10 shadow-[8px_8px_0px_0px_#17131F] space-y-6">
-        
-        <div className="border-b-2 border-[#17131F] pb-4 flex items-center justify-between">
+      {/* Main Search Interface */}
+      <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-10 space-y-6 relative overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
+
+        <div className="border-b border-white/10 pb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#6325E8] border-2 border-[#17131F] flex items-center justify-center shadow-[2px_2px_0px_0px_#17131F]">
-              <Award className="w-6 h-6 text-[#B7FF26]" />
+            <div className="w-10 h-10 bg-[#11151D] border border-white/15 flex items-center justify-center">
+              <Award className="w-5 h-5 text-[#A855F7]" />
             </div>
             <div>
-              <h3 className="font-display font-black text-xl text-[#17131F]">
+              <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight">
                 Participant Certificate Retrieval
               </h3>
-              <p className="text-xs text-gray-500 font-semibold">
-                Instant streaming straight from persistent MongoDB GridFS storage.
+              <p className="text-xs text-text-secondary">
+                Persistent PDF generation streamed directly from MongoDB GridFS.
               </p>
             </div>
           </div>
-          <span className="hidden sm:inline-block bg-[#FFD329] text-[#17131F] px-3 py-1 rounded-full text-[10px] font-black uppercase border border-black">
-            Compound Verified
-          </span>
+
+          <div className="hidden sm:flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#A855F7] px-2 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
+            <span>Verified Storage</span>
+          </div>
         </div>
 
-        <form onSubmit={handleLookup} className="space-y-4">
+        <form onSubmit={handleLookup} className="space-y-5 font-mono text-xs">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             
+            {/* 1. Select Event */}
             <div>
-              <label className="block text-xs font-black uppercase text-[#17131F] mb-1.5">
+              <label className="block uppercase text-text-secondary mb-1.5 font-bold">
                 1. Select Event
               </label>
               <select
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
                 disabled={loadingEvents}
-                className="w-full bg-[#FFFEFA] border-2 border-[#17131F] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#17131F] shadow-[2px_2px_0px_0px_#17131F]"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#A855F7]"
               >
                 {loadingEvents ? (
-                  <option>Loading events...</option>
+                  <option>Loading active events...</option>
                 ) : (
                   events.map((evt) => (
                     <option key={evt._id} value={evt._id}>
@@ -147,22 +146,24 @@ export const Certifications = () => {
               </select>
             </div>
 
+            {/* 2. Registered Email */}
             <div>
-              <label className="block text-xs font-black uppercase text-[#17131F] mb-1.5">
+              <label className="block uppercase text-text-secondary mb-1.5 font-bold">
                 2. Registered Email
               </label>
               <input
                 type="email"
                 required
-                placeholder="e.g. your.email@aimt.edu.in"
+                placeholder="your.email@aimt.edu.in"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#FFFEFA] border-2 border-[#17131F] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#17131F] shadow-[2px_2px_0px_0px_#17131F]"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#A855F7]"
               />
             </div>
 
+            {/* 3. College Roll Number */}
             <div>
-              <label className="block text-xs font-black uppercase text-[#17131F] mb-1.5">
+              <label className="block uppercase text-text-secondary mb-1.5 font-bold">
                 3. College Roll Number
               </label>
               <input
@@ -171,15 +172,15 @@ export const Certifications = () => {
                 placeholder="e.g. 2101650100001"
                 value={rollNumber}
                 onChange={(e) => setRollNumber(e.target.value)}
-                className="w-full bg-[#FFFEFA] border-2 border-[#17131F] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#17131F] shadow-[2px_2px_0px_0px_#17131F]"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#A855F7]"
               />
             </div>
 
           </div>
 
           {errorMsg && (
-            <div className="bg-[#FFEBEE] border-2 border-[#D32F2F] text-[#D32F2F] p-4 rounded-xl text-xs font-bold flex items-start gap-2 shadow-[2px_2px_0px_0px_#D32F2F]">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -188,16 +189,10 @@ export const Certifications = () => {
             <button
               type="submit"
               disabled={searching}
-              className="w-full sm:w-auto btn-brutal-purple py-3.5 px-8 rounded-xl text-xs uppercase tracking-wider font-black flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="btn-primary py-2.5 px-6 text-xs"
             >
-              {searching ? (
-                <>Verifying Details...</>
-              ) : (
-                <>
-                  <Search className="w-4 h-4 text-[#B7FF26]" />
-                  Find My Certificate
-                </>
-              )}
+              <Search className="w-4 h-4" />
+              <span>{searching ? 'Querying GridFS...' : 'Locate Certificate'}</span>
             </button>
           </div>
         </form>
@@ -205,96 +200,108 @@ export const Certifications = () => {
       </div>
 
       {/* RESULT CARD */}
-      {result && (
-        <div className="bg-[#FFFEFA] border-[3px] border-[#17131F] rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_#17131F] space-y-6 animate-fade-in">
+      {result?.certificate && (
+        <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6 animate-fade-in relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
           
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#17131F] pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-[#B7FF26] border-2 border-[#17131F] flex items-center justify-center shadow-[3px_3px_0px_0px_#17131F]">
-                <CheckCircle2 className="w-7 h-7 text-[#17131F]" />
+              <div className="w-12 h-12 bg-[#A855F7]/15 border border-[#A855F7]/40 flex items-center justify-center">
+                <CheckCircle2 className="w-6 h-6 text-[#A855F7]" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase text-[#6325E8] tracking-wider">
-                  Verified Certificate Match
+                <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+                  Verified Credential
                 </span>
-                <h3 className="font-display font-black text-2xl text-[#17131F]">
+                <h3 className="font-mono font-bold text-2xl text-white uppercase tracking-tight">
                   {result.certificate.participantName}
                 </h3>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowPreviewModal(true)}
-                className="btn-brutal-white px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 font-bold"
-              >
-                <Eye className="w-4 h-4 text-[#6325E8]" />
-                Preview PDF
-              </button>
-              <button
-                onClick={() => handleDownload(result.certificate.id, result.accessToken)}
-                className="btn-brutal-lime px-5 py-2 rounded-xl text-xs flex items-center gap-1.5 font-black uppercase"
-              >
-                <Download className="w-4 h-4 text-[#17131F]" />
-                Download PDF
-              </button>
+            <span className="font-mono text-xs text-text-muted self-start sm:self-auto">
+              ID: {result.certificate.certificateNumber || result.certificate._id}
+            </span>
+          </div>
+
+          {/* Details Table */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+            <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
+              <span className="text-text-muted uppercase text-[10px]">Session Event</span>
+              <p className="text-white font-bold truncate">{result.certificate.eventTitle}</p>
+            </div>
+            <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
+              <span className="text-text-muted uppercase text-[10px]">Roll Number</span>
+              <p className="text-white font-bold">{result.certificate.rollNumber}</p>
+            </div>
+            <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
+              <span className="text-text-muted uppercase text-[10px]">Issue Date</span>
+              <p className="text-white font-bold">
+                {result.certificate.issueDate ? new Date(result.certificate.issueDate).toLocaleDateString() : 'Active'}
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs font-semibold">
-            <div className="bg-white p-3.5 rounded-xl border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F]">
-              <span className="text-[10px] font-bold text-gray-500 uppercase block">Event</span>
-              <span className="font-bold text-sm text-[#17131F]">{result.certificate.event?.title}</span>
-            </div>
-            <div className="bg-white p-3.5 rounded-xl border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F]">
-              <span className="text-[10px] font-bold text-gray-500 uppercase block">Certificate Type</span>
-              <span className="font-bold text-sm text-[#6325E8]">{result.certificate.certificateType}</span>
-            </div>
-            <div className="bg-white p-3.5 rounded-xl border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F]">
-              <span className="text-[10px] font-bold text-gray-500 uppercase block">Roll Number</span>
-              <span className="font-bold text-sm text-[#17131F]">{result.certificate.rollNumber}</span>
-            </div>
-            <div className="bg-white p-3.5 rounded-xl border-2 border-[#17131F] shadow-[2px_2px_0px_0px_#17131F]">
-              <span className="text-[10px] font-bold text-gray-500 uppercase block">Issue Date</span>
-              <span className="font-bold text-sm text-[#17131F]">{new Date(result.certificate.issueDate).toLocaleDateString()}</span>
-            </div>
-          </div>
+          {/* Actions */}
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-white/10 font-mono text-xs">
+            <button
+              onClick={() => setShowPreviewModal(true)}
+              className="btn-secondary py-2 px-4"
+            >
+              <Eye className="w-4 h-4 text-[#A855F7]" />
+              <span>Preview Certificate</span>
+            </button>
 
+            <button
+              onClick={() => handleDownload(result.certificate._id, result.certificate.previewToken)}
+              className="btn-primary py-2 px-5"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download Official PDF</span>
+            </button>
+          </div>
         </div>
       )}
 
       {/* PDF PREVIEW MODAL */}
-      {showPreviewModal && result && (
-        <div className="fixed inset-0 z-50 bg-[#17131F]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#FFFEFA] border-[3px] border-[#17131F] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-[10px_10px_0px_0px_#17131F] overflow-hidden">
-            <div className="flex items-center justify-between p-4 bg-[#6325E8] text-white border-b-2 border-[#17131F]">
-              <span className="font-display font-bold text-sm">
-                Preview: {result.certificate.participantName} — {result.certificate.event?.title}
-              </span>
+      {showPreviewModal && result?.certificate && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#1B2230] border border-white/20 p-6 max-w-4xl w-full h-[85vh] flex flex-col justify-between space-y-4">
+            
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#A855F7]" />
+                <h4 className="font-mono font-bold text-sm text-white uppercase">
+                  PDF Preview: {result.certificate.participantName}
+                </h4>
+              </div>
               <button
                 onClick={() => setShowPreviewModal(false)}
-                className="w-8 h-8 rounded-lg bg-white text-[#17131F] border-2 border-[#17131F] flex items-center justify-center font-bold"
+                className="font-mono text-xs text-text-secondary hover:text-white p-1"
               >
-                ✕
+                [CLOSE]
               </button>
             </div>
-            <div className="flex-1 bg-gray-100 p-2 min-h-[480px]">
+
+            {/* iFrame for GridFS preview streaming */}
+            <div className="flex-1 w-full bg-[#11151D] border border-white/15 overflow-hidden">
               <iframe
-                src={`/api/certificates/${result.certificate.id}/preview?token=${encodeURIComponent(result.accessToken)}`}
-                className="w-full h-full min-h-[480px] border-2 border-[#17131F] rounded-xl bg-white"
-                title="Preview"
+                src={`/api/certificates/${result.certificate._id}/preview?token=${encodeURIComponent(result.certificate.previewToken)}`}
+                title="Certificate Preview"
+                className="w-full h-full border-0"
               />
             </div>
-            <div className="p-3 bg-white border-t-2 border-[#17131F] flex justify-between items-center text-xs">
-              <span className="text-gray-500">Original binary stored persistently on MongoDB GridFS.</span>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
-                onClick={() => handleDownload(result.certificate.id, result.accessToken)}
-                className="btn-brutal-lime px-4 py-2 rounded-xl text-xs font-black uppercase flex items-center gap-1.5"
+                onClick={() => handleDownload(result.certificate._id, result.certificate.previewToken)}
+                className="btn-primary py-2 px-5 text-xs"
               >
-                <Download className="w-4 h-4 text-[#17131F]" />
-                Download PDF
+                <Download className="w-4 h-4" />
+                <span>Save to Disk</span>
               </button>
             </div>
+
           </div>
         </div>
       )}
@@ -302,3 +309,5 @@ export const Certifications = () => {
     </div>
   );
 };
+
+export default Certifications;

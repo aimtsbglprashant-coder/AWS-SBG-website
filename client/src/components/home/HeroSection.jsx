@@ -1,146 +1,115 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Cloud, Sparkles, ArrowRight, Award, Terminal, Cpu, ShieldCheck, Database, Calendar } from 'lucide-react';
+import { ArrowRight, Terminal, Sparkles, Award } from 'lucide-react';
+import { GeometricDecoration } from '../common/grid/GeometricDecoration';
 
 export const HeroSection = () => {
   return (
-    <section className="relative overflow-hidden pt-8 pb-16 lg:pt-14 lg:pb-24 border-b-[3px] border-[#17131F]">
+    <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-white/15 bg-grid-pattern">
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          
-          {/* Left Hero Content */}
-          <div className="lg:col-span-7 space-y-6">
-            
-            {/* Badges Row - Clean, responsive, non-overlapping */}
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Institution Badge */}
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#6325E8] text-white border-2 border-[#17131F] shadow-[3px_3px_0px_0px_#17131F]">
-                <Cloud className="w-4 h-4 text-[#B7FF26]" />
-                <span className="text-xs font-black tracking-wider uppercase">
-                  AWS Student Builder Group • AIMT Lucknow
-                </span>
-              </div>
+      {/* Subtle ambient gradient overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#11151D]/60 via-transparent to-[#171C26] pointer-events-none" />
 
-              {/* Cohort Milestone Sticker */}
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFD329] text-[#17131F] border-2 border-[#17131F] shadow-[3px_3px_0px_0px_#17131F] -rotate-1 font-black text-xs uppercase tracking-wider">
-                <span>★</span>
-                <span>100+ Learners Cohort</span>
-              </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          
+          {/* Left Editorial Content (Col 1-7) */}
+          <div className="lg:col-span-7 space-y-7">
+            
+            {/* Top Monospace Tag */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/[0.04] border border-white/20">
+              <span className="w-2 h-2 bg-[#A855F7]" />
+              <span className="font-mono text-xs uppercase tracking-widest text-[#B8C0CC]">
+                AWS STUDENT BUILDER GROUP • AIMT
+              </span>
             </div>
 
-            {/* Oversized Bold Headline */}
-            <h1 className="font-display font-extrabold text-4xl sm:text-6xl lg:text-7xl text-[#17131F] tracking-tight leading-[1.04]">
-              BUILD YOUR <br />
-              <span className="bg-[#6325E8] text-white px-3 py-1 rounded-2xl border-[3px] border-[#17131F] shadow-[5px_5px_0px_0px_#17131F] inline-block -rotate-1">
-                FUTURE
-              </span> IN THE <br />
-              <span className="bg-[#B7FF26] text-[#17131F] px-3 py-1 rounded-2xl border-[3px] border-[#17131F] shadow-[5px_5px_0px_0px_#17131F] inline-block rotate-1">
-                CLOUD.
-              </span>
-            </h1>
+            {/* Oversized Monospace Headline */}
+            <div className="space-y-2">
+              <h1 className="font-mono font-bold text-4xl sm:text-6xl lg:text-7xl text-white tracking-tight leading-[1.08] uppercase">
+                BUILD YOUR <br />
+                <span className="text-[#A855F7] relative inline-block">
+                  FUTURE
+                  <span className="absolute bottom-1 left-0 right-0 h-[3px] bg-[#EC45E8]" />
+                </span> IN THE <br />
+                <span className="text-white border-b-2 border-white/30 inline-block pb-1">
+                  CLOUD.
+                </span>
+              </h1>
+            </div>
 
-            {/* Subtext */}
-            <p className="text-base sm:text-lg text-gray-700 font-semibold max-w-xl leading-relaxed">
-              Learn AWS. Explore Cloud Technologies. Build Real-World Solutions. Grow Together with the student builder community at Ambalika Institute of Management & Technology.
+            {/* Supporting Text */}
+            <p className="font-mono text-sm sm:text-base text-text-secondary leading-relaxed max-w-xl">
+              Explore AWS. Learn Cloud Technologies. Build Real-World Solutions.
             </p>
 
-            {/* Action CTAs */}
+            <p className="text-xs sm:text-sm text-text-muted leading-relaxed max-w-lg">
+              Ambalika Institute of Management & Technology's premier cloud computing chapter, connecting student builders with industry architectural practices, GenAI tooling, and hands-on AWS masterclasses.
+            </p>
+
+            {/* Minimal Action Buttons */}
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 to="/events"
-                className="btn-brutal-purple px-6 py-3.5 rounded-2xl text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2"
+                className="btn-primary"
               >
                 <span>Explore Events</span>
-                <ArrowRight className="w-4 h-4 text-[#B7FF26]" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
+
               <Link
-                to="/certifications"
-                className="btn-brutal-lime px-6 py-3.5 rounded-2xl text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2"
+                to="/about"
+                className="btn-secondary"
               >
-                <Award className="w-4 h-4 text-[#17131F]" />
-                <span>Get Certificates (CertifyHub)</span>
+                <span>Discover Our Community</span>
               </Link>
             </div>
 
-            {/* Tech Badges Row */}
-            <div className="pt-4 flex flex-wrap items-center gap-2 text-xs font-black">
-              <span className="px-3 py-1 bg-white border-2 border-[#17131F] rounded-lg shadow-[2px_2px_0px_0px_#17131F]">
-                Amazon EC2
-              </span>
-              <span className="px-3 py-1 bg-white border-2 border-[#17131F] rounded-lg shadow-[2px_2px_0px_0px_#17131F]">
-                AWS Lambda
-              </span>
-              <span className="px-3 py-1 bg-[#FFD329] border-2 border-[#17131F] rounded-lg shadow-[2px_2px_0px_0px_#17131F]">
-                Amazon Bedrock
-              </span>
-              <span className="px-3 py-1 bg-white border-2 border-[#17131F] rounded-lg shadow-[2px_2px_0px_0px_#17131F]">
-                Amazon S3 & RDS
-              </span>
+            {/* Tech Capabilities Row */}
+            <div className="pt-6 border-t border-white/10 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[10px] uppercase text-text-muted mr-2">Core Tech:</span>
+              {['Amazon EC2', 'AWS Lambda', 'Amazon Bedrock', 'Cloud Security', 'Serverless'].map((tech) => (
+                <span
+                  key={tech}
+                  className="font-mono text-[11px] text-text-secondary bg-[#1B2230] border border-white/10 px-2.5 py-1"
+                >
+                  {tech}
+                </span>
+              ))}
             </div>
 
           </div>
 
-          {/* Right Hero Poster Card */}
-          <div className="lg:col-span-5">
-            <div className="bg-white border-[3px] border-[#17131F] rounded-3xl p-6 sm:p-7 shadow-[8px_8px_0px_0px_#17131F] relative rotate-1 hover:rotate-0 transition-transform">
-              
-              {/* Card Header Strip */}
-              <div className="flex items-center justify-between border-b-2 border-[#17131F] pb-3 mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#D32F2F] border border-black" />
-                  <div className="w-3 h-3 rounded-full bg-[#FFD329] border border-black" />
-                  <div className="w-3 h-3 rounded-full bg-[#B7FF26] border border-black" />
-                </div>
-                <div className="flex items-center gap-1.5 bg-[#B7FF26] text-[#17131F] text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border border-[#17131F] shadow-[2px_2px_0px_0px_#17131F]">
-                  <Sparkles className="w-3 h-3 text-[#6325E8]" />
-                  <span>AIMT CSE DEPT</span>
-                </div>
-              </div>
-
-              {/* Event Showcase: Cloud Quest */}
-              <div className="space-y-4">
-                <div className="bg-[#6325E8] text-white p-4 rounded-2xl border-2 border-[#17131F] shadow-[3px_3px_0px_0px_#17131F]">
-                  <span className="text-[10px] font-black uppercase bg-[#B7FF26] text-[#17131F] px-2 py-0.5 rounded border border-[#17131F]">
-                    Featured Past Milestone
-                  </span>
-                  <h3 className="font-display font-black text-xl text-white mt-2 leading-tight">
-                    Cloud Quest – The First Step into AWS
-                  </h3>
-                  <p className="text-xs text-gray-200 mt-1">
-                    Special session by <strong>Jaineet Deora</strong> (Cloud Support Engineer, AWS) on foundational cloud architectures.
-                  </p>
-                  <div className="mt-3 flex items-center justify-between text-xs font-bold pt-2 border-t border-white/20">
-                    <span>Date: 26 Nov 2026</span>
-                    <span className="text-[#B7FF26]">Completed ★</span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="bg-[#FFFEFA] border-2 border-[#17131F] p-3 rounded-xl shadow-[2px_2px_0px_0px_#17131F]">
-                    <span className="text-[10px] font-bold text-gray-500 uppercase block">Registered Users</span>
-                    <span className="font-display font-black text-xl text-[#17131F]">100+</span>
-                  </div>
-                  <div className="bg-[#FFFEFA] border-2 border-[#17131F] p-3 rounded-xl shadow-[2px_2px_0px_0px_#17131F]">
-                    <span className="text-[10px] font-bold text-gray-500 uppercase block">E-Certificates</span>
-                    <span className="font-display font-black text-xl text-[#6325E8]">GridFS Verified</span>
-                  </div>
-                </div>
-
-                <Link
-                  to="/events/cloud-quest-the-first-step-into-aws"
-                  className="w-full btn-brutal-yellow py-3 rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
-                >
-                  View Cloud Quest Highlights
-                  <ArrowRight className="w-3.5 h-3.5 text-[#17131F]" />
-                </Link>
-              </div>
-
-            </div>
+          {/* Right Presentation Grid Composition (Col 8-12) */}
+          <div className="lg:col-span-5 flex justify-center lg:justify-end">
+            <GeometricDecoration variant="hero" />
           </div>
 
         </div>
+
+        {/* Hero Bottom Institutional Branding Bar */}
+        <div className="mt-16 pt-8 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono text-xs text-text-secondary">
+          <div className="flex items-center gap-3">
+            <div className="w-3 h-3 bg-[#A855F7]" />
+            <span className="uppercase tracking-widest text-white font-bold">
+              AWS STUDENT BUILDER GROUP
+            </span>
+            <span className="text-white/20">/</span>
+            <span className="uppercase tracking-widest text-text-secondary">
+              AMBALIKA INSTITUTE OF MANAGEMENT & TECHNOLOGY
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4 text-[11px] text-[#A855F7] tracking-wider uppercase">
+            <span>• CSE Department</span>
+            <span>• Lucknow Chapter</span>
+          </div>
+        </div>
+
       </div>
+
     </section>
   );
 };
+
+export default HeroSection;

@@ -6,22 +6,19 @@ import {
   CheckCircle2,
   AlertCircle,
   Trash2,
-  Archive,
   Eye,
-  FileSpreadsheet,
   X,
   MessageSquare,
   Clock
 } from 'lucide-react';
 import api from '../../api/axios';
 
-const AdminMessages = () => {
+export const AdminMessages = () => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
-  const [filterStatus, setFilterStatus] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedMessage, setSelectedMessage] = useState(null);
 
@@ -60,318 +57,186 @@ const AdminMessages = () => {
     }
   };
 
-  const handleArchive = async (id) => {
-    try {
-      const res = await api.patch(`/api/contact/admin/${id}/archive`);
-      if (res.data?.success) {
-        setSuccess('Message archived');
-        fetchMessages();
-        if (selectedMessage?._id === id) setSelectedMessage(null);
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to archive message');
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this message permanently?')) return;
+  const handleDelete = async (id, name) => {
+    if (!window.confirm(`Delete message inquiry from ${name}?`)) return;
     try {
       const res = await api.delete(`/api/contact/admin/${id}`);
       if (res.data?.success) {
-        setSuccess('Message deleted');
+        setSuccess('Message inquiry deleted.');
+        if (selectedMessage && selectedMessage._id === id) setSelectedMessage(null);
         fetchMessages();
-        if (selectedMessage?._id === id) setSelectedMessage(null);
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to delete message');
     }
   };
 
-  const handleExportCSV = () => {
-    window.open('/api/contact/admin/export', '_blank');
-  };
-
-  const filteredMessages = messages.filter((m) => {
-    const matchesCategory = filterCategory === 'all' || m.category === filterCategory;
-    const matchesStatus =
-      filterStatus === 'all'
-        ? true
-        : filterStatus === 'unread'
-        ? !m.isRead
-        : filterStatus === 'read'
-        ? m.isRead
-        : m.isArchived;
+  const filteredMessages = messages.filter((msg) => {
+    const matchesCategory = filterCategory === 'all' || msg.category === filterCategory;
     const matchesSearch =
-      m.name?.toLowerCase().includes(search.toLowerCase()) ||
-      m.email?.toLowerCase().includes(search.toLowerCase()) ||
-      m.subject?.toLowerCase().includes(search.toLowerCase()) ||
-      m.message?.toLowerCase().includes(search.toLowerCase());
-    return matchesCategory && matchesStatus && matchesSearch;
+      (msg.name && msg.name.toLowerCase().includes(search.toLowerCase())) ||
+      (msg.email && msg.email.toLowerCase().includes(search.toLowerCase())) ||
+      (msg.subject && msg.subject.toLowerCase().includes(search.toLowerCase())) ||
+      (msg.message && msg.message.toLowerCase().includes(search.toLowerCase()));
+    return matchesCategory && matchesSearch;
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-mono text-xs">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-dark/20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-dark uppercase tracking-tight">
-            Community <span className="text-primary">Inquiries & Messages</span>
+          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+            Inquiry Dispatch
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
+            Contact Submissions
           </h1>
-          <p className="text-xs sm:text-sm text-dark/70 font-medium">
-            Review incoming inquiries from students, speaker applicants, and external partners.
+          <p className="text-xs text-text-secondary mt-0.5">
+            Review incoming student queries, partnership proposals, and campus correspondence.
           </p>
         </div>
-
-        <button
-          onClick={handleExportCSV}
-          className="bg-accent-lime hover:bg-lime-400 text-dark font-black text-xs uppercase px-4 py-2.5 rounded-xl border-2 border-dark shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
-        >
-          <FileSpreadsheet className="w-4 h-4 text-dark" />
-          Export Messages CSV
-        </button>
       </div>
 
       {success && (
-        <div className="bg-accent-lime/20 border-2 border-dark p-3.5 rounded-xl flex items-center justify-between shadow-neo-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-dark">
-            <CheckCircle2 className="w-4 h-4 text-green-700" />
+        <div className="p-4 bg-[#A855F7]/10 border border-[#A855F7]/30 text-white flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#A855F7]" />
             <span>{success}</span>
           </div>
-          <button onClick={() => setSuccess('')} className="text-dark/70 hover:text-dark">
-            <X className="w-4 h-4" />
-          </button>
+          <button onClick={() => setSuccess('')}><X className="w-4 h-4" /></button>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-100 border-2 border-dark p-3.5 rounded-xl flex items-center justify-between shadow-neo-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-red-800">
-            <AlertCircle className="w-4 h-4 text-red-600" />
+        <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError('')} className="text-red-700 hover:text-red-900">
-            <X className="w-4 h-4" />
-          </button>
+          <button onClick={() => setError('')}><X className="w-4 h-4" /></button>
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div className="bg-white border-3 border-dark rounded-2xl p-4 shadow-neo grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-dark/40" />
+      {/* Filter / Search Bar */}
+      <div className="bg-[#1B2230] border border-white/15 p-4 flex flex-col md:flex-row items-center gap-4">
+        <div className="relative flex-1 w-full">
+          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search sender, email, subject..."
-            className="w-full pl-10 pr-4 py-2 bg-bg-offwhite border-2 border-dark rounded-xl font-bold text-xs text-dark focus:outline-none focus:border-primary shadow-neo-sm"
+            placeholder="Search by sender name, subject, or email..."
+            className="w-full pl-9 pr-4 py-2 bg-[#11151D] border border-white/15 text-white placeholder-text-muted focus:outline-none focus:border-[#A855F7]"
           />
         </div>
 
-        <div>
-          <select
-            value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
-            className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 font-bold text-xs text-dark focus:outline-none focus:border-primary shadow-neo-sm cursor-pointer"
-          >
-            <option value="all">All Inquiry Categories</option>
-            <option value="General Inquiry">General Inquiry</option>
-            <option value="Event Registration">Event Registration</option>
-            <option value="Certificate Retrieval">Certificate Retrieval</option>
-            <option value="Workshop Proposal">Workshop Proposal</option>
-            <option value="Community Collaboration">Community Collaboration</option>
-          </select>
-        </div>
-
-        <div>
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-3 py-2 font-bold text-xs text-dark focus:outline-none focus:border-primary shadow-neo-sm cursor-pointer"
-          >
-            <option value="all">All Statuses</option>
-            <option value="unread">Unread Only</option>
-            <option value="read">Read Only</option>
-            <option value="archived">Archived</option>
-          </select>
-        </div>
+        <select
+          value={filterCategory}
+          onChange={(e) => setFilterCategory(e.target.value)}
+          className="bg-[#11151D] border border-white/15 px-3 py-2 text-white focus:outline-none focus:border-[#A855F7] w-full md:w-auto"
+        >
+          <option value="all">All Categories</option>
+          <option value="General Inquiry">General Inquiry</option>
+          <option value="Event Question">Event Question</option>
+          <option value="CertifyHub Issue">CertifyHub Issue</option>
+          <option value="Sponsorship">Sponsorship</option>
+        </select>
       </div>
 
-      {/* Messages Table */}
-      <div className="bg-white border-3 border-dark rounded-2xl shadow-neo overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center font-bold text-xs uppercase text-dark/70">
-            Loading Inquiries...
-          </div>
-        ) : filteredMessages.length === 0 ? (
-          <div className="p-8 text-center text-dark/60 font-medium text-xs">
-            No inquiries match your current criteria.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-bg-offwhite border-b-2 border-dark text-[11px] font-black uppercase text-dark tracking-wider">
-                  <th className="py-3 px-4">Sender</th>
-                  <th className="py-3 px-4">Subject & Preview</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Received</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y-2 divide-dark/10 text-xs">
-                {filteredMessages.map((m) => (
-                  <tr
-                    key={m._id}
-                    className={`hover:bg-yellow-50/50 transition-colors ${!m.isRead ? 'bg-primary/5 font-bold' : ''}`}
-                  >
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        {!m.isRead && (
-                          <div className="w-2 h-2 rounded-full bg-primary shrink-0" title="Unread"></div>
-                        )}
-                        <div>
-                          <div className="font-black text-dark text-sm">{m.name}</div>
-                          <div className="text-[11px] text-dark/60 font-normal">{m.email}</div>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-dark">{m.subject || 'No Subject'}</div>
-                      <div className="text-dark/60 text-[11px] truncate max-w-md font-normal">
-                        {m.message}
-                      </div>
-                    </td>
-
-                    <td className="py-3 px-4">
-                      <span className="bg-bg-offwhite text-dark text-[10px] font-bold px-2 py-0.5 rounded border border-dark">
-                        {m.category || 'General'}
-                      </span>
-                    </td>
-
-                    <td className="py-3 px-4 text-dark/60 font-semibold text-[11px]">
-                      {new Date(m.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </td>
-
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          onClick={() => setSelectedMessage(m)}
-                          title="View Full Message"
-                          className="p-1.5 rounded-lg border border-dark bg-accent-yellow hover:bg-yellow-400 text-dark shadow-neo-sm cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleToggleRead(m._id, m.isRead)}
-                          title={m.isRead ? 'Mark as Unread' : 'Mark as Read'}
-                          className="p-1.5 rounded-lg border border-dark bg-white hover:bg-gray-100 text-dark shadow-neo-sm cursor-pointer"
-                        >
-                          <Mail className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleArchive(m._id)}
-                          title="Archive"
-                          className="p-1.5 rounded-lg border border-dark bg-gray-100 hover:bg-gray-200 text-dark shadow-neo-sm cursor-pointer"
-                        >
-                          <Archive className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(m._id)}
-                          title="Delete"
-                          className="p-1.5 rounded-lg border border-dark bg-red-100 hover:bg-red-200 text-red-700 shadow-neo-sm cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Message Reader Modal */}
-      {selectedMessage && (
-        <div className="fixed inset-0 z-50 bg-dark/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-dark rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-neo-lg animate-fade-in">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b-2 border-dark">
-              <span className="text-xs font-black uppercase tracking-wider text-primary">
-                Inquiry Details
-              </span>
-              <button
-                onClick={() => setSelectedMessage(null)}
-                className="p-1 rounded-lg border border-dark hover:bg-bg-offwhite"
+      {/* Split List & Message View */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        {/* Messages List (Col 1-5) */}
+        <div className="lg:col-span-5 bg-[#1B2230] border border-white/15 divide-y divide-white/5 max-h-[650px] overflow-y-auto">
+          {loading ? (
+            <div className="p-8 text-center text-text-secondary">Loading inquiries...</div>
+          ) : filteredMessages.length === 0 ? (
+            <div className="p-8 text-center text-text-muted">No messages found.</div>
+          ) : (
+            filteredMessages.map((msg) => (
+              <div
+                key={msg._id}
+                onClick={() => setSelectedMessage(msg)}
+                className={`p-4 transition-colors cursor-pointer space-y-1.5 ${
+                  selectedMessage?._id === msg._id
+                    ? 'bg-[#11151D] border-l-2 border-[#A855F7]'
+                    : 'hover:bg-white/[0.02]'
+                }`}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <div>
-                <span className="font-bold text-dark/60 uppercase text-[10px]">From:</span>
-                <div className="font-black text-sm text-dark">{selectedMessage.name}</div>
-                <a
-                  href={`mailto:${selectedMessage.email}`}
-                  className="text-primary font-bold hover:underline"
-                >
-                  {selectedMessage.email}
-                </a>
-              </div>
-
-              <div>
-                <span className="font-bold text-dark/60 uppercase text-[10px]">Subject:</span>
-                <div className="font-black text-base text-dark">{selectedMessage.subject || 'No Subject'}</div>
-              </div>
-
-              <div>
-                <span className="font-bold text-dark/60 uppercase text-[10px]">Category:</span>
-                <div className="mt-0.5">
-                  <span className="bg-accent-yellow text-dark text-[10px] font-black uppercase px-2 py-0.5 rounded border border-dark">
-                    {selectedMessage.category || 'General Inquiry'}
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-white text-xs">{msg.name}</span>
+                  <span className="text-[10px] text-text-muted">
+                    {msg.createdAt ? new Date(msg.createdAt).toLocaleDateString() : 'Recent'}
                   </span>
                 </div>
+                <div className="text-[11px] text-[#A855F7] font-bold truncate">
+                  {msg.subject || msg.category}
+                </div>
+                <p className="text-[11px] text-text-secondary line-clamp-1">{msg.message}</p>
               </div>
+            ))
+          )}
+        </div>
 
-              <div className="pt-2 border-t border-dark/15">
-                <span className="font-bold text-dark/60 uppercase text-[10px]">Message:</span>
-                <div className="mt-1 p-3.5 bg-bg-offwhite border-2 border-dark rounded-xl text-dark text-xs font-medium leading-relaxed whitespace-pre-wrap">
-                  {selectedMessage.message}
+        {/* Message Detail View (Col 6-12) */}
+        <div className="lg:col-span-7 bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-5">
+          {selectedMessage ? (
+            <>
+              <div className="flex items-start justify-between pb-4 border-b border-white/10">
+                <div className="space-y-1">
+                  <span className="text-[9px] text-[#A855F7] uppercase tracking-widest font-bold px-2 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
+                    {selectedMessage.category}
+                  </span>
+                  <h3 className="font-bold text-lg text-white uppercase mt-1">
+                    {selectedMessage.subject || 'Message Details'}
+                  </h3>
+                  <div className="text-xs text-text-secondary">
+                    From: <span className="text-white font-bold">{selectedMessage.name}</span> ({selectedMessage.email})
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleToggleRead(selectedMessage._id, selectedMessage.isRead)}
+                    className="p-1.5 bg-[#11151D] border border-white/15 hover:border-white text-text-secondary hover:text-white"
+                    title={selectedMessage.isRead ? 'Mark as Unread' : 'Mark as Read'}
+                  >
+                    <CheckCircle2 className={`w-3.5 h-3.5 ${selectedMessage.isRead ? 'text-[#A855F7]' : ''}`} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(selectedMessage._id, selectedMessage.name)}
+                    className="p-1.5 bg-[#11151D] border border-white/15 hover:border-red-400 text-red-400"
+                    title="Delete Message"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
 
-              <div className="text-[10px] text-dark/50">
-                Received on: {new Date(selectedMessage.createdAt).toLocaleString('en-IN')}
+              <div className="p-4 bg-[#11151D] border border-white/10 text-white text-xs leading-relaxed whitespace-pre-wrap font-sans">
+                {selectedMessage.message}
               </div>
-            </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t-2 border-dark/15 mt-4">
-              <a
-                href={`mailto:${selectedMessage.email}?subject=Re: ${encodeURIComponent(selectedMessage.subject || 'AWS SBG AIMT Inquiry')}`}
-                className="bg-primary hover:bg-primary-dark text-white font-black text-xs uppercase px-4 py-2 rounded-xl border-2 border-dark shadow-neo-sm flex items-center gap-1.5"
-              >
-                <Mail className="w-3.5 h-3.5 text-accent-lime" />
-                Reply via Email
-              </a>
-              <button
-                onClick={() => setSelectedMessage(null)}
-                className="bg-dark text-white font-bold text-xs uppercase px-4 py-2 rounded-xl border-2 border-dark"
-              >
-                Close
-              </button>
+              <div className="pt-2 flex justify-end">
+                <a
+                  href={`mailto:${selectedMessage.email}?subject=Re: ${encodeURIComponent(selectedMessage.subject || 'AWS SBG AIMT Inquiry')}`}
+                  className="btn-primary py-2 px-4 text-xs"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Reply via Email</span>
+                </a>
+              </div>
+            </>
+          ) : (
+            <div className="p-12 text-center text-text-muted">
+              Select an inquiry message on the left to read full correspondence.
             </div>
-          </div>
+          )}
         </div>
-      )}
+
+      </div>
 
     </div>
   );

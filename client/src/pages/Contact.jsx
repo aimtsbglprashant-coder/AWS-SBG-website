@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Mail, MapPin, Send, CheckCircle2, AlertCircle, Phone, Globe, MessageSquare, Sparkles } from 'lucide-react';
+import { Mail, MapPin, Send, CheckCircle2, AlertCircle, Building2, Terminal } from 'lucide-react';
 import api from '../api/axios';
+import { SectionHeading } from '../components/common/grid/SectionHeading';
 
-const Contact = () => {
+export const Contact = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -31,7 +32,7 @@ const Contact = () => {
       setErrorMsg('');
       const res = await api.post('/api/contact', formData);
       if (res.data?.success) {
-        setSuccessMsg(res.data.message || 'Your message has been sent successfully! Our community team will get back to you soon.');
+        setSuccessMsg(res.data.message || 'Message submitted. Our community leads will respond via email shortly.');
         setFormData({
           name: '',
           email: '',
@@ -40,7 +41,7 @@ const Contact = () => {
           message: ''
         });
       } else {
-        setErrorMsg(res.data?.message || 'Failed to send message. Please try again.');
+        setErrorMsg(res.data?.message || 'Failed to send inquiry.');
       }
     } catch (err) {
       setErrorMsg(err.response?.data?.message || 'Failed to submit contact message. Please try again.');
@@ -50,242 +51,171 @@ const Contact = () => {
   };
 
   return (
-    <div className="min-h-screen bg-bg-offwhite py-12 md:py-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
+      
+      {/* Header */}
+      <SectionHeading
+        badge="Direct Transmission"
+        title="COMMUNITY DISPATCH."
+        subtitle="Have questions about AWS workshops, campus sponsorships, student onboarding, or cloud certification pathways? Reach out to our organizing team."
+        tag="AIMT Chapter Desk"
+      />
+
+      {/* Minimal Dark Split Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 bg-accent-yellow border-2 border-dark px-4 py-1.5 rounded-full font-black text-xs uppercase tracking-wider shadow-neo-sm mb-4">
-            <Sparkles className="w-4 h-4 text-dark" />
-            Connect With AWS SBG
+        {/* Left Side: Contact Info & Institutional Details (Col 1-5) */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6">
+            <div className="space-y-2">
+              <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+                Location & Office
+              </span>
+              <h3 className="font-mono font-bold text-xl text-white uppercase tracking-tight">
+                Department of CSE
+              </h3>
+              <p className="text-xs text-text-secondary leading-relaxed font-normal">
+                Ambalika Institute of Management & Technology (AIMT), Mohanlalganj, Raebareli Road, Lucknow, Uttar Pradesh 226301.
+              </p>
+            </div>
+
+            <div className="pt-4 border-t border-white/10 space-y-3 font-mono text-xs text-text-secondary">
+              <div className="flex items-center gap-2.5 text-white">
+                <Mail className="w-4 h-4 text-[#A855F7]" />
+                <span>aws.sbg@ambalika.co.in</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Building2 className="w-4 h-4 text-[#EC45E8]" />
+                <span>AIMT Main Campus Labs</span>
+              </div>
+            </div>
+
+            <div className="p-4 bg-[#11151D] border border-white/10 space-y-1 font-mono text-xs">
+              <div className="text-white font-bold uppercase">Response SLA</div>
+              <p className="text-[11px] text-text-muted">Inquiries are reviewed by the Student Builder Group executive leads within 24–48 hours.</p>
+            </div>
           </div>
-          <h1 className="text-4xl md:text-6xl font-black text-dark tracking-tight uppercase mb-4">
-            Get in <span className="text-primary underline decoration-accent-lime decoration-wavy">Touch</span>
-          </h1>
-          <p className="text-lg text-dark/70 font-medium">
-            Have questions about upcoming AWS workshops, cloud quest hackathons, speaking engagements, or certificate verification? Reach out to the student builder leads and faculty advisors.
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Contact Details & Info (5 Cols) */}
-          <div className="lg:col-span-5 space-y-6">
+        {/* Right Side: Contact Form (Col 6-12) */}
+        <div className="lg:col-span-7">
+          <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6">
             
-            {/* Campus Address Card */}
-            <div className="bg-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary text-white border-2 border-dark flex items-center justify-center shrink-0 shadow-neo-sm">
-                  <MapPin className="w-6 h-6 text-accent-lime" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-dark uppercase mb-1">Campus Location</h3>
-                  <p className="text-dark/80 text-sm font-medium leading-relaxed">
-                    Ambalika Institute of Management & Technology (AIMT)<br />
-                    Department of Computer Science & Engineering<br />
-                    Maurawan Road, Mohanlalganj, Lucknow,<br />
-                    Uttar Pradesh, India — 226301
-                  </p>
-                </div>
-              </div>
+            <div className="border-b border-white/10 pb-4">
+              <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+                Transmission Form
+              </span>
+              <h3 className="font-mono font-bold text-xl text-white uppercase mt-0.5">
+                Send an Inquiry
+              </h3>
             </div>
 
-            {/* Email Contact Card */}
-            <div className="bg-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-accent-lime text-dark border-2 border-dark flex items-center justify-center shrink-0 shadow-neo-sm">
-                  <Mail className="w-6 h-6 text-dark" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-dark uppercase mb-1">Official Emails</h3>
-                  <p className="text-dark/80 text-sm font-medium">
-                    <span className="font-bold">Student Community:</span> sbg.aimt@gmail.com<br />
-                    <span className="font-bold">Institutional:</span> awssbg@aimt.edu.in
-                  </p>
-                </div>
+            {successMsg && (
+              <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-mono text-xs flex items-center gap-2.5">
+                <CheckCircle2 className="w-5 h-5 text-[#A855F7] shrink-0" />
+                <span>{successMsg}</span>
               </div>
-            </div>
+            )}
 
-            {/* Meetup & Digital Channels */}
-            <div className="bg-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-accent-yellow text-dark border-2 border-dark flex items-center justify-center shrink-0 shadow-neo-sm">
-                  <Globe className="w-6 h-6 text-dark" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-dark uppercase mb-1">Digital Community Hub</h3>
-                  <p className="text-dark/80 text-sm font-medium mb-3">
-                    Join our official AWS Meetup chapter for confirmed invitations and global badges:
-                  </p>
-                  <a
-                    href="https://www.meetup.com/aws-student-builder-group-aimt-lucknow/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-black text-primary bg-primary/10 border border-primary px-3 py-1.5 rounded-lg hover:bg-primary hover:text-white transition-colors"
-                  >
-                    AWS Meetup Lucknow Page &rarr;
-                  </a>
-                </div>
+            {errorMsg && (
+              <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 font-mono text-xs flex items-center gap-2.5">
+                <AlertCircle className="w-5 h-5 shrink-0" />
+                <span>{errorMsg}</span>
               </div>
-            </div>
+            )}
 
-            {/* Notice Note */}
-            <div className="bg-dark text-white border-3 border-dark rounded-2xl p-6 shadow-neo">
-              <div className="flex items-center gap-2 mb-2 text-accent-lime font-black text-sm uppercase">
-                <MessageSquare className="w-4 h-4" />
-                Community Office Hours
-              </div>
-              <p className="text-xs text-white/80 leading-relaxed font-normal">
-                AWS Student Builder Group technical discussions, hands-on lab mentoring, and cloud architectures occur every Wednesday & Saturday at the Department of CSE, AIMT Lucknow.
-              </p>
-            </div>
-
-          </div>
-
-          {/* Contact Form (7 Cols) */}
-          <div className="lg:col-span-7">
-            <div className="bg-white border-4 border-dark rounded-3xl p-6 sm:p-10 shadow-neo-lg">
-              
-              <h2 className="text-2xl sm:text-3xl font-black text-dark uppercase tracking-tight mb-2">
-                Send Us a <span className="text-primary">Message</span>
-              </h2>
-              <p className="text-dark/70 text-sm font-medium mb-6">
-                Fill in the details below. Our community coordinators and faculty advisors review submissions daily.
-              </p>
-
-              {successMsg && (
-                <div className="mb-6 bg-accent-lime/20 border-2 border-dark p-4 rounded-xl flex items-start gap-3 shadow-neo-sm animate-fade-in">
-                  <CheckCircle2 className="w-6 h-6 text-green-700 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="font-black text-dark text-sm uppercase">Message Dispatched!</h4>
-                    <p className="text-dark/80 text-xs font-medium mt-0.5">{successMsg}</p>
-                  </div>
-                </div>
-              )}
-
-              {errorMsg && (
-                <div className="mb-6 bg-red-100 border-2 border-dark p-4 rounded-xl flex items-start gap-3 shadow-neo-sm animate-fade-in">
-                  <AlertCircle className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="font-black text-dark text-sm uppercase">Submission Error</h4>
-                    <p className="text-dark/80 text-xs font-medium mt-0.5">{errorMsg}</p>
-                  </div>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  {/* Name */}
-                  <div>
-                    <label className="block text-xs font-black uppercase text-dark mb-1.5">
-                      Your Full Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="name"
-                      required
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder="e.g. Priya Sharma"
-                      className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-4 py-3 font-semibold text-dark text-sm focus:outline-none focus:border-primary shadow-neo-sm"
-                    />
-                  </div>
-
-                  {/* Email */}
-                  <div>
-                    <label className="block text-xs font-black uppercase text-dark mb-1.5">
-                      Email Address <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="e.g. priya.sharma@example.com"
-                      className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-4 py-3 font-semibold text-dark text-sm focus:outline-none focus:border-primary shadow-neo-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  {/* Category */}
-                  <div>
-                    <label className="block text-xs font-black uppercase text-dark mb-1.5">
-                      Inquiry Category
-                    </label>
-                    <select
-                      name="category"
-                      value={formData.category}
-                      onChange={handleChange}
-                      className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-4 py-3 font-semibold text-dark text-sm focus:outline-none focus:border-primary shadow-neo-sm cursor-pointer"
-                    >
-                      <option value="General Inquiry">General Inquiry</option>
-                      <option value="Event Registration">Event Registration & Meetup</option>
-                      <option value="Certificate Retrieval">Certificate / CertifyHub Issue</option>
-                      <option value="Workshop Proposal">Technical Talk / Workshop Proposal</option>
-                      <option value="Community Collaboration">Community Partnership</option>
-                    </select>
-                  </div>
-
-                  {/* Subject */}
-                  <div>
-                    <label className="block text-xs font-black uppercase text-dark mb-1.5">
-                      Subject
-                    </label>
-                    <input
-                      type="text"
-                      name="subject"
-                      value={formData.subject}
-                      onChange={handleChange}
-                      placeholder="What is this regarding?"
-                      className="w-full bg-bg-offwhite border-2 border-dark rounded-xl px-4 py-3 font-semibold text-dark text-sm focus:outline-none focus:border-primary shadow-neo-sm"
-                    />
-                  </div>
-                </div>
-
-                {/* Message */}
+            <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-black uppercase text-dark mb-1.5">
-                    Your Message <span className="text-red-500">*</span>
+                  <label className="block uppercase text-text-secondary mb-1">
+                    Your Name <span className="text-[#A855F7]">*</span>
                   </label>
-                  <textarea
-                    name="message"
-                    rows={5}
+                  <input
+                    type="text"
                     required
-                    value={formData.message}
+                    name="name"
+                    value={formData.name}
                     onChange={handleChange}
-                    placeholder="Provide details about your query or proposal..."
-                    className="w-full bg-bg-offwhite border-2 border-dark rounded-xl p-4 font-semibold text-dark text-sm focus:outline-none focus:border-primary shadow-neo-sm resize-none"
-                  ></textarea>
+                    placeholder="e.g. Alok Verma"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  />
                 </div>
 
-                {/* Submit button */}
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full bg-primary hover:bg-primary-dark text-white font-black uppercase text-base tracking-wider py-4 rounded-xl border-3 border-dark shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {submitting ? (
-                    <>
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      <span>Sending Message...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-5 h-5 text-accent-lime" />
-                      <span>Transmit Message to AWS SBG</span>
-                    </>
-                  )}
-                </button>
-              </form>
+                <div>
+                  <label className="block uppercase text-text-secondary mb-1">
+                    Email Address <span className="text-[#A855F7]">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="alok@example.com"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  />
+                </div>
+              </div>
 
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block uppercase text-text-secondary mb-1">Subject</label>
+                  <input
+                    type="text"
+                    name="subject"
+                    value={formData.subject}
+                    onChange={handleChange}
+                    placeholder="Workshop Question, Partnership..."
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block uppercase text-text-secondary mb-1">Category</label>
+                  <select
+                    name="category"
+                    value={formData.category}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-text-secondary focus:outline-none focus:border-[#A855F7]"
+                  >
+                    <option value="General Inquiry">General Inquiry</option>
+                    <option value="Event Question">Event Question</option>
+                    <option value="CertifyHub Issue">CertifyHub Issue</option>
+                    <option value="Sponsorship">Sponsorship / Collaboration</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block uppercase text-text-secondary mb-1">
+                  Message Content <span className="text-[#A855F7]">*</span>
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  name="message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  placeholder="Provide details regarding your inquiry..."
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7] resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary py-2.5 px-6 text-xs inline-flex items-center gap-2"
+              >
+                <span>{submitting ? 'Transmitting...' : 'Dispatch Message'}</span>
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </form>
+
           </div>
-
         </div>
 
       </div>
+
     </div>
   );
 };

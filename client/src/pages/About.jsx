@@ -1,111 +1,187 @@
 import React from 'react';
-import { Cloud, Target, Eye, Compass, BookOpen, Building2, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Target, Eye, Building2, Terminal, ArrowRight, ShieldCheck, Check } from 'lucide-react';
+import { GeometricDecoration } from '../components/common/grid/GeometricDecoration';
+import { SectionHeading } from '../components/common/grid/SectionHeading';
 
 export const About = () => {
   return (
-    <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+    <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20 bg-grid-subtle">
       
-      {/* Page Title */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <div className="inline-block bg-[#B7FF26] text-[#17131F] border-2 border-[#17131F] px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-[3px_3px_0px_0px_#17131F]">
-          ★ About Our Community
-        </div>
-        <h1 className="font-display font-black text-4xl sm:text-5xl text-[#17131F]">
-          AWS Student Builder Group at AIMT
-        </h1>
-        <p className="text-gray-700 text-sm sm:text-base font-semibold leading-relaxed">
-          An energetic, student-led technical community under the Department of Computer Science & Engineering at Ambalika Institute of Management & Technology (AIMT), Lucknow, UP, India.
-        </p>
-      </div>
-
-      {/* Main Dual Card Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      {/* SECTION 1: Asymmetric Split Hero Section (Inspired by Reference Image 2) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center border-b border-white/15 pb-16">
         
-        {/* Mission */}
-        <div className="bg-white border-[3px] border-[#17131F] rounded-2xl p-8 shadow-[6px_6px_0px_0px_#17131F] space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-[#6325E8] border-2 border-[#17131F] flex items-center justify-center">
-            <Target className="w-6 h-6 text-[#B7FF26]" />
+        {/* Left Editorial Content */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/[0.04] border border-white/20">
+            <span className="w-2 h-2 bg-[#A855F7]" />
+            <span className="font-mono text-xs uppercase tracking-widest text-[#B8C0CC]">
+              CHAPTER OVERVIEW & MISSION
+            </span>
           </div>
-          <h2 className="font-display font-black text-2xl text-[#17131F]">
-            Our Mission
-          </h2>
-          <p className="text-gray-600 text-sm leading-relaxed font-medium">
-            To bridge academic curriculum with real-world industry cloud practices by providing every student at AIMT access to hands-on AWS training, practical deployments, certification pathways, and peer-to-peer technical mentorship.
+
+          <h1 className="font-mono font-bold text-4xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-[1.1] uppercase">
+            ABOUT AWS <br />
+            <span className="text-[#A855F7]">STUDENT BUILDER</span> <br />
+            GROUP.
+          </h1>
+
+          <p className="font-mono text-sm sm:text-base text-text-secondary leading-relaxed max-w-xl">
+            An energetic, student-led technical community under the Department of Computer Science & Engineering at Ambalika Institute of Management & Technology (AIMT), Lucknow.
           </p>
+
+          <p className="text-xs sm:text-sm text-text-muted leading-relaxed max-w-lg">
+            We provide structured, practical cloud computing pathways where university builders learn AWS architectures by deploying live systems, building GenAI solutions, and preparing for AWS Industry Certifications.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <Link to="/events" className="btn-primary">
+              <span>View Active Sessions</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link to="/team" className="btn-secondary">
+              <span>Meet Chapter Leaders</span>
+            </Link>
+          </div>
         </div>
 
-        {/* Vision */}
-        <div className="bg-white border-[3px] border-[#17131F] rounded-2xl p-8 shadow-[6px_6px_0px_0px_#17131F] space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-[#B7FF26] border-2 border-[#17131F] flex items-center justify-center">
-            <Eye className="w-6 h-6 text-[#17131F]" />
-          </div>
-          <h2 className="font-display font-black text-2xl text-[#17131F]">
-            Our Vision
-          </h2>
-          <p className="text-gray-600 text-sm leading-relaxed font-medium">
-            To cultivate a generation of certified cloud architects, software engineers, and AI innovators who can independently design, deploy, and scale fault-tolerant systems in global cloud environments.
-          </p>
+        {/* Right CSS Geometric Grid with AWS Branding */}
+        <div className="lg:col-span-5 flex justify-center lg:justify-end">
+          <GeometricDecoration variant="split" />
         </div>
 
-      </div>
+      </section>
 
-      {/* Learning Philosophy & Student Environment */}
-      <div className="bg-[#6325E8] text-white border-[3px] border-[#17131F] rounded-3xl p-8 sm:p-12 shadow-[10px_10px_0px_0px_#17131F] space-y-8">
+      {/* SECTION 2: Mission & Vision Cards */}
+      <section className="space-y-8">
+        <SectionHeading
+          badge="Strategic Purpose"
+          title="MISSION & VISION."
+          subtitle="Building practical competence, accelerating peer collaboration, and democratizing cloud access."
+          tag="Core Principles"
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          {/* Mission Card */}
+          <div className="bg-[#1B2230] border border-white/15 p-8 relative overflow-hidden group hover:border-[#A855F7]/40 transition-all">
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
+            
+            <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
+              <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#A855F7]">
+                Directive 01
+              </span>
+              <Target className="w-5 h-5 text-white/50 group-hover:text-[#A855F7] transition-colors" />
+            </div>
+
+            <h3 className="font-mono font-bold text-2xl text-white uppercase tracking-tight mb-3">
+              Our Mission
+            </h3>
+            
+            <p className="text-text-secondary text-xs sm:text-sm leading-relaxed font-normal">
+              To bridge academic computer science curriculum with production industry cloud engineering by equipping every student at AIMT with hands-on AWS laboratory training, live terminal deployments, automated CI/CD workflows, and peer-to-peer technical mentorship.
+            </p>
+
+            <div className="mt-6 pt-4 border-t border-white/5 flex items-center gap-2 font-mono text-[11px] text-text-muted">
+              <Check className="w-3.5 h-3.5 text-[#A855F7]" />
+              <span>Real Deployments over Theory</span>
+            </div>
+          </div>
+
+          {/* Vision Card */}
+          <div className="bg-[#1B2230] border border-white/15 p-8 relative overflow-hidden group hover:border-[#EC45E8]/40 transition-all">
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#EC45E8]" />
+            
+            <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
+              <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#EC45E8]">
+                Directive 02
+              </span>
+              <Eye className="w-5 h-5 text-white/50 group-hover:text-[#EC45E8] transition-colors" />
+            </div>
+
+            <h3 className="font-mono font-bold text-2xl text-white uppercase tracking-tight mb-3">
+              Our Vision
+            </h3>
+            
+            <p className="text-text-secondary text-xs sm:text-sm leading-relaxed font-normal">
+              To cultivate a cohort of certified cloud solutions architects, DevOps engineers, and AI innovators capable of designing, securing, and scaling resilient cloud infrastructure across international enterprise systems.
+            </p>
+
+            <div className="mt-6 pt-4 border-t border-white/5 flex items-center gap-2 font-mono text-[11px] text-text-muted">
+              <Check className="w-3.5 h-3.5 text-[#EC45E8]" />
+              <span>Industry-Ready Builders</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* SECTION 3: Learning Pillars (Grid Presentation Matrix) */}
+      <section className="bg-[#11151D] border border-white/15 p-8 sm:p-12 space-y-8">
         <div className="max-w-2xl space-y-3">
-          <div className="inline-block bg-[#FFD329] text-[#17131F] px-3 py-1 rounded-md text-xs font-black uppercase border border-black">
-            Our Learning Philosophy
+          <div className="font-mono text-xs text-[#A855F7] uppercase tracking-widest font-bold">
+            Guiding Philosophy
           </div>
-          <h3 className="font-display font-black text-3xl sm:text-4xl">
-            "Learn by Building, Scale by Sharing."
-          </h3>
-          <p className="text-gray-200 text-sm leading-relaxed">
-            We believe that technical expertise cannot be gained through slides alone. Our sessions prioritize live terminal demonstrations, architecture whiteboarding, and deploying actual services on AWS.
+          <h2 className="font-mono font-bold text-2xl sm:text-3xl text-white uppercase tracking-tight">
+            "LEARN BY BUILDING, SCALE BY SHARING."
+          </h2>
+          <p className="text-text-secondary text-xs sm:text-sm leading-relaxed font-normal">
+            Real software mastery cannot be achieved through passive slide viewing. Our workshops prioritize active terminal sessions, infrastructure whiteboarding, and deploying live production services on AWS.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white/10 p-4 rounded-xl border border-white/20 space-y-2">
-            <span className="text-[#B7FF26] font-display font-black text-2xl">01</span>
-            <h4 className="font-bold text-sm">Real Deployments</h4>
-            <p className="text-xs text-gray-300">Live EC2 web servers, Lambda functions, and S3 static sites.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-white/10">
+          <div className="bg-[#1B2230] p-5 border border-white/10 space-y-2">
+            <span className="font-mono text-xs text-[#A855F7] font-bold">PILLAR 01</span>
+            <h4 className="font-mono text-sm font-bold text-white uppercase">Live Deployments</h4>
+            <p className="text-xs text-text-secondary">EC2 web clusters, Lambda serverless APIs, and DynamoDB data tiers.</p>
           </div>
-          <div className="bg-white/10 p-4 rounded-xl border border-white/20 space-y-2">
-            <span className="text-[#B7FF26] font-display font-black text-2xl">02</span>
-            <h4 className="font-bold text-sm">Industry Experts</h4>
-            <p className="text-xs text-gray-300">Sessions by AWS Cloud Support Engineers and Solutions Architects.</p>
+
+          <div className="bg-[#1B2230] p-5 border border-white/10 space-y-2">
+            <span className="font-mono text-xs text-[#EC45E8] font-bold">PILLAR 02</span>
+            <h4 className="font-mono text-sm font-bold text-white uppercase">Expert Mentorship</h4>
+            <p className="text-xs text-text-secondary">Direct masterclasses led by certified AWS Solutions Architects and alumni.</p>
           </div>
-          <div className="bg-white/10 p-4 rounded-xl border border-white/20 space-y-2">
-            <span className="text-[#B7FF26] font-display font-black text-2xl">03</span>
-            <h4 className="font-bold text-sm">Certified Credentials</h4>
-            <p className="text-xs text-gray-300">E-Certificates distributed via our integrated CertifyHub engine.</p>
+
+          <div className="bg-[#1B2230] p-5 border border-white/10 space-y-2">
+            <span className="font-mono text-xs text-[#FF9800] font-bold">PILLAR 03</span>
+            <h4 className="font-mono text-sm font-bold text-white uppercase">Verified Credentialing</h4>
+            <p className="text-xs text-text-secondary">Cryptographically verified e-certificates issued via CertifyHub on MongoDB GridFS.</p>
           </div>
-          <div className="bg-white/10 p-4 rounded-xl border border-white/20 space-y-2">
-            <span className="text-[#B7FF26] font-display font-black text-2xl">04</span>
-            <h4 className="font-bold text-sm">Collaborative Teams</h4>
-            <p className="text-xs text-gray-300">Hackathons, architecture sprints, and student project showcases.</p>
+
+          <div className="bg-[#1B2230] p-5 border border-white/10 space-y-2">
+            <span className="font-mono text-xs text-[#A855F7] font-bold">PILLAR 04</span>
+            <h4 className="font-mono text-sm font-bold text-white uppercase">Cross-Discipline Teams</h4>
+            <p className="text-xs text-text-secondary">Collaborative hackathons, architecture reviews, and student builder projects.</p>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Institutional Association Notice */}
-      <div className="bg-white border-[3px] border-[#17131F] rounded-2xl p-6 sm:p-8 shadow-[6px_6px_0px_0px_#17131F] flex flex-col md:flex-row items-center justify-between gap-6">
+      {/* SECTION 4: Institutional Affiliation Banner */}
+      <section className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-[#6325E8]" />
-            <span className="font-display font-black text-lg text-[#17131F]">
+            <Building2 className="w-5 h-5 text-[#A855F7]" />
+            <span className="font-mono font-bold text-base text-white uppercase tracking-tight">
               Ambalika Institute of Management & Technology (AIMT), Lucknow
             </span>
           </div>
-          <p className="text-gray-600 text-xs sm:text-sm font-semibold max-w-2xl">
-            AWS Student Builder Group operates with the academic mentorship of the CSE Department at AIMT. We adhere to institutional excellence, student empowerment, and ethical technological exploration.
+          <p className="text-text-secondary text-xs sm:text-sm font-normal max-w-2xl">
+            Operating under the direct academic mentorship and governance of the Department of Computer Science & Engineering, AIMT. Committed to engineering rigor, student leadership, and industry alignment.
           </p>
         </div>
 
-        <div className="bg-[#B7FF26] text-[#17131F] px-4 py-2 rounded-xl border-2 border-[#17131F] text-xs font-black uppercase shrink-0 shadow-[2px_2px_0px_0px_#17131F]">
-          AIMT CSE Approved
-        </div>
-      </div>
+        <Link
+          to="/team"
+          className="btn-secondary text-xs shrink-0 whitespace-nowrap"
+        >
+          <span>Meet Governing Mentors</span>
+          <ArrowRight className="w-3.5 h-3.5 text-[#A855F7]" />
+        </Link>
+      </section>
 
     </div>
   );
 };
+
+export default About;
