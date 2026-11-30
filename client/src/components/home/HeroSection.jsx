@@ -5,16 +5,16 @@ import { GeometricDecoration } from '../common/grid/GeometricDecoration';
 
 export const HeroSection = () => {
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-white/15 bg-grid-pattern">
+    <section className="relative overflow-hidden pt-5 pb-14 lg:pt-7 lg:pb-18 border-b border-white/15 bg-grid-pattern">
       
       {/* Subtle ambient gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#11151D]/60 via-transparent to-[#171C26] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           
           {/* Left Editorial Content (Col 1-7) */}
-          <div className="lg:col-span-7 space-y-7">
+          <div className="lg:col-span-7 space-y-5 lg:space-y-6">
             
             {/* Top Monospace Tag */}
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/[0.04] border border-white/20">
@@ -87,7 +87,7 @@ export const HeroSection = () => {
         </div>
 
         {/* Hero Bottom Institutional Branding Bar */}
-        <div className="mt-16 pt-8 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono text-xs text-text-secondary">
+        <div className="mt-10 lg:mt-12 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono text-xs text-text-secondary">
           <div className="flex items-center gap-3">
             <div className="w-3 h-3 bg-[#A855F7]" />
             <span className="uppercase tracking-widest text-white font-bold">
