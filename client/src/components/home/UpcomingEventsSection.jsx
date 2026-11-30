@@ -27,7 +27,7 @@ export const UpcomingEventsSection = () => {
   }, []);
 
   return (
-    <section className="py-20 lg:py-24 bg-[#11151D] border-b border-white/15">
+    <section className="py-20 lg:py-24 bg-[#F1F5F9] dark:bg-[#11151D] border-b border-slate-200 dark:border-white/15 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         
         {/* Section Header */}
@@ -53,13 +53,13 @@ export const UpcomingEventsSection = () => {
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[1, 2].map((i) => (
-              <div key={i} className="h-64 bg-[#1B2230] border border-white/10 animate-pulse" />
+              <div key={i} className="h-64 bg-slate-200 dark:bg-[#1B2230] border border-slate-300 dark:border-white/10 animate-pulse" />
             ))}
           </div>
         ) : upcoming.length === 0 ? (
-          <div className="p-8 bg-[#1B2230] border border-white/15 text-center space-y-2">
-            <p className="font-mono text-base text-white font-bold">New masterclasses are currently being scheduled.</p>
-            <p className="text-xs text-text-secondary">Check back soon or explore past event recordings.</p>
+          <div className="p-8 bg-white dark:bg-[#1B2230] border border-slate-200 dark:border-white/15 text-center space-y-2 shadow-xs">
+            <p className="font-mono text-base text-slate-900 dark:text-white font-bold">New masterclasses are currently being scheduled.</p>
+            <p className="text-xs text-slate-600 dark:text-text-secondary">Check back soon or explore past event recordings.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -71,37 +71,37 @@ export const UpcomingEventsSection = () => {
               return (
                 <div
                   key={event._id}
-                  className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 flex flex-col justify-between hover:border-white/30 transition-all duration-200 group"
+                  className="bg-white dark:bg-[#1B2230] border border-slate-200 dark:border-white/15 p-6 sm:p-8 flex flex-col justify-between hover:border-[#A855F7]/50 dark:hover:border-white/30 shadow-xs hover:shadow-md transition-all duration-200 group"
                 >
                   <div className="space-y-4">
                     {/* Top Status & Date */}
-                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 bg-[#A855F7] rounded-full animate-ping" />
                         <span className="font-mono text-[10px] uppercase font-bold text-[#A855F7] tracking-widest">
                           {event.eventMode || 'Hybrid Lab'}
                         </span>
                       </div>
-                      <div className="font-mono text-xs text-text-secondary flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-white/50" />
+                      <div className="font-mono text-xs text-slate-500 dark:text-text-secondary flex items-center gap-1.5 font-medium">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-white/50" />
                         <span>{eventDateStr} • {event.startTime || 'TBD'}</span>
                       </div>
                     </div>
 
                     {/* Title */}
-                    <h3 className="font-mono font-bold text-xl sm:text-2xl text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
+                    <h3 className="font-mono font-bold text-xl sm:text-2xl text-slate-900 dark:text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
                       {event.title}
                     </h3>
 
                     {/* Description */}
-                    <p className="text-text-secondary text-xs sm:text-sm line-clamp-2 leading-relaxed">
+                    <p className="text-slate-600 dark:text-text-secondary text-xs sm:text-sm line-clamp-2 leading-relaxed">
                       {event.description}
                     </p>
 
                     {/* Metadata: Speaker & Topics */}
-                    <div className="pt-2 flex flex-wrap items-center gap-3 text-xs font-mono text-text-secondary">
+                    <div className="pt-2 flex flex-wrap items-center gap-3 text-xs font-mono text-slate-600 dark:text-text-secondary font-medium">
                       {event.speakerName && (
-                        <div className="flex items-center gap-1.5 text-white">
+                        <div className="flex items-center gap-1.5 text-slate-900 dark:text-white">
                           <User className="w-3.5 h-3.5 text-[#EC45E8]" />
                           <span>{event.speakerName}</span>
                         </div>
@@ -116,10 +116,10 @@ export const UpcomingEventsSection = () => {
                   </div>
 
                   {/* Actions Bar */}
-                  <div className="pt-6 mt-6 border-t border-white/10 flex items-center justify-between">
+                  <div className="pt-6 mt-6 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
                     <Link
                       to={`/events/${event.slug}`}
-                      className="font-mono text-xs uppercase font-bold text-white hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
+                      className="font-mono text-xs uppercase font-bold text-slate-900 dark:text-white hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
                     >
                       <span>Session Brief</span>
                       <ArrowRight className="w-3.5 h-3.5" />

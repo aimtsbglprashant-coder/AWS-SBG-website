@@ -86,7 +86,7 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
   return (
     <div
       data-theme-keep="dark"
-      className={`relative w-full max-w-[500px] select-none rounded-none bg-[#11151D] border border-white/20 shadow-2xl font-mono ${className}`}
+      className={`relative w-full max-w-[500px] select-none rounded-none bg-[#11151D] border border-slate-700/80 dark:border-white/20 shadow-2xl shadow-slate-900/20 dark:shadow-black/60 font-mono ${className}`}
     >
       {/* ========================================================= */}
       {/* AWS TERMINAL HEADER BAR                                   */}

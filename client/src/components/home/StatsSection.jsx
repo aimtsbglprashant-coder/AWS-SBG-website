@@ -56,18 +56,18 @@ export const StatsSection = () => {
   ];
 
   return (
-    <section className="py-14 sm:py-16 bg-[#11151D] border-b border-white/15 relative">
+    <section className="py-14 sm:py-16 bg-[#F1F5F9] dark:bg-[#11151D] border-b border-slate-200 dark:border-white/15 relative transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Eyebrow */}
-        <div className="flex items-center justify-between pb-6 mb-8 border-b border-white/10">
+        <div className="flex items-center justify-between pb-6 mb-8 border-b border-slate-200 dark:border-white/10">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 bg-[#A855F7]" />
-            <span className="font-mono text-xs uppercase tracking-widest text-white font-bold">
+            <span className="font-mono text-xs uppercase tracking-widest text-slate-900 dark:text-white font-bold">
               Community Metrics
             </span>
           </div>
-          <span className="font-mono text-[11px] text-text-secondary uppercase">
+          <span className="font-mono text-[11px] text-slate-500 dark:text-text-secondary uppercase font-medium">
             Live Database Telemetry
           </span>
         </div>
@@ -77,7 +77,7 @@ export const StatsSection = () => {
           {statItems.map((item) => (
             <div
               key={item.label}
-              className="bg-[#1B2230] border border-white/15 p-6 relative overflow-hidden group hover:border-white/30 transition-all"
+              className="bg-white dark:bg-[#1B2230] border border-slate-200 dark:border-white/15 p-6 relative overflow-hidden group hover:border-[#A855F7]/50 dark:hover:border-white/30 shadow-xs hover:shadow-md transition-all"
             >
               {/* Top Accent Bar */}
               <div
@@ -86,7 +86,7 @@ export const StatsSection = () => {
               />
 
               <div className="flex items-start justify-between mb-4">
-                <span className="font-mono text-[10px] text-text-secondary tracking-widest uppercase">
+                <span className="font-mono text-[10px] text-slate-500 dark:text-text-secondary tracking-widest uppercase font-semibold">
                   METRIC {item.code}
                 </span>
                 <span
@@ -96,16 +96,16 @@ export const StatsSection = () => {
               </div>
 
               {/* Monospace Value */}
-              <div className="font-mono font-bold text-4xl sm:text-5xl text-white tracking-tight">
+              <div className="font-mono font-bold text-4xl sm:text-5xl text-slate-900 dark:text-white tracking-tight">
                 {item.value}
               </div>
 
               {/* Title & Desc */}
               <div className="mt-3 space-y-1">
-                <h4 className="font-mono text-xs uppercase font-bold text-white tracking-wider">
+                <h4 className="font-mono text-xs uppercase font-bold text-slate-900 dark:text-white tracking-wider">
                   {item.label}
                 </h4>
-                <p className="text-xs text-text-secondary font-normal">
+                <p className="text-xs text-slate-600 dark:text-text-secondary font-normal">
                   {item.desc}
                 </p>
               </div>

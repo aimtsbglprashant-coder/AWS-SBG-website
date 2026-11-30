@@ -47,10 +47,10 @@ export const ScrollToTop = () => {
   return null;
 };
 
-// Public Layout Container with Dark Presentation Background
+// Public Layout Container with Adaptive Dark/Light Background
 export const PublicLayout = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-[#171C26] text-white font-sans selection:bg-[#A855F7] selection:text-white">
+    <div className="flex flex-col min-h-screen bg-[#F8FAFC] dark:bg-[#171C26] text-slate-900 dark:text-white font-sans selection:bg-[#A855F7] selection:text-white transition-colors">
       <Navbar />
       <main className="flex-1">
         <Outlet />
