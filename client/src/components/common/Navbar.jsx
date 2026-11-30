@@ -40,15 +40,15 @@ export const Navbar = () => {
   return (
     <nav className="sticky top-0 z-50 bg-[#171C26]/95 backdrop-blur-md border-b border-white/10 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-18">
+        <div className="flex items-center justify-between h-16">
           
           {/* Logo & Brand Identity */}
-          <Link to="/" className="flex items-center gap-3.5 group select-none py-1">
+          <Link to="/" className="flex items-center gap-3 group select-none">
             {/* Logo without background */}
             <img
               src="/aws-builder-group-logo.png"
               alt="AWS Builder Group at AIMT"
-              className="w-12 h-12 sm:w-14 sm:h-14 object-contain group-hover:scale-105 transition-transform shrink-0"
+              className="w-10 h-10 sm:w-11 sm:h-11 object-contain group-hover:scale-105 transition-transform shrink-0"
             />
 
             <div>

@@ -48,11 +48,11 @@ export const Footer = () => {
           
           {/* Brand Info & Mission (Col 1-5) */}
           <div className="md:col-span-5 space-y-5">
-            <div className="flex items-start gap-4">
+            <div className="flex items-start gap-3.5">
               <img
                 src="/aws-builder-group-logo.png"
                 alt="AWS Builder Group at AIMT"
-                className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0"
+                className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0"
               />
               <div>
                 <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight">
