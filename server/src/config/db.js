@@ -6,7 +6,7 @@ export const connectDB = async (uri) => {
   const mongoURI = uri || process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/aws_sbg_aimt';
   try {
     const conn = await mongoose.connect(mongoURI, {
-      serverSelectionTimeoutMS: 5000
+      serverSelectionTimeoutMS: 10000
     });
     console.log(`[MongoDB] AWS SBG AIMT Connected: ${conn.connection.host}/${conn.connection.name}`);
     

@@ -13,7 +13,7 @@ import {
   RefreshCw,
   X
 } from 'lucide-react';
-import api from '../../api/axios';
+import api, { downloadAuthenticatedCsv } from '../../api/axios';
 
 export const AdminRegistrations = () => {
   const [registrations, setRegistrations] = useState([]);
@@ -98,14 +98,18 @@ export const AdminRegistrations = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <a
-            href="/api/dashboard/export/registrations"
-            download
+          <button
+            type="button"
+            onClick={() =>
+              downloadAuthenticatedCsv('/api/events/admin/registrations/export', 'registrations.csv').catch(() =>
+                setError('Failed to export registrations CSV.')
+              )
+            }
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5 text-[#FF9800]" />
             <span>Export CSV</span>
-          </a>
+          </button>
           <button
             onClick={fetchData}
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"

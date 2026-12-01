@@ -17,7 +17,7 @@ import {
   Terminal,
   Activity
 } from 'lucide-react';
-import api from '../../api/axios';
+import api, { downloadAuthenticatedCsv } from '../../api/axios';
 
 export const AdminOverview = () => {
   const [stats, setStats] = useState(null);
@@ -206,29 +206,37 @@ export const AdminOverview = () => {
           </h3>
 
           <div className="space-y-2.5 text-xs">
-            <a
-              href="/api/dashboard/export/registrations"
-              download
-              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between"
+            <button
+              type="button"
+              onClick={() =>
+                downloadAuthenticatedCsv('/api/events/admin/registrations/export', 'registrations.csv').catch(() =>
+                  setError('Failed to export registrations CSV.')
+                )
+              }
+              className="w-full p-3 bg-[#11151D] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between text-left"
             >
               <div className="flex items-center gap-2">
                 <Download className="w-4 h-4 text-[#FF9800]" />
                 <span>Export Registrations (CSV)</span>
               </div>
               <span className="text-[10px] text-text-muted">Direct Download</span>
-            </a>
+            </button>
 
-            <a
-              href="/api/dashboard/export/attendance"
-              download
-              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between"
+            <button
+              type="button"
+              onClick={() =>
+                downloadAuthenticatedCsv('/api/attendance/admin/export', 'attendance-scans.csv').catch(() =>
+                  setError('Failed to export attendance CSV.')
+                )
+              }
+              className="w-full p-3 bg-[#11151D] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between text-left"
             >
               <div className="flex items-center gap-2">
                 <Download className="w-4 h-4 text-[#FF9800]" />
                 <span>Export Attendance Scans (CSV)</span>
               </div>
               <span className="text-[10px] text-text-muted">Direct Download</span>
-            </a>
+            </button>
           </div>
         </div>
 

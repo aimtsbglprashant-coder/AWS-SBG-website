@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Award, CheckCircle2, AlertCircle, Eye, Download, X, FileText, Sparkles, Terminal } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import api from '../api/axios';
+import api, { buildApiUrl } from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
 import { GridBlock } from '../components/common/grid/GridBlock';
 
@@ -82,7 +82,7 @@ export const Certifications = () => {
   };
 
   const handleDownload = (certId, token) => {
-    window.location.href = `/api/certificates/${certId}/download?token=${encodeURIComponent(token)}`;
+    window.location.href = buildApiUrl(`/api/certificates/${certId}/download?token=${encodeURIComponent(token)}`);
   };
 
   return (
@@ -286,7 +286,7 @@ export const Certifications = () => {
             {/* iFrame for GridFS preview streaming */}
             <div className="flex-1 w-full bg-[#11151D] border border-white/15 overflow-hidden">
               <iframe
-                src={`/api/certificates/${result.certificate._id}/preview?token=${encodeURIComponent(result.certificate.previewToken)}`}
+                src={buildApiUrl(`/api/certificates/${result.certificate._id}/preview?token=${encodeURIComponent(result.certificate.previewToken)}`)}
                 title="Certificate Preview"
                 className="w-full h-full border-0"
               />

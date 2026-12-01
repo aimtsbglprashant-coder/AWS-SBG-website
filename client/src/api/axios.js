@@ -1,7 +1,19 @@
 import axios from 'axios';
 
+const normalizeBaseOrigin = (rawUrl) => {
+  if (!rawUrl) return '';
+  return rawUrl.trim().replace(/\/+$/, '').replace(/\/api$/, '');
+};
+
+export const API_BASE_ORIGIN = normalizeBaseOrigin(import.meta.env.VITE_API_URL || '');
+
+export const buildApiUrl = (path) => {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE_ORIGIN}${cleanPath}`;
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '',
+  baseURL: API_BASE_ORIGIN,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json'
@@ -17,5 +29,19 @@ api.interceptors.request.use((config) => {
 }, (error) => {
   return Promise.reject(error);
 });
+
+export const downloadAuthenticatedCsv = async (path, filename) => {
+  const res = await api.get(path, { responseType: 'blob' });
+  const blobUrl = window.URL.createObjectURL(
+    new Blob([res.data], { type: 'text/csv;charset=utf-8;' })
+  );
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(blobUrl);
+};
 
 export default api;

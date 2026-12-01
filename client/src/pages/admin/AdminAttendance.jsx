@@ -12,7 +12,7 @@ import {
   RefreshCw,
   X
 } from 'lucide-react';
-import api from '../../api/axios';
+import api, { downloadAuthenticatedCsv } from '../../api/axios';
 
 export const AdminAttendance = () => {
   const [attendanceList, setAttendanceList] = useState([]);
@@ -151,14 +151,18 @@ export const AdminAttendance = () => {
             <Plus className="w-3.5 h-3.5" />
             <span>Manual Check-In</span>
           </button>
-          <a
-            href="/api/dashboard/export/attendance"
-            download
+          <button
+            type="button"
+            onClick={() =>
+              downloadAuthenticatedCsv('/api/attendance/admin/export', 'attendance-records.csv').catch(() =>
+                setError('Failed to export attendance CSV.')
+              )
+            }
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5 text-[#FF9800]" />
             <span>Export CSV</span>
-          </a>
+          </button>
         </div>
       </div>
 

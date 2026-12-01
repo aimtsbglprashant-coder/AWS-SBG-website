@@ -42,10 +42,12 @@ export const authController = {
         { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
       );
 
+      const isProduction = process.env.NODE_ENV === 'production';
+
       res.cookie('aws_sbg_admin_token', token, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax',
         maxAge: 7 * 24 * 60 * 60 * 1000
       });
 
@@ -86,10 +88,12 @@ export const authController = {
         });
       }
 
+      const isProduction = process.env.NODE_ENV === 'production';
+
       res.clearCookie('aws_sbg_admin_token', {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax'
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax'
       });
 
       return res.status(200).json({ success: true, message: 'Logged out successfully' });

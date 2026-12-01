@@ -15,7 +15,7 @@ import {
   X,
   ExternalLink
 } from 'lucide-react';
-import api from '../../api/axios';
+import api, { buildApiUrl } from '../../api/axios';
 
 export const AdminCertifications = () => {
   const [certificates, setCertificates] = useState([]);
@@ -370,7 +370,7 @@ export const AdminCertifications = () => {
                           <div className="flex items-center justify-end gap-1.5">
                             {/* Preview in GridFS */}
                             <a
-                              href={`/api/certificates/${cert._id}/preview?token=${encodeURIComponent(cert.previewToken || '')}`}
+                              href={buildApiUrl(`/api/certificates/${cert._id}/preview?token=${encodeURIComponent(cert.previewToken || '')}`)}
                               target="_blank"
                               rel="noreferrer"
                               className="p-1.5 bg-[#11151D] border border-white/15 hover:border-[#A855F7] text-[#A855F7]"
@@ -381,7 +381,7 @@ export const AdminCertifications = () => {
 
                             {/* Download */}
                             <a
-                              href={`/api/certificates/${cert._id}/download?token=${encodeURIComponent(cert.previewToken || '')}`}
+                              href={buildApiUrl(`/api/certificates/${cert._id}/download?token=${encodeURIComponent(cert.previewToken || '')}`)}
                               download
                               className="p-1.5 bg-[#11151D] border border-white/15 hover:border-[#FF9800] text-[#FF9800]"
                               title="Download PDF"

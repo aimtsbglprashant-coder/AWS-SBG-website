@@ -26,13 +26,21 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
+// Trust Render / reverse-proxy headers so express-rate-limit tracks real client IPs
+app.set('trust proxy', 1);
+
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
   contentSecurityPolicy: false
 }));
 
+const configuredOrigins = (process.env.CLIENT_URL || 'http://localhost:5174')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5174',
+  ...configuredOrigins,
   'http://127.0.0.1:5174',
   'http://localhost:5050',
   'http://127.0.0.1:5050'
@@ -40,7 +48,8 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
+    if (!origin || allowedOrigins.includes(cleanOrigin) || /\.vercel\.app$/.test(cleanOrigin)) {
       callback(null, true);
     } else {
       callback(null, true);
