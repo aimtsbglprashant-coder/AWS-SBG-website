@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
-import { formatParticipantName } from '../utils/formatters.js';
 
+/**
+ * Certificate Model for Integrated CertifyHub module
+ */
 const certificateSchema = new mongoose.Schema({
   eventId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -27,29 +29,24 @@ const certificateSchema = new mongoose.Schema({
   },
   rollNumber: {
     type: String,
-    default: null,
+    required: [true, 'Roll number is required'],
     trim: true,
   },
   normalizedRollNumber: {
     type: String,
-    default: null,
+    required: true,
     uppercase: true,
     trim: true,
     index: true,
   },
   certificateType: {
     type: String,
-    default: 'Certificate of Participation',
+    default: 'Participation',
     trim: true,
   },
-  credentialUrl: {
-    type: String,
-    default: null,
-    trim: true,
-  },
-  s3Key: {
-    type: String,
-    required: [true, 'S3 object key or credential URL is required'],
+  gridFsFileId: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: [true, 'GridFS file ID is required'],
   },
   originalFileName: {
     type: String,
@@ -57,7 +54,7 @@ const certificateSchema = new mongoose.Schema({
   },
   fileSize: {
     type: Number,
-    default: 0,
+    required: true,
   },
   mimeType: {
     type: String,
@@ -74,31 +71,21 @@ const certificateSchema = new mongoose.Schema({
   uploadedAt: {
     type: Date,
     default: Date.now,
-  },
+  }
 });
 
-certificateSchema.index({ eventId: 1, s3Key: 1 }, { unique: true });
+// Compound unique index: guarantees participant isolation and zero wrong certificates
 certificateSchema.index(
-  { eventId: 1, normalizedRollNumber: 1 },
-  {
-    unique: true,
-    partialFilterExpression: { normalizedRollNumber: { $type: 'string' } },
-  }
+  { eventId: 1, normalizedEmail: 1, normalizedRollNumber: 1 },
+  { unique: true }
 );
 
 certificateSchema.pre('validate', function (next) {
-  if (this.participantName) {
-    this.participantName = formatParticipantName(this.participantName);
-  }
   if (this.email) {
     this.normalizedEmail = this.email.trim().toLowerCase();
   }
-  if (this.rollNumber && String(this.rollNumber).trim() !== '') {
-    this.rollNumber = String(this.rollNumber).trim();
-    this.normalizedRollNumber = this.rollNumber.toUpperCase();
-  } else {
-    this.rollNumber = null;
-    this.normalizedRollNumber = null;
+  if (this.rollNumber) {
+    this.normalizedRollNumber = this.rollNumber.trim().toUpperCase();
   }
   next();
 });
