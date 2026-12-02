@@ -13,35 +13,30 @@ import {
 
 const CERT_TOKEN_SECRET = process.env.CERT_TOKEN_SECRET || 'aws_sbg_aimt_certificate_access_token_secret_9988';
 
-const getExternalUrl = (cert) => {
-  if (cert?.credentialUrl && /^https?:\/\//i.test(cert.credentialUrl)) return cert.credentialUrl;
-  if (cert?.s3Key && /^https?:\/\//i.test(cert.s3Key)) return cert.s3Key;
-  return null;
-};
-
 export const certificateController = {
+  /**
+   * Public: Certificate Lookup
+   */
   async lookup(req, res) {
     try {
       const { eventId, email, rollNumber } = req.body;
-      const hasEmail = Boolean(email && String(email).trim());
-      const hasRoll = Boolean(rollNumber && String(rollNumber).trim());
 
-      if (!eventId || (!hasEmail && !hasRoll)) {
+      if (!eventId || !email || !rollNumber) {
         return res.status(400).json({
           success: false,
-          message: 'Please select an event and enter either your registered email or college roll number.'
+          message: 'Event selection, registered email, and roll number are mandatory.'
         });
       }
 
-      if (hasEmail && !isValidEmail(String(email).trim())) {
+      if (!isValidEmail(email)) {
         return res.status(400).json({
           success: false,
           message: 'Please enter a valid email address.'
         });
       }
 
-      const normEmail = hasEmail ? normalizeEmail(String(email).trim()) : null;
-      const normRoll = hasRoll ? normalizeRollNumber(String(rollNumber).trim()) : null;
+      const normEmail = normalizeEmail(email);
+      const normRoll = normalizeRollNumber(rollNumber);
 
       const event = await Event.findById(eventId);
       if (!event) {
@@ -51,32 +46,11 @@ export const certificateController = {
         });
       }
 
-      let certificate = null;
-      if (normEmail && normRoll) {
-        certificate = await Certificate.findOne({
-          eventId: event._id,
-          normalizedEmail: normEmail,
-          normalizedRollNumber: normRoll
-        }).sort({ uploadedAt: -1 });
-
-        if (!certificate) {
-          certificate = await Certificate.findOne({
-            eventId: event._id,
-            normalizedEmail: normEmail,
-            normalizedRollNumber: null
-          }).sort({ uploadedAt: -1 });
-        }
-      } else if (normEmail) {
-        certificate = await Certificate.findOne({
-          eventId: event._id,
-          normalizedEmail: normEmail
-        }).sort({ uploadedAt: -1 });
-      } else if (normRoll) {
-        certificate = await Certificate.findOne({
-          eventId: event._id,
-          normalizedRollNumber: normRoll
-        }).sort({ uploadedAt: -1 });
-      }
+      const certificate = await Certificate.findOne({
+        eventId: event._id,
+        normalizedEmail: normEmail,
+        normalizedRollNumber: normRoll
+      });
 
       if (!certificate) {
         await logActivity({
@@ -86,12 +60,14 @@ export const certificateController = {
           userAgent: req.get('User-Agent')
         });
 
+        // Exact generic message required by specification
         return res.status(404).json({
           success: false,
           message: "We couldn't find a certificate matching those details. Please check your information and try again."
         });
       }
 
+      // Generate signed, short-lived JWT token for preview & download
       const accessToken = jwt.sign(
         {
           certificateId: certificate._id.toString(),
@@ -110,22 +86,16 @@ export const certificateController = {
         userAgent: req.get('User-Agent')
       });
 
-      const externalUrl = getExternalUrl(certificate);
-
       return res.status(200).json({
         success: true,
         message: 'Certificate verified and retrieved successfully',
         accessToken,
         certificate: {
           id: certificate._id,
-          _id: certificate._id,
-          previewToken: accessToken,
-          eventTitle: event.title,
           participantName: certificate.participantName,
           email: certificate.email,
           rollNumber: certificate.rollNumber,
           certificateType: certificate.certificateType,
-          credentialUrl: externalUrl,
           originalFileName: certificate.originalFileName,
           fileSize: certificate.fileSize,
           issueDate: certificate.issueDate,
@@ -170,19 +140,14 @@ export const certificateController = {
         return res.status(403).json({ success: false, message: 'Unauthorized access. Valid token required.' });
       }
 
-      const externalUrl = getExternalUrl(cert);
-      if (externalUrl) {
-        return res.redirect(externalUrl);
-      }
-
-      const exists = await storageService.fileExists(cert.s3Key);
+      const exists = await storageService.fileExists(cert.gridFsFileId);
       if (!exists) return res.status(404).json({ success: false, message: 'PDF binary not found in storage' });
 
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'inline; filename="certificate_preview.pdf"');
       res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
 
-      const stream = await storageService.createDownloadStream(cert.s3Key);
+      const stream = storageService.createDownloadStream(cert.gridFsFileId);
       stream.pipe(res);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -201,21 +166,10 @@ export const certificateController = {
         return res.status(403).json({ success: false, message: 'Unauthorized access. Valid token required.' });
       }
 
-      await Certificate.findByIdAndUpdate(id, { $inc: { downloadCount: 1 } });
-
-      const externalUrl = getExternalUrl(cert);
-      if (externalUrl) {
-        await logActivity({
-          action: 'CERTIFICATE_DOWNLOAD',
-          details: { certificateId: cert._id, credentialUrl: externalUrl },
-          ipAddress: req.ip,
-          userAgent: req.get('User-Agent')
-        });
-        return res.redirect(externalUrl);
-      }
-
-      const exists = await storageService.fileExists(cert.s3Key);
+      const exists = await storageService.fileExists(cert.gridFsFileId);
       if (!exists) return res.status(404).json({ success: false, message: 'PDF binary not found in storage' });
+
+      await Certificate.findByIdAndUpdate(id, { $inc: { downloadCount: 1 } });
 
       const safeParticipant = cert.participantName.replace(/[^a-zA-Z0-9_-]/g, '_');
       const safeEvent = (cert.eventId?.title || 'AWS_SBG_Event').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -233,7 +187,7 @@ export const certificateController = {
         userAgent: req.get('User-Agent')
       });
 
-      const stream = await storageService.createDownloadStream(cert.s3Key);
+      const stream = storageService.createDownloadStream(cert.gridFsFileId);
       stream.pipe(res);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -242,7 +196,7 @@ export const certificateController = {
 
   async adminListCertificates(req, res) {
     try {
-      const { eventId, search, page = 1, limit = 100 } = req.query;
+      const { eventId, search, page = 1, limit = 25 } = req.query;
       const query = {};
 
       if (eventId) query.eventId = eventId;
@@ -358,7 +312,7 @@ export const certificateController = {
     try {
       const { id } = req.params;
       await certificateService.deleteCertificate(id);
-      return res.status(200).json({ success: false, message: 'Certificate deleted' });
+      return res.status(200).json({ success: true, message: 'Certificate deleted' });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -371,7 +325,7 @@ export const certificateController = {
 
       const certificates = await Certificate.find(query).populate('eventId', 'title').sort({ uploadedAt: -1 }).lean();
 
-      let csv = 'Participant Name,Email,Roll Number,Event,Certificate Type,Credential Link,Download Count,Issue Date\n';
+      let csv = 'Participant Name,Email,Roll Number,Event,Certificate Type,File Name,Download Count,Issue Date\n';
       for (const c of certificates) {
         const row = [
           `"${(c.participantName || '').replace(/"/g, '""')}"`,
@@ -379,7 +333,7 @@ export const certificateController = {
           `"${(c.rollNumber || '').replace(/"/g, '""')}"`,
           `"${(c.eventId?.title || '').replace(/"/g, '""')}"`,
           `"${(c.certificateType || '').replace(/"/g, '""')}"`,
-          `"${(getExternalUrl(c) || c.originalFileName || '').replace(/"/g, '""')}"`,
+          `"${(c.originalFileName || '').replace(/"/g, '""')}"`,
           c.downloadCount || 0,
           c.issueDate ? new Date(c.issueDate).toISOString() : ''
         ];
