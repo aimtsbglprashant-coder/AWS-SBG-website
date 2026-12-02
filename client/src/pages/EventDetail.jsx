@@ -234,7 +234,7 @@ export const EventDetail = () => {
 
           {/* Banner Photo if available */}
           {event.coverImage && (
-            <div className="h-72 sm:h-96 bg-[#11151D] border border-white/15 overflow-hidden">
+            <div className="h-80 sm:h-[28rem] bg-[#11151D] border border-white/15 overflow-hidden">
               <img
                 src={event.coverImage}
                 alt={event.title}
@@ -347,19 +347,32 @@ export const EventDetail = () => {
 
             {/* Speaker Card */}
             {event.speakerName && (
-              <div className="mt-6 pt-6 border-t border-white/10 space-y-2">
+              <div className="mt-6 pt-6 border-t border-white/10 space-y-3">
                 <span className="font-mono text-[10px] uppercase tracking-widest text-text-muted">
                   Featured Instructor
                 </span>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[#11151D] border border-white/15 flex items-center justify-center font-mono font-bold text-white text-sm">
-                    {event.speakerName.charAt(0)}
-                  </div>
+                  {event.speakerImage ? (
+                    <img
+                      src={event.speakerImage}
+                      alt={event.speakerName}
+                      className="w-12 h-12 object-cover object-top bg-[#11151D] border border-white/15 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 bg-[#11151D] border border-white/15 flex items-center justify-center font-mono font-bold text-white text-sm shrink-0">
+                      {event.speakerName.charAt(0)}
+                    </div>
+                  )}
                   <div>
                     <h4 className="font-mono font-bold text-sm text-white uppercase">{event.speakerName}</h4>
                     <p className="text-[11px] text-text-secondary">{event.speakerDesignation || 'Cloud Specialist'}</p>
                   </div>
                 </div>
+                {event.speakerBio && (
+                  <p className="text-xs text-text-secondary leading-relaxed whitespace-pre-line pt-1">
+                    {event.speakerBio}
+                  </p>
+                )}
               </div>
             )}
           </div>
