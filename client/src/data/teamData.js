@@ -157,7 +157,7 @@ export const coreTeams = [
       year: '2nd Year',
       branch: 'CSE',
       badge: 'Team Head',
-      profileImage: '/mem_images/Riya_Kumari.jpg',
+      profileImage: '/mem_images/Riya_Kumari.jpg.jpg',
       linkedIn: ''
     },
     coHead: {
