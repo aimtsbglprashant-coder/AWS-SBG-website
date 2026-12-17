@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Lock, Mail, ShieldCheck, ArrowRight, AlertCircle, ArrowLeft, Terminal } from 'lucide-react';
+import {
+  Lock,
+  ShieldCheck,
+  ArrowRight,
+  AlertCircle,
+  ArrowLeft,
+  Eye,
+  EyeOff
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const AdminLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -23,8 +32,8 @@ const AdminLogin = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      setError('Please provide both administrator email/username and master password.');
+    if (!email.trim() || !password) {
+      setError('Please enter both your administrator email ID and master password.');
       return;
     }
 
@@ -32,25 +41,23 @@ const AdminLogin = () => {
       setSubmitting(true);
       setError('');
       await login(email.trim(), password);
-      const target = (from && from !== '/admin/login' && from !== '/admin/dashboard' && from.startsWith('/admin')) ? from : '/admin';
+      const target =
+        from && from !== '/admin/login' && from !== '/admin/dashboard' && from.startsWith('/admin')
+          ? from
+          : '/admin';
       navigate(target, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Authentication failed. Please verify credentials.');
+      setError(
+        err.response?.data?.message || err.message || 'Authentication failed. Please verify credentials.'
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleFillCredentials = () => {
-    setEmail('admin@awssbg-aimt.org');
-    setPassword('AwsSbg@Aimt2026!');
-    setError('');
-  };
-
   return (
     <div className="min-h-screen bg-[#171C26] bg-grid-pattern flex items-center justify-center p-4 sm:p-6 lg:p-8">
       <div className="max-w-md w-full space-y-6">
-        
         {/* Header Branding */}
         <div className="text-center space-y-2 font-sans">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#A855F7]/10 border border-[#A855F7]/30 text-[#C084FC] text-xs font-semibold">
@@ -61,7 +68,7 @@ const AdminLogin = () => {
             AWS SBG <span className="text-[#A855F7]">Organizer CMS</span>
           </h1>
           <p className="text-xs text-text-secondary">
-            Ambalika Institute of Management & Technology Chapter
+            Ambalika Institute of Management &amp; Technology Chapter
           </p>
         </div>
 
@@ -74,8 +81,10 @@ const AdminLogin = () => {
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-display font-bold text-white text-sm">JWT session handshake</h3>
-              <p className="font-sans text-xs text-text-muted">Role-based admin authentication</p>
+              <h3 className="font-display font-bold text-white text-sm">Verified admin session</h3>
+              <p className="font-sans text-xs text-text-muted">
+                Protected by session versioning &amp; brute-force lockout
+              </p>
             </div>
           </div>
 
@@ -86,59 +95,64 @@ const AdminLogin = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4 font-sans text-xs">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 font-sans text-xs">
             <div>
-              <label className="block text-text-secondary font-medium mb-1">
-                Admin email address
+              <label htmlFor="admin-login-id" className="block text-text-secondary font-medium mb-1">
+                Administrator email ID
               </label>
-              <div className="relative">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@awssbg-aimt.org"
-                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
-                />
-              </div>
+              <input
+                id="admin-login-id"
+                name="sbg_admin_identifier"
+                type="email"
+                required
+                autoComplete="off"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter administrator email ID"
+                className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
+              />
             </div>
 
             <div>
-              <label className="block text-text-secondary font-medium mb-1">
+              <label htmlFor="admin-login-password" className="block text-text-secondary font-medium mb-1">
                 Master password
               </label>
               <div className="relative">
                 <input
-                  type="password"
+                  id="admin-login-password"
+                  name="sbg_admin_secret"
+                  type={showPassword ? 'text' : 'password'}
                   required
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
+                  placeholder="Enter strong master password"
+                  className="w-full pl-3 pr-10 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-white p-1"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full btn-primary justify-center py-2.5 text-sm font-semibold"
+              className="w-full btn-primary justify-center py-2.5 text-sm font-semibold disabled:opacity-50"
             >
               <span>{submitting ? 'Authenticating...' : 'Sign in to console'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          {/* Quick Auto-Fill Helper for Testing/Dev */}
-          <div className="pt-4 border-t border-white/10 text-center font-sans">
-            <button
-              type="button"
-              onClick={handleFillCredentials}
-              className="text-xs text-[#A855F7] hover:underline cursor-pointer"
-            >
-              🔑 Auto-fill admin credentials
-            </button>
-          </div>
+          <p className="pt-3 border-t border-white/10 text-xs text-text-muted text-center font-sans">
+            Sessions expire automatically when closed or after 8 hours. 5 failed attempts trigger a 15-minute lockout.
+          </p>
         </div>
 
         <div className="text-center">
@@ -150,7 +164,6 @@ const AdminLogin = () => {
             <span>Return to public portal</span>
           </Link>
         </div>
-
       </div>
     </div>
   );

@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { app } from '../src/app.js';
 import { connectDB } from '../src/config/db.js';
+import { createAndLoginTestAdmin, cleanupTestAdmin } from './testAuthHelper.js';
 
 let server;
 let baseUrl;
 let adminToken = '';
+let testAdminId = null;
 let upcomingEventId = '';
 let pastEventId = '';
 let testEventToken = '';
@@ -23,6 +25,7 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  await cleanupTestAdmin(testAdminId);
   if (server) {
     await new Promise((resolve) => server.close(resolve));
   }
@@ -71,20 +74,10 @@ test('3. Team Leadership strictly returns ONLY 3 positions (Faculty Advisor, Dep
 });
 
 test('4. Admin Authentication returns valid JWT token', async () => {
-  const res = await fetch(`${baseUrl}/api/admin/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: 'admin@awssbg-aimt.org',
-      password: 'AwsSbg@Aimt2026!'
-    })
-  });
-
-  assert.equal(res.status, 200);
-  const data = await res.json();
-  assert.equal(data.success, true);
-  assert.ok(data.token);
-  adminToken = data.token;
+  const session = await createAndLoginTestAdmin(baseUrl);
+  testAdminId = session.adminId;
+  assert.ok(session.token);
+  adminToken = session.token;
 });
 
 test('5. Two-Step External Meetup Registration Flow', async () => {

@@ -16,7 +16,8 @@ import {
   ShieldCheck,
   Terminal,
   Trophy,
-  HelpCircle
+  HelpCircle,
+  KeyRound
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -51,9 +52,40 @@ class AdminErrorBoundary extends React.Component {
 }
 
 export const AdminLayout = () => {
-  const { admin, logout } = useAuth();
+  const { admin, logout, changePassword } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Password rotation modal state
+  const [showPwdModal, setShowPwdModal] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [pwdError, setPwdError] = useState('');
+  const [pwdSuccess, setPwdSuccess] = useState('');
+  const [pwdSaving, setPwdSaving] = useState(false);
+
+  const handlePasswordRotate = async (e) => {
+    e.preventDefault();
+    setPwdError('');
+    setPwdSuccess('');
+    if (newPassword !== confirmNewPassword) {
+      setPwdError('New passwords do not match.');
+      return;
+    }
+    try {
+      setPwdSaving(true);
+      await changePassword(currentPassword, newPassword);
+      setPwdSuccess('Master password updated and older sessions revoked.');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+    } catch (err) {
+      setPwdError(err.response?.data?.message || err.message || 'Failed to update password.');
+    } finally {
+      setPwdSaving(false);
+    }
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -155,13 +187,30 @@ export const AdminLayout = () => {
               </div>
               <div className="text-xs text-text-muted">Super admin</div>
             </div>
-            <button
-              onClick={handleLogout}
-              className="p-1.5 text-text-muted hover:text-red-400 transition-colors"
-              title="Logout"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setPwdError('');
+                  setPwdSuccess('');
+                  setShowPwdModal(true);
+                }}
+                className="p-1.5 text-text-muted hover:text-[#A855F7] transition-colors"
+                title="Change master password"
+                aria-label="Change master password"
+              >
+                <KeyRound className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="p-1.5 text-text-muted hover:text-red-400 transition-colors"
+                title="Logout"
+                aria-label="Logout"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div className="pt-2 border-t border-white/5">
@@ -198,6 +247,90 @@ export const AdminLayout = () => {
           </AdminErrorBoundary>
         </div>
       </main>
+
+      {/* Change Password Modal */}
+      {showPwdModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#1B2230] border border-white/20 p-6 max-w-md w-full space-y-4 font-sans text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h2 className="font-display font-bold text-base text-white">Rotate master password</h2>
+              <button
+                type="button"
+                onClick={() => setShowPwdModal(false)}
+                aria-label="Close password modal"
+              >
+                <X className="w-4 h-4 text-text-muted" />
+              </button>
+            </div>
+
+            {pwdError && (
+              <div className="p-2.5 bg-red-950/40 border border-red-500/30 text-red-300">
+                {pwdError}
+              </div>
+            )}
+            {pwdSuccess && (
+              <div className="p-2.5 bg-emerald-950/30 border border-emerald-500/30 text-emerald-300">
+                {pwdSuccess}
+              </div>
+            )}
+
+            <form onSubmit={handlePasswordRotate} autoComplete="off" className="space-y-3">
+              <div>
+                <label className="block font-medium text-text-secondary mb-1">Current password *</label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-text-secondary mb-1">
+                  New strong password * (12+ chars, upper, lower, digit, symbol)
+                </label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-text-secondary mb-1">Confirm new password *</label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-white/10 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPwdModal(false)}
+                  className="btn-secondary py-2 px-4 text-xs"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={pwdSaving}
+                  className="btn-primary py-2 px-4 text-xs disabled:opacity-50"
+                >
+                  {pwdSaving ? 'Updating...' : 'Update password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
     </div>
   );
