@@ -49,7 +49,7 @@ export const Team = () => {
       <section className="space-y-10">
         <SectionHeading
           badge="Governing Authority"
-          title="INSTITUTIONAL LEADERSHIP."
+          title="Institutional leadership."
           subtitle="Department of Computer Science & Engineering, Ambalika Institute of Management & Technology. Providing strategic oversight, academic accreditation, and industry mentorship."
           tag="Faculty Governance"
         />
@@ -89,7 +89,7 @@ export const Team = () => {
                         />
                       ) : null}
                       <div
-                        className={`w-full h-full flex items-center justify-center font-mono font-bold text-2xl text-white ${
+                        className={`w-full h-full flex items-center justify-center font-display font-bold text-2xl text-white ${
                           member.profileImage ? 'hidden' : 'flex'
                         }`}
                         style={{ backgroundColor: `${accent}20` }}
@@ -101,16 +101,16 @@ export const Team = () => {
                     {/* Metadata */}
                     <div className="text-center space-y-1.5">
                       <span
-                        className="font-mono text-[10px] uppercase tracking-widest font-bold px-2 py-0.5 border inline-block"
+                        className="font-sans text-xs font-semibold px-2.5 py-0.5 border inline-block"
                         style={{ color: accent, borderColor: `${accent}40`, backgroundColor: `${accent}10` }}
                       >
                         {member.designation}
                       </span>
-                      <h3 className="font-mono font-bold text-xl sm:text-2xl text-white uppercase tracking-tight">
+                      <h3 className="font-display font-bold text-xl sm:text-2xl text-white tracking-tight">
                         {member.name}
                       </h3>
-                      <p className="font-mono text-xs text-text-secondary flex items-center justify-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-white/40" />
+                      <p className="font-sans text-xs text-text-secondary flex items-center justify-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-text-muted" />
                         <span>{member.department}</span>
                       </p>
                     </div>
@@ -121,15 +121,15 @@ export const Team = () => {
                   </div>
 
                   {member.linkedIn && (
-                    <div className="pt-4 mt-6 border-t border-white/10 flex justify-center font-mono text-xs">
+                    <div className="pt-4 mt-6 border-t border-white/10 flex justify-center font-sans text-xs">
                       <a
                         href={member.linkedIn}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-text-secondary hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
+                        className="text-text-secondary hover:text-[#A855F7] transition-colors flex items-center gap-1.5 font-medium"
                       >
                         <Linkedin className="w-3.5 h-3.5" />
-                        <span>Academic Profile</span>
+                        <span>Academic profile</span>
                       </a>
                     </div>
                   )}
@@ -144,7 +144,7 @@ export const Team = () => {
       <section className="space-y-6">
         <SectionHeading
           badge="Chapter Leadership"
-          title="STUDENT CHAPTER LEAD."
+          title="Student chapter lead."
           subtitle="Directing community operations, technical workshops, and cloud initiatives across AIMT campus."
           tag="Community Operations"
         />
@@ -158,25 +158,25 @@ export const Team = () => {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center font-mono text-3xl text-[#A855F7] font-bold">
+              <div className="w-full h-full flex items-center justify-center font-display text-3xl text-[#A855F7] font-bold">
                 {studentLeader.name.charAt(0)}
               </div>
             )}
             <div className="absolute bottom-1 right-1 w-3 h-3 bg-[#A855F7]" />
           </div>
 
-          <div className="space-y-2.5 text-center md:text-left flex-1 font-mono">
-            <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold px-2 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10 inline-block">
+          <div className="space-y-2.5 text-center md:text-left flex-1 font-sans">
+            <span className="text-xs text-[#A855F7] font-semibold px-2.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10 inline-block">
               {studentLeader.role || studentLeader.designation}
             </span>
-            <h3 className="font-bold text-2xl sm:text-3xl text-white uppercase tracking-tight">
+            <h3 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight">
               {studentLeader.name}
             </h3>
             <p className="text-xs text-text-secondary">
               {studentLeader.organization} • {studentLeader.institution || 'AIMT Lucknow'}
               {studentLeader.year && ` • ${studentLeader.year} (${studentLeader.branch})`}
             </p>
-            <p className="text-xs text-text-muted max-w-2xl leading-relaxed pt-1">
+            <p className="text-sm text-text-muted max-w-2xl leading-relaxed pt-1">
               {studentLeader.description || 'Responsible for coordinating with faculty advisors, overseeing functional departments, and directing event execution.'}
             </p>
 
@@ -201,21 +201,21 @@ export const Team = () => {
       <section className="space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
           <div>
-            <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-              Functional Teams
+            <span className="font-sans text-xs text-[#A855F7] font-semibold">
+              Functional teams
             </span>
-            <h2 className="font-mono font-bold text-2xl sm:text-3xl text-white uppercase tracking-tight mt-1">
-              Core Departments
+            <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight mt-1">
+              Core departments
             </h2>
           </div>
 
           {/* Department Filter */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full text-xs font-mono uppercase">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full text-xs font-sans">
             <button
               onClick={() => setSelectedDepartment('all')}
-              className={`px-3 py-1.5 border transition-all shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 border transition-all shrink-0 cursor-pointer font-medium ${
                 selectedDepartment === 'all'
-                  ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
+                  ? 'bg-[#A855F7] border-[#A855F7] text-white font-semibold'
                   : 'bg-[#1B2230] border-white/15 text-text-secondary hover:text-white'
               }`}
             >
@@ -225,9 +225,9 @@ export const Team = () => {
               <button
                 key={t.id}
                 onClick={() => setSelectedDepartment(t.id)}
-                className={`px-3 py-1.5 border transition-all shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 border transition-all shrink-0 cursor-pointer font-medium ${
                   selectedDepartment === t.id
-                    ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
+                    ? 'bg-[#A855F7] border-[#A855F7] text-white font-semibold'
                     : 'bg-[#1B2230] border-white/15 text-text-secondary hover:text-white'
                 }`}
               >
@@ -246,15 +246,15 @@ export const Team = () => {
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/10">
                 <div>
-                  <h3 className="font-mono font-bold text-xl text-white uppercase tracking-tight">
+                  <h3 className="font-display font-bold text-xl text-white tracking-tight">
                     {team.name}
                   </h3>
-                  <p className="text-xs text-text-secondary font-normal mt-0.5">
+                  <p className="text-sm text-text-secondary font-normal mt-0.5">
                     {team.description}
                   </p>
                 </div>
-                <span className="font-mono text-[10px] uppercase text-text-muted px-2.5 py-1 border border-white/10 self-start sm:self-auto">
-                  {(team.members?.length || 0) + 2} Members
+                <span className="font-sans text-xs text-text-muted px-2.5 py-1 border border-white/10 self-start sm:self-auto">
+                  {(team.members?.length || 0) + 2} members
                 </span>
               </div>
 
@@ -266,15 +266,15 @@ export const Team = () => {
                     {team.head.profileImage ? (
                       <img src={team.head.profileImage} alt={team.head.name} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-mono font-bold text-lg text-white">
+                      <div className="w-full h-full flex items-center justify-center font-display font-bold text-lg text-white">
                         {team.head.name.charAt(0)}
                       </div>
                     )}
                   </div>
-                  <div className="font-mono text-xs min-w-0 flex-1">
-                    <span className="text-[9px] text-[#A855F7] uppercase tracking-wider font-bold">Team Head</span>
-                    <h4 className="font-bold text-white uppercase truncate text-sm">{team.head.name}</h4>
-                    <p className="text-text-secondary text-[11px]">{team.head.year} • {team.head.branch}</p>
+                  <div className="font-sans text-xs min-w-0 flex-1">
+                    <span className="text-xs text-[#A855F7] font-semibold">Team head</span>
+                    <h4 className="font-display font-bold text-white truncate text-sm">{team.head.name}</h4>
+                    <p className="text-text-secondary text-xs">{team.head.year} • {team.head.branch}</p>
                   </div>
                 </div>
 
@@ -284,15 +284,15 @@ export const Team = () => {
                     {team.coHead.profileImage ? (
                       <img src={team.coHead.profileImage} alt={team.coHead.name} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-mono font-bold text-lg text-white">
+                      <div className="w-full h-full flex items-center justify-center font-display font-bold text-lg text-white">
                         {team.coHead.name.charAt(0)}
                       </div>
                     )}
                   </div>
-                  <div className="font-mono text-xs min-w-0 flex-1">
-                    <span className="text-[9px] text-[#EC45E8] uppercase tracking-wider font-bold">Co-Head</span>
-                    <h4 className="font-bold text-white uppercase truncate text-sm">{team.coHead.name}</h4>
-                    <p className="text-text-secondary text-[11px]">{team.coHead.year} • {team.coHead.branch}</p>
+                  <div className="font-sans text-xs min-w-0 flex-1">
+                    <span className="text-xs text-[#EC45E8] font-semibold">Co-head</span>
+                    <h4 className="font-display font-bold text-white truncate text-sm">{team.coHead.name}</h4>
+                    <p className="text-text-secondary text-xs">{team.coHead.year} • {team.coHead.branch}</p>
                   </div>
                 </div>
               </div>
@@ -300,14 +300,14 @@ export const Team = () => {
               {/* Members */}
               {team.members && team.members.length > 0 && (
                 <div className="pt-2">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted block mb-3">
-                    Associate Builders ({team.members.length})
+                  <span className="font-sans text-xs text-text-muted block mb-3 font-medium">
+                    Associate builders ({team.members.length})
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                     {team.members.map((m, idx) => (
                       <div
                         key={idx}
-                        className="p-3 bg-[#11151D] border border-white/10 flex items-center gap-3 font-mono text-xs"
+                        className="p-3 bg-[#11151D] border border-white/10 flex items-center gap-3 font-sans text-xs"
                       >
                         <div className="w-9 h-9 bg-[#171C26] border border-white/15 overflow-hidden shrink-0">
                           {m.profileImage ? (
@@ -319,8 +319,8 @@ export const Team = () => {
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h5 className="font-bold text-white uppercase truncate text-[11px]">{m.name}</h5>
-                          <p className="text-[9px] text-text-muted truncate">{m.year} • {m.branch}</p>
+                          <h5 className="font-display font-semibold text-white truncate text-xs">{m.name}</h5>
+                          <p className="text-xs text-text-muted truncate">{m.year} • {m.branch}</p>
                         </div>
                       </div>
                     ))}

@@ -97,15 +97,21 @@ export const eventController = {
         eventDate,
         startTime,
         endTime,
+        time,
         eventMode,
+        mode,
         venue,
         coverImage,
+        innerPosterImage,
+        bannerUrl,
         speakerName,
         speakerDesignation,
         speakerImage,
+        speaker,
         topics,
         learningOutcomes,
         meetupRegistrationUrl,
+        meetupUrl,
         registrationStatus,
         publicationStatus
       } = req.body;
@@ -121,17 +127,18 @@ export const eventController = {
         title: title.trim(),
         description: description.trim(),
         eventDate: new Date(eventDate),
-        startTime: startTime || '11:00 AM',
+        startTime: startTime || time || '11:00 AM',
         endTime: endTime || '01:00 PM',
-        eventMode: eventMode || 'Online',
+        eventMode: eventMode || mode || 'Online',
         venue: venue || 'Google Meet',
-        coverImage: coverImage || '',
-        speakerName: speakerName || '',
-        speakerDesignation: speakerDesignation || '',
-        speakerImage: speakerImage || '',
+        coverImage: coverImage || bannerUrl || '',
+        innerPosterImage: innerPosterImage || '',
+        speakerName: speakerName || speaker?.name || '',
+        speakerDesignation: speakerDesignation || speaker?.title || '',
+        speakerImage: speakerImage || speaker?.avatarUrl || '',
         topics: Array.isArray(topics) ? topics : (topics ? topics.split(',').map(t => t.trim()) : []),
         learningOutcomes: Array.isArray(learningOutcomes) ? learningOutcomes : (learningOutcomes ? learningOutcomes.split(',').map(l => l.trim()) : []),
-        meetupRegistrationUrl: meetupRegistrationUrl || '',
+        meetupRegistrationUrl: meetupRegistrationUrl || meetupUrl || '',
         registrationStatus: registrationStatus || 'open',
         publicationStatus: publicationStatus || 'published',
         createdBy: req.admin._id
@@ -171,14 +178,21 @@ export const eventController = {
       if (updates.title) event.title = updates.title.trim();
       if (updates.description) event.description = updates.description.trim();
       if (updates.eventDate) event.eventDate = new Date(updates.eventDate);
-      if (updates.startTime) event.startTime = updates.startTime;
-      if (updates.endTime) event.endTime = updates.endTime;
-      if (updates.eventMode) event.eventMode = updates.eventMode;
-      if (updates.venue) event.venue = updates.venue;
+      if (updates.startTime !== undefined) event.startTime = updates.startTime;
+      else if (updates.time !== undefined) event.startTime = updates.time;
+      if (updates.endTime !== undefined) event.endTime = updates.endTime;
+      if (updates.eventMode !== undefined) event.eventMode = updates.eventMode;
+      else if (updates.mode !== undefined) event.eventMode = updates.mode;
+      if (updates.venue !== undefined) event.venue = updates.venue;
       if (updates.coverImage !== undefined) event.coverImage = updates.coverImage;
+      else if (updates.bannerUrl !== undefined) event.coverImage = updates.bannerUrl;
+      if (updates.innerPosterImage !== undefined) event.innerPosterImage = updates.innerPosterImage;
       if (updates.speakerName !== undefined) event.speakerName = updates.speakerName;
+      else if (updates.speaker?.name !== undefined) event.speakerName = updates.speaker.name;
       if (updates.speakerDesignation !== undefined) event.speakerDesignation = updates.speakerDesignation;
+      else if (updates.speaker?.title !== undefined) event.speakerDesignation = updates.speaker.title;
       if (updates.speakerImage !== undefined) event.speakerImage = updates.speakerImage;
+      else if (updates.speaker?.avatarUrl !== undefined) event.speakerImage = updates.speaker.avatarUrl;
       if (updates.topics) {
         event.topics = Array.isArray(updates.topics) ? updates.topics : updates.topics.split(',').map(t => t.trim());
       }
@@ -186,6 +200,7 @@ export const eventController = {
         event.learningOutcomes = Array.isArray(updates.learningOutcomes) ? updates.learningOutcomes : updates.learningOutcomes.split(',').map(l => l.trim());
       }
       if (updates.meetupRegistrationUrl !== undefined) event.meetupRegistrationUrl = updates.meetupRegistrationUrl;
+      else if (updates.meetupUrl !== undefined) event.meetupRegistrationUrl = updates.meetupUrl;
       if (updates.registrationStatus) event.registrationStatus = updates.registrationStatus;
       if (updates.publicationStatus) event.publicationStatus = updates.publicationStatus;
       event.updatedAt = new Date();

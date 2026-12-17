@@ -30,7 +30,7 @@ export const GalleryPreviewSection = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <SectionHeading
             badge="Visual Documentation"
-            title="CAMPUS LABS & MEETUPS."
+            title="Campus labs & meetups."
             subtitle="Highlights from our hands-on workshops, cloud architectural labs, and student builder sessions at AIMT."
             tag="Photo Archives"
             className="mb-0"
@@ -40,7 +40,7 @@ export const GalleryPreviewSection = () => {
             to="/gallery"
             className="btn-secondary self-start md:self-auto shrink-0"
           >
-            <span>Complete Photo Gallery</span>
+            <span>Complete photo gallery</span>
             <ArrowRight className="w-4 h-4 text-[#A855F7]" />
           </Link>
         </div>
@@ -57,13 +57,13 @@ export const GalleryPreviewSection = () => {
                   alt={album.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <span className="absolute top-3 right-3 bg-[#A855F7] text-white font-mono text-[10px] px-2 py-0.5 uppercase tracking-wider font-bold">
+                <span className="absolute top-3 right-3 bg-[#A855F7] text-white font-sans text-xs px-2.5 py-0.5 font-semibold">
                   {album.category || 'Event'}
                 </span>
               </div>
 
               <div className="p-6 space-y-2">
-                <h4 className="font-mono font-bold text-base text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
+                <h4 className="font-display font-bold text-base text-white tracking-tight group-hover:text-[#A855F7] transition-colors">
                   {album.title}
                 </h4>
                 <p className="text-xs text-text-secondary line-clamp-2">
@@ -71,9 +71,9 @@ export const GalleryPreviewSection = () => {
                 </p>
               </div>
 
-              <div className="px-6 pb-6 pt-2 border-t border-white/5 flex items-center justify-between text-xs font-mono text-text-muted">
+              <div className="px-6 pb-6 pt-2 border-t border-white/5 flex items-center justify-between text-xs font-sans text-text-muted">
                 <span>AIMT Lucknow</span>
-                <span className="text-[#A855F7] group-hover:translate-x-1 transition-transform">View Photos &gt;</span>
+                <span className="text-[#A855F7] font-medium group-hover:translate-x-1 transition-transform">View photos &gt;</span>
               </div>
             </div>
           ))}

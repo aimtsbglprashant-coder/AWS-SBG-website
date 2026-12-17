@@ -20,19 +20,19 @@ export const SectionHeading = ({
       {/* Top Eyebrow / Badges */}
       <div className="flex flex-wrap items-center gap-2">
         {badge && (
-          <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#A855F7] px-2.5 py-1 bg-[#A855F7]/10 border border-[#A855F7]/30 font-semibold">
+          <span className="font-sans text-xs font-semibold text-[#A855F7] px-2.5 py-1 bg-[#A855F7]/10 border border-[#A855F7]/30">
             {badge}
           </span>
         )}
         {tag && (
-          <span className="font-mono text-[10px] uppercase tracking-wider text-slate-700 dark:text-text-secondary px-2 py-0.5 border border-slate-300 dark:border-white/10 bg-white dark:bg-transparent shadow-2xs font-semibold">
+          <span className="font-sans text-xs text-slate-700 dark:text-text-secondary px-2.5 py-1 border border-slate-300 dark:border-white/10 bg-white dark:bg-transparent shadow-2xs font-medium">
             {tag}
           </span>
         )}
       </div>
 
       {/* Main Editorial Title */}
-      <h2 className="font-mono font-bold text-3xl sm:text-4xl lg:text-5xl text-slate-900 dark:text-white tracking-tight leading-tight">
+      <h2 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-slate-900 dark:text-white tracking-tight leading-tight">
         {title}
       </h2>
 

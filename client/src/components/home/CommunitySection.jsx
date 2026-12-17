@@ -70,22 +70,22 @@ export const CommunitySection = () => {
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/[0.04] border border-white/20">
               <span className="w-2 h-2 bg-[#A855F7]" />
-              <span className="font-mono text-xs uppercase tracking-widest text-[#B8C0CC]">
-                COMMUNITY CHANNELS
+              <span className="font-sans text-xs font-semibold text-text-secondary">
+                Community channels
               </span>
             </div>
-            <h2 className="font-mono font-bold text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight uppercase">
-              CONNECT & GROW.
+            <h2 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight">
+              Connect & grow.
             </h2>
-            <p className="font-mono text-xs sm:text-sm text-text-secondary leading-relaxed">
+            <p className="font-sans text-sm sm:text-base text-text-secondary leading-relaxed">
               Stay connected with our AWS SBG community. Get updates about upcoming events, workshops, hands-on sessions, projects, and learning opportunities.
             </p>
           </div>
 
           {/* Tagline Pill */}
-          <div className="flex items-center gap-2 p-3 bg-[#1B2230] border border-white/15 font-mono text-xs text-white">
+          <div className="flex items-center gap-2 p-3 bg-[#1B2230] border border-white/15 font-sans text-xs text-white">
             <Sparkles className="w-4 h-4 text-[#A855F7] shrink-0" />
-            <span className="tracking-wider uppercase font-semibold text-text-primary">
+            <span className="font-semibold text-text-primary">
               Learn • Build • Connect • Grow
             </span>
           </div>
@@ -106,18 +106,18 @@ export const CommunitySection = () => {
                 <div className="space-y-4">
                   
                   {/* Top Row: Icon & Tag */}
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 bg-[#171C26] border border-white/15 flex items-center justify-center text-white group-hover:text-white transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-10 h-10 bg-[#171C26] border border-white/15 flex items-center justify-center text-white group-hover:text-white transition-colors shrink-0">
                       <Icon className="w-5 h-5 text-[#A855F7] group-hover:scale-110 transition-transform" />
                     </div>
-                    <span className={`font-mono text-[9px] uppercase tracking-wider px-2 py-0.5 border ${channel.badgeClass}`}>
+                    <span className={`font-sans text-xs font-medium px-2 py-0.5 border ${channel.badgeClass}`}>
                       {channel.tag}
                     </span>
                   </div>
 
                   {/* Channel Title & Description */}
                   <div className="space-y-2">
-                    <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors flex items-center gap-1.5">
+                    <h3 className="font-display font-bold text-lg text-white tracking-tight group-hover:text-[#A855F7] transition-colors flex items-center gap-1.5">
                       <span>{channel.name}</span>
                     </h3>
                     <p className="text-xs text-text-secondary leading-relaxed font-normal">
@@ -128,8 +128,8 @@ export const CommunitySection = () => {
                 </div>
 
                 {/* Bottom Action Link */}
-                <div className="pt-6 mt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs text-[#A855F7] group-hover:text-white transition-colors">
-                  <span className="font-semibold uppercase tracking-wider">{channel.action}</span>
+                <div className="pt-6 mt-4 border-t border-white/10 flex items-center justify-between font-sans text-xs text-[#A855F7] group-hover:text-white transition-colors">
+                  <span className="font-semibold">{channel.action}</span>
                   <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </div>
 
@@ -139,13 +139,13 @@ export const CommunitySection = () => {
         </div>
 
         {/* Bottom Banner Note */}
-        <div className="p-4 sm:p-5 bg-[#171C26] border border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs text-text-secondary">
+        <div className="p-4 sm:p-5 bg-[#171C26] border border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-xs text-text-secondary">
           <div className="flex items-center gap-3">
             <div className="w-2.5 h-2.5 bg-[#A855F7]" />
-            <span className="text-white font-bold uppercase tracking-wider">
+            <span className="text-white font-semibold">
               AWS Student Builder Group at AIMT
             </span>
-            <span className="text-white/20 hidden sm:inline">•</span>
+            <span className="text-text-muted hidden sm:inline">•</span>
             <span className="text-text-muted hidden sm:inline">
               Open to all passionate student builders, developers, and cloud architects
             </span>
@@ -158,7 +158,7 @@ export const CommunitySection = () => {
             className="btn-primary py-2 px-4 text-xs shrink-0"
           >
             <MessageCircle className="w-3.5 h-3.5" />
-            <span>Join WhatsApp Community</span>
+            <span>Join WhatsApp community</span>
           </a>
         </div>
 

@@ -61,6 +61,32 @@ const eventRegistrationSchema = new mongoose.Schema({
   confirmedAt: {
     type: Date,
     default: null,
+  },
+  attendanceTokenHash: {
+    type: String,
+    default: undefined,
+  },
+  attendanceQrDataUrl: {
+    type: String,
+    default: '',
+  },
+  qrTokenIssuedAt: {
+    type: Date,
+    default: null,
+  },
+  qrTokenRevoked: {
+    type: Boolean,
+    default: false,
+  },
+  attendanceStatus: {
+    type: String,
+    enum: ['ABSENT', 'PRESENT'],
+    default: 'ABSENT',
+    index: true,
+  },
+  checkedInAt: {
+    type: Date,
+    default: null,
   }
 });
 
@@ -68,6 +94,15 @@ const eventRegistrationSchema = new mongoose.Schema({
 eventRegistrationSchema.index(
   { eventId: 1, normalizedEmail: 1, normalizedRollNumber: 1 },
   { unique: true }
+);
+
+// Unique partial index: guarantees every issued QR token hash is globally unique
+eventRegistrationSchema.index(
+  { attendanceTokenHash: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { attendanceTokenHash: { $type: 'string' } }
+  }
 );
 
 eventRegistrationSchema.pre('validate', function (next) {

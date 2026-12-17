@@ -45,6 +45,10 @@ const eventSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
+  innerPosterImage: {
+    type: String,
+    default: '',
+  },
   speakerName: {
     type: String,
     default: '',

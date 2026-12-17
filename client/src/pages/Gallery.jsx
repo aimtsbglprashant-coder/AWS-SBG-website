@@ -50,7 +50,7 @@ export const Gallery = () => {
       {/* Header */}
       <SectionHeading
         badge="Visual Archive"
-        title="WORKSHOP & MEETUP GALLERY."
+        title="Workshop & meetup gallery."
         subtitle="Visual documentation of live cloud deployments, student architect presentations, and hands-on campus cohorts."
         tag="AIMT Campus Sessions"
       />
@@ -62,9 +62,9 @@ export const Gallery = () => {
           ))}
         </div>
       ) : albums.length === 0 ? (
-        <div className="p-12 bg-[#1B2230] border border-white/15 text-center font-mono space-y-2">
+        <div className="p-12 bg-[#1B2230] border border-white/15 text-center font-sans space-y-2">
           <ImageIcon className="w-10 h-10 text-[#A855F7] mx-auto opacity-70" />
-          <h3 className="text-white text-base font-bold uppercase">No Photo Albums Published</h3>
+          <h3 className="font-display text-white text-base font-bold">No photo albums published</h3>
           <p className="text-xs text-text-secondary">Photographs from upcoming cloud masterclasses will be curated here.</p>
         </div>
       ) : (
@@ -75,19 +75,19 @@ export const Gallery = () => {
               {/* Album Title Strip */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-white/10 gap-2">
                 <div>
-                  <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-                    {album.category || 'Session Archive'}
+                  <span className="font-sans text-xs text-[#A855F7] font-semibold">
+                    {album.category || 'Session archive'}
                   </span>
-                  <h3 className="font-mono font-bold text-2xl text-white uppercase tracking-tight">
+                  <h3 className="font-display font-bold text-2xl text-white tracking-tight">
                     {album.title}
                   </h3>
                   {album.description && (
-                    <p className="text-xs text-text-secondary mt-0.5">{album.description}</p>
+                    <p className="text-sm text-text-secondary mt-0.5">{album.description}</p>
                   )}
                 </div>
 
-                <span className="font-mono text-xs text-text-muted">
-                  {album.images?.length || 0} Photographs
+                <span className="font-sans text-xs text-text-muted">
+                  {album.images?.length || 0} photographs
                 </span>
               </div>
 
@@ -108,7 +108,7 @@ export const Gallery = () => {
 
                     {/* Overlay Caption on Hover */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
-                      <span className="font-mono text-xs text-white uppercase truncate">
+                      <span className="font-sans text-xs text-white truncate">
                         {img.caption || album.title}
                       </span>
                     </div>
@@ -125,14 +125,14 @@ export const Gallery = () => {
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
           <button
             onClick={() => setActiveLightbox(null)}
-            className="absolute top-6 right-6 font-mono text-xs text-white/70 hover:text-white p-2 border border-white/20"
+            className="absolute top-6 right-6 font-sans text-xs text-white/80 hover:text-white p-2 border border-white/20"
           >
             <X className="w-6 h-6" />
           </button>
 
           <button
             onClick={prevImage}
-            className="absolute left-6 font-mono text-white/70 hover:text-white p-3 border border-white/20 bg-black/40"
+            className="absolute left-6 font-sans text-white/80 hover:text-white p-3 border border-white/20 bg-black/40"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
@@ -144,7 +144,7 @@ export const Gallery = () => {
               className="max-h-[75vh] max-w-full object-contain border border-white/20"
             />
             {activeLightbox.images[activeLightbox.index]?.caption && (
-              <p className="font-mono text-xs text-white/80 uppercase tracking-wider text-center">
+              <p className="font-sans text-xs text-white/90 text-center">
                 {activeLightbox.images[activeLightbox.index].caption}
               </p>
             )}
@@ -152,7 +152,7 @@ export const Gallery = () => {
 
           <button
             onClick={nextImage}
-            className="absolute right-6 font-mono text-white/70 hover:text-white p-3 border border-white/20 bg-black/40"
+            className="absolute right-6 font-sans text-white/80 hover:text-white p-3 border border-white/20 bg-black/40"
           >
             <ChevronRight className="w-6 h-6" />
           </button>

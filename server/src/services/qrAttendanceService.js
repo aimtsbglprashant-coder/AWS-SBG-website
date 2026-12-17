@@ -1,6 +1,8 @@
 import QRCode from 'qrcode';
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { Event } from '../models/Event.js';
+import { EventRegistration } from '../models/EventRegistration.js';
 import { Attendance } from '../models/Attendance.js';
 import {
   normalizeEmail,
@@ -8,9 +10,38 @@ import {
   isValidEmail
 } from '../validators/index.js';
 
+const PASS_TOKEN_PREFIX = 'sbg_pass_';
+
+const hashPassToken = (rawToken) =>
+  crypto.createHash('sha256').update(String(rawToken).trim()).digest('hex');
+
+const extractPassToken = (rawInput) => {
+  if (!rawInput || typeof rawInput !== 'string') return '';
+  const trimmed = rawInput.trim();
+  if (trimmed.startsWith(PASS_TOKEN_PREFIX)) return trimmed;
+
+  // Support URL query parameter (?passToken=...) or JSON payload ({ token }) if scanned
+  try {
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      const url = new URL(trimmed);
+      return (url.searchParams.get('passToken') || url.searchParams.get('token') || '').trim();
+    }
+    if (trimmed.startsWith('{')) {
+      const parsed = JSON.parse(trimmed);
+      return String(parsed.passToken || parsed.token || '').trim();
+    }
+  } catch {
+    return trimmed;
+  }
+
+  return trimmed;
+};
+
 export const qrAttendanceService = {
+  hashPassToken,
+
   /**
-   * Generate QR Code data URL for an event
+   * Generate QR Code data URL for an event (shared check-in poster QR)
    */
   async generateEventQR(event, clientBaseUrl) {
     const base = clientBaseUrl || process.env.CLIENT_URL || 'http://localhost:5174';
@@ -33,7 +64,323 @@ export const qrAttendanceService = {
   },
 
   /**
-   * Verify QR token and mark attendance
+   * Format public participant QR pass without exposing internal token hashes
+   */
+  formatParticipantPass(registration, eventObj = null, attendanceRecord = null) {
+    const ev = eventObj || registration.eventId || {};
+    const attendedAt = attendanceRecord?.attendedAt || registration.checkedInAt || null;
+    const attendanceStatus = attendanceRecord || registration.attendanceStatus === 'PRESENT' ? 'PRESENT' : 'ABSENT';
+
+    return {
+      registrationId: registration._id,
+      eventId: ev._id || registration.eventId,
+      eventName: ev.title || '',
+      eventDate: ev.eventDate || null,
+      startTime: ev.startTime || '',
+      venue: ev.venue || '',
+      participantName: registration.participantName,
+      rollNumber: registration.rollNumber,
+      email: registration.email,
+      registrationStatus: registration.registrationStatus,
+      attendanceStatus,
+      attendedAt,
+      qrCodeDataUrl: registration.attendanceQrDataUrl || '',
+      qrTokenIssuedAt: registration.qrTokenIssuedAt || null
+    };
+  },
+
+  /**
+   * Generate unique per-registration opaque QR pass (idempotent)
+   */
+  async ensureRegistrationPass(registration) {
+    if (!registration) {
+      throw new Error('Registration record is required.');
+    }
+    if (registration.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
+      throw new Error('Registration must be confirmed before generating an attendance pass.');
+    }
+    if (registration.qrTokenRevoked) {
+      throw new Error('This registration QR pass has been revoked.');
+    }
+
+    if (registration.attendanceTokenHash && registration.attendanceQrDataUrl) {
+      return registration;
+    }
+
+    // Generate cryptographically random opaque token (no PII embedded inside QR)
+    const rawToken = `${PASS_TOKEN_PREFIX}${crypto.randomBytes(32).toString('hex')}`;
+    const tokenHash = hashPassToken(rawToken);
+    const qrDataUrl = await QRCode.toDataURL(rawToken, {
+      errorCorrectionLevel: 'H',
+      margin: 2,
+      width: 320,
+      color: {
+        dark: '#11151D',
+        light: '#FFFFFF'
+      }
+    });
+
+    registration.attendanceTokenHash = tokenHash;
+    registration.attendanceQrDataUrl = qrDataUrl;
+    registration.qrTokenIssuedAt = new Date();
+    registration.qrTokenRevoked = false;
+    await registration.save();
+    return registration;
+  },
+
+  /**
+   * Retrieve or generate existing QR pass for a confirmed participant
+   */
+  async getParticipantPass({ eventId, email, rollNumber, registrationId, continuationToken }) {
+    let registration = null;
+
+    if (registrationId && continuationToken) {
+      if (!mongoose.Types.ObjectId.isValid(registrationId)) {
+        throw new Error('Invalid registration ID.');
+      }
+      const contHash = hashPassToken(continuationToken);
+      registration = await EventRegistration.findOne({
+        _id: registrationId,
+        continuationTokenHash: contHash
+      }).populate('eventId', 'title eventDate startTime venue');
+    } else if (eventId && email && rollNumber) {
+      if (!mongoose.Types.ObjectId.isValid(eventId)) {
+        throw new Error('Invalid event ID.');
+      }
+      if (!isValidEmail(email)) {
+        throw new Error('Please enter a valid email address.');
+      }
+      registration = await EventRegistration.findOne({
+        eventId,
+        normalizedEmail: normalizeEmail(email),
+        normalizedRollNumber: normalizeRollNumber(rollNumber)
+      }).populate('eventId', 'title eventDate startTime venue');
+    } else {
+      throw new Error('Please provide your registered email and roll number.');
+    }
+
+    if (!registration) {
+      const err = new Error('No matching registration found for this event.');
+      err.statusCode = 404;
+      throw err;
+    }
+
+    if (registration.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
+      const err = new Error('Meetup registration confirmation is still pending for this account.');
+      err.statusCode = 403;
+      throw err;
+    }
+
+    await this.ensureRegistrationPass(registration);
+
+    const resolvedEventId = registration.eventId?._id || registration.eventId;
+    const attendance = await Attendance.findOne({
+      eventId: resolvedEventId,
+      $or: [
+        { registrationId: registration._id },
+        {
+          normalizedEmail: registration.normalizedEmail,
+          normalizedRollNumber: registration.normalizedRollNumber
+        }
+      ]
+    }).lean();
+
+    if (attendance && registration.attendanceStatus !== 'PRESENT') {
+      registration.attendanceStatus = 'PRESENT';
+      registration.checkedInAt = attendance.attendedAt;
+      await registration.save();
+    }
+
+    return this.formatParticipantPass(registration, registration.eventId, attendance);
+  },
+
+  /**
+   * Admin Scanner: Verify per-participant QR token & mark attendance atomically
+   */
+  async verifyParticipantPassScan({ eventId, qrToken, admin, ipAddress, userAgent }) {
+    if (!eventId || !mongoose.Types.ObjectId.isValid(eventId)) {
+      return {
+        statusCode: 400,
+        success: false,
+        code: 'INVALID_EVENT',
+        message: 'A valid target event must be selected.'
+      };
+    }
+
+    const extractedToken = extractPassToken(qrToken);
+    if (!extractedToken) {
+      return {
+        statusCode: 400,
+        success: false,
+        code: 'INVALID_QR',
+        message: 'Invalid or Unrecognized QR Code'
+      };
+    }
+
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return {
+        statusCode: 404,
+        success: false,
+        code: 'EVENT_NOT_FOUND',
+        message: 'Selected event not found.'
+      };
+    }
+
+    const tokenHash = hashPassToken(extractedToken);
+    const registration = await EventRegistration.findOne({ attendanceTokenHash: tokenHash })
+      .populate('eventId', 'title eventDate venue');
+
+    if (!registration) {
+      return {
+        statusCode: 404,
+        success: false,
+        code: 'INVALID_QR',
+        message: 'Invalid or Unrecognized QR Code'
+      };
+    }
+
+    const passEventId = String(registration.eventId?._id || registration.eventId);
+    if (passEventId !== String(event._id)) {
+      return {
+        statusCode: 400,
+        success: false,
+        code: 'WRONG_EVENT',
+        message: `Wrong event: This pass belongs to "${registration.eventId?.title || 'another event'}".`,
+        participant: {
+          participantName: registration.participantName,
+          rollNumber: registration.rollNumber,
+          eventName: registration.eventId?.title || 'Other Event'
+        }
+      };
+    }
+
+    if (registration.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
+      return {
+        statusCode: 403,
+        success: false,
+        code: 'NOT_ELIGIBLE',
+        message: 'Participant registration is not confirmed for this event.'
+      };
+    }
+
+    if (registration.qrTokenRevoked) {
+      return {
+        statusCode: 403,
+        success: false,
+        code: 'TOKEN_REVOKED',
+        message: 'This QR pass has been revoked.'
+      };
+    }
+
+    const existing = await Attendance.findOne({
+      eventId: event._id,
+      $or: [
+        { registrationId: registration._id },
+        {
+          normalizedEmail: registration.normalizedEmail,
+          normalizedRollNumber: registration.normalizedRollNumber
+        }
+      ]
+    });
+
+    if (existing) {
+      if (registration.attendanceStatus !== 'PRESENT') {
+        registration.attendanceStatus = 'PRESENT';
+        registration.checkedInAt = existing.attendedAt;
+        await registration.save();
+      }
+      return {
+        statusCode: 409,
+        success: false,
+        duplicate: true,
+        code: 'ALREADY_ATTENDED',
+        message: 'Attendance has already been recorded for this participant.',
+        participant: {
+          participantName: existing.participantName,
+          rollNumber: existing.rollNumber,
+          email: existing.email,
+          eventName: event.title,
+          attendedAt: existing.attendedAt,
+          verifiedVia: existing.verifiedVia
+        }
+      };
+    }
+
+    let attendance;
+    try {
+      attendance = await Attendance.create({
+        eventId: event._id,
+        registrationId: registration._id,
+        participantName: registration.participantName,
+        email: registration.email,
+        normalizedEmail: registration.normalizedEmail,
+        rollNumber: registration.rollNumber,
+        normalizedRollNumber: registration.normalizedRollNumber,
+        verifiedVia: 'QR_SCAN',
+        markedByAdminId: admin?._id || null,
+        markedByAdminEmail: admin?.email || '',
+        ipAddress: ipAddress || '',
+        userAgent: userAgent || '',
+        attendedAt: new Date()
+      });
+    } catch (err) {
+      // Handle race-condition simultaneous duplicate scan atomically via Mongo unique index
+      if (err.code === 11000) {
+        const dupRecord = await Attendance.findOne({
+          eventId: event._id,
+          $or: [
+            { registrationId: registration._id },
+            {
+              normalizedEmail: registration.normalizedEmail,
+              normalizedRollNumber: registration.normalizedRollNumber
+            }
+          ]
+        });
+        return {
+          statusCode: 409,
+          success: false,
+          duplicate: true,
+          code: 'ALREADY_ATTENDED',
+          message: 'Attendance has already been recorded for this participant.',
+          participant: {
+            participantName: dupRecord?.participantName || registration.participantName,
+            rollNumber: dupRecord?.rollNumber || registration.rollNumber,
+            email: dupRecord?.email || registration.email,
+            eventName: event.title,
+            attendedAt: dupRecord?.attendedAt || new Date(),
+            verifiedVia: dupRecord?.verifiedVia || 'QR_SCAN'
+          }
+        };
+      }
+      throw err;
+    }
+
+    registration.attendanceStatus = 'PRESENT';
+    registration.checkedInAt = attendance.attendedAt;
+    await registration.save();
+
+    const totalCount = await Attendance.countDocuments({ eventId: event._id });
+    await Event.findByIdAndUpdate(event._id, { attendanceCount: totalCount });
+
+    return {
+      statusCode: 200,
+      success: true,
+      code: 'ATTENDANCE_MARKED',
+      message: 'Attendance Marked Successfully',
+      participant: {
+        participantName: attendance.participantName,
+        rollNumber: attendance.rollNumber,
+        email: attendance.email,
+        eventName: event.title,
+        attendedAt: attendance.attendedAt,
+        verifiedVia: attendance.verifiedVia
+      }
+    };
+  },
+
+  /**
+   * Public: Verify shared event QR token and mark attendance
    */
   async verifyAndRecordAttendance({ eventId, token, participantName, email, rollNumber, ipAddress, userAgent }) {
     if (!eventId || !token || !participantName || !email || !rollNumber) {

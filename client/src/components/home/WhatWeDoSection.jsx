@@ -54,7 +54,7 @@ export const WhatWeDoSection = () => {
         
         <SectionHeading
           badge="Curriculum & Domains"
-          title="WHAT WE EXPLORE."
+          title="What we explore."
           subtitle="A structured technical roadmap focused on high-demand cloud architecture, generative AI, and enterprise security disciplines."
           tag="AWS SBG AIMT"
         />
@@ -75,29 +75,29 @@ export const WhatWeDoSection = () => {
                       className="w-2.5 h-2.5 shrink-0"
                       style={{ backgroundColor: topic.accent }}
                     />
-                    <span className="font-mono text-xs uppercase text-slate-600 dark:text-text-secondary tracking-widest font-bold">
+                    <span className="font-sans text-xs text-slate-600 dark:text-text-secondary font-semibold">
                       Domain {topic.code}
                     </span>
                   </div>
-                  <Icon className="w-5 h-5 text-slate-400 dark:text-white/50 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
+                  <Icon className="w-5 h-5 text-slate-500 dark:text-text-muted group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
                 </div>
 
                 {/* Content */}
                 <div className="space-y-3">
-                  <h3 className="font-mono font-bold text-lg text-slate-900 dark:text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
+                  <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white tracking-tight group-hover:text-[#A855F7] transition-colors">
                     {topic.title}
                   </h3>
-                  <p className="text-slate-600 dark:text-text-secondary text-xs sm:text-sm font-normal leading-relaxed">
+                  <p className="text-slate-600 dark:text-text-secondary text-sm font-normal leading-relaxed">
                     {topic.desc}
                   </p>
                 </div>
 
                 {/* Bottom Border Accent Indicator on Hover */}
                 <div
-                  className="mt-6 pt-4 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-xs font-mono text-slate-500 dark:text-text-muted group-hover:text-slate-900 dark:group-hover:text-white transition-colors font-medium"
+                  className="mt-6 pt-4 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-xs font-sans text-slate-600 dark:text-text-muted group-hover:text-slate-900 dark:group-hover:text-white transition-colors font-medium"
                 >
-                  <span className="uppercase tracking-wider text-[11px]">Explore Lab</span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-400 dark:text-white/30 group-hover:text-[#A855F7] transition-colors" />
+                  <span>Explore lab</span>
+                  <ArrowUpRight className="w-4 h-4 text-slate-500 dark:text-text-muted group-hover:text-[#A855F7] transition-colors" />
                 </div>
               </div>
             );

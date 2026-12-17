@@ -56,7 +56,7 @@ export const Contact = () => {
       {/* Header */}
       <SectionHeading
         badge="Direct Transmission"
-        title="COMMUNITY DISPATCH."
+        title="Community dispatch."
         subtitle="Have questions about AWS workshops, campus sponsorships, student onboarding, or cloud certification pathways? Reach out to our organizing team."
         tag="AIMT Chapter Desk"
       />
@@ -68,31 +68,31 @@ export const Contact = () => {
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6">
             <div className="space-y-2">
-              <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-                Location & Office
+              <span className="font-sans text-xs text-[#A855F7] font-semibold">
+                Location & office
               </span>
-              <h3 className="font-mono font-bold text-xl text-white uppercase tracking-tight">
+              <h3 className="font-display font-bold text-xl text-white tracking-tight">
                 Department of CSE
               </h3>
-              <p className="text-xs text-text-secondary leading-relaxed font-normal">
+              <p className="text-sm text-text-secondary leading-relaxed font-normal">
                 Ambalika Institute of Management & Technology (AIMT), Mohanlalganj, Raebareli Road, Lucknow, Uttar Pradesh 226301.
               </p>
             </div>
 
-            <div className="pt-4 border-t border-white/10 space-y-3 font-mono text-xs text-text-secondary">
+            <div className="pt-4 border-t border-white/10 space-y-3 font-sans text-xs text-text-secondary">
               <div className="flex items-center gap-2.5 text-white">
                 <Mail className="w-4 h-4 text-[#A855F7]" />
                 <span>aws.sbg@ambalika.co.in</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Building2 className="w-4 h-4 text-[#EC45E8]" />
-                <span>AIMT Main Campus Labs</span>
+                <span>AIMT main campus labs</span>
               </div>
             </div>
 
-            <div className="p-4 bg-[#11151D] border border-white/10 space-y-1 font-mono text-xs">
-              <div className="text-white font-bold uppercase">Response SLA</div>
-              <p className="text-[11px] text-text-muted">Inquiries are reviewed by the Student Builder Group executive leads within 24–48 hours.</p>
+            <div className="p-4 bg-[#11151D] border border-white/10 space-y-1 font-sans text-xs">
+              <div className="text-white font-semibold">Response SLA</div>
+              <p className="text-xs text-text-muted">Inquiries are reviewed by the Student Builder Group executive leads within 24–48 hours.</p>
             </div>
           </div>
 
@@ -100,14 +100,14 @@ export const Contact = () => {
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-5">
             <div className="border-b border-white/10 pb-3 flex items-center justify-between">
               <div>
-                <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-                  Official Channels
+                <span className="font-sans text-xs text-[#A855F7] font-semibold">
+                  Official channels
                 </span>
-                <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight">
-                  Join Community
+                <h3 className="font-display font-bold text-lg text-white tracking-tight">
+                  Join community
                 </h3>
               </div>
-              <span className="font-mono text-[9px] uppercase tracking-wider px-2 py-0.5 border border-[#A855F7]/30 text-[#C084FC] bg-[#A855F7]/10">
+              <span className="font-sans text-xs font-medium px-2.5 py-0.5 border border-[#A855F7]/30 text-[#C084FC] bg-[#A855F7]/10">
                 Active 24/7
               </span>
             </div>
@@ -116,7 +116,7 @@ export const Contact = () => {
               Stay connected with our AWS SBG community and get real-time updates about upcoming workshops, hands-on sessions, projects, and learning opportunities.
             </p>
 
-            <div className="space-y-2.5 font-mono text-xs">
+            <div className="space-y-2.5 font-sans text-xs">
               <a
                 href="https://chat.whatsapp.com/L1Cp713PfCd6lZZAiRO58x"
                 target="_blank"
@@ -128,11 +128,11 @@ export const Contact = () => {
                     <MessageCircle className="w-4 h-4 text-[#25D366]" />
                   </div>
                   <div>
-                    <div className="text-white font-bold text-xs">WhatsApp Community</div>
-                    <div className="text-[10px] text-text-muted">Direct Builder Chat & Alerts</div>
+                    <div className="text-white font-semibold text-xs">WhatsApp community</div>
+                    <div className="text-xs text-text-muted">Direct builder chat & alerts</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+                <ArrowUpRight className="w-4 h-4 text-text-muted group-hover:text-white transition-colors" />
               </a>
 
               <a
@@ -146,11 +146,11 @@ export const Contact = () => {
                     <Calendar className="w-4 h-4 text-[#FF9800]" />
                   </div>
                   <div>
-                    <div className="text-white font-bold text-xs">Meetup Chapter</div>
-                    <div className="text-[10px] text-text-muted">Official Workshops & RSVPs</div>
+                    <div className="text-white font-semibold text-xs">Meetup chapter</div>
+                    <div className="text-xs text-text-muted">Official workshops & RSVPs</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+                <ArrowUpRight className="w-4 h-4 text-text-muted group-hover:text-white transition-colors" />
               </a>
 
               <a
@@ -164,11 +164,11 @@ export const Contact = () => {
                     <Linkedin className="w-4 h-4 text-[#0A66C2]" />
                   </div>
                   <div>
-                    <div className="text-white font-bold text-xs">LinkedIn Company Page</div>
-                    <div className="text-[10px] text-text-muted">Professional Network & Stories</div>
+                    <div className="text-white font-semibold text-xs">LinkedIn company page</div>
+                    <div className="text-xs text-text-muted">Professional network & stories</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+                <ArrowUpRight className="w-4 h-4 text-text-muted group-hover:text-white transition-colors" />
               </a>
 
               <a
@@ -182,17 +182,17 @@ export const Contact = () => {
                     <Instagram className="w-4 h-4 text-[#EC45E8]" />
                   </div>
                   <div>
-                    <div className="text-white font-bold text-xs">Instagram @sbg_at_aimt</div>
-                    <div className="text-[10px] text-text-muted">Event Photos & Campus Reels</div>
+                    <div className="text-white font-semibold text-xs">Instagram @sbg_at_aimt</div>
+                    <div className="text-xs text-text-muted">Event photos & campus reels</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+                <ArrowUpRight className="w-4 h-4 text-text-muted group-hover:text-white transition-colors" />
               </a>
             </div>
 
-            <div className="pt-2 border-t border-white/10 flex items-center gap-2 font-mono text-[11px] text-text-secondary">
+            <div className="pt-2 border-t border-white/10 flex items-center gap-2 font-sans text-xs text-text-secondary">
               <Sparkles className="w-3.5 h-3.5 text-[#A855F7] shrink-0" />
-              <span className="uppercase tracking-wider">Learn • Build • Connect • Grow</span>
+              <span>Learn • Build • Connect • Grow</span>
             </div>
           </div>
         </div>
@@ -202,33 +202,33 @@ export const Contact = () => {
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6">
             
             <div className="border-b border-white/10 pb-4">
-              <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-                Transmission Form
+              <span className="font-sans text-xs text-[#A855F7] font-semibold">
+                Transmission form
               </span>
-              <h3 className="font-mono font-bold text-xl text-white uppercase mt-0.5">
-                Send an Inquiry
+              <h3 className="font-display font-bold text-xl text-white mt-0.5">
+                Send an inquiry
               </h3>
             </div>
 
             {successMsg && (
-              <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-mono text-xs flex items-center gap-2.5">
+              <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-sans text-xs flex items-center gap-2.5">
                 <CheckCircle2 className="w-5 h-5 text-[#A855F7] shrink-0" />
                 <span>{successMsg}</span>
               </div>
             )}
 
             {errorMsg && (
-              <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 font-mono text-xs flex items-center gap-2.5">
+              <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 font-sans text-xs flex items-center gap-2.5">
                 <AlertCircle className="w-5 h-5 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs">
+            <form onSubmit={handleSubmit} className="space-y-4 font-sans text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">
-                    Your Name <span className="text-[#A855F7]">*</span>
+                  <label className="block text-text-secondary font-medium mb-1">
+                    Your name <span className="text-[#A855F7]">*</span>
                   </label>
                   <input
                     type="text"
@@ -237,13 +237,13 @@ export const Contact = () => {
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="e.g. Alok Verma"
-                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
 
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">
-                    Email Address <span className="text-[#A855F7]">*</span>
+                  <label className="block text-text-secondary font-medium mb-1">
+                    Email address <span className="text-[#A855F7]">*</span>
                   </label>
                   <input
                     type="email"
@@ -252,43 +252,43 @@ export const Contact = () => {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="alok@example.com"
-                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Subject</label>
+                  <label className="block text-text-secondary font-medium mb-1">Subject</label>
                   <input
                     type="text"
                     name="subject"
                     value={formData.subject}
                     onChange={handleChange}
-                    placeholder="Workshop Question, Partnership..."
-                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    placeholder="Workshop question, partnership..."
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
 
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Category</label>
+                  <label className="block text-text-secondary font-medium mb-1">Category</label>
                   <select
                     name="category"
                     value={formData.category}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-text-secondary focus:outline-none focus:border-[#A855F7]"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-text-secondary text-sm focus:outline-none focus:border-[#A855F7]"
                   >
-                    <option value="General Inquiry">General Inquiry</option>
-                    <option value="Event Question">Event Question</option>
-                    <option value="CertifyHub Issue">CertifyHub Issue</option>
-                    <option value="Sponsorship">Sponsorship / Collaboration</option>
+                    <option value="General Inquiry">General inquiry</option>
+                    <option value="Event Question">Event question</option>
+                    <option value="CertifyHub Issue">CertifyHub issue</option>
+                    <option value="Sponsorship">Sponsorship / collaboration</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block uppercase text-text-secondary mb-1">
-                  Message Content <span className="text-[#A855F7]">*</span>
+                <label className="block text-text-secondary font-medium mb-1">
+                  Message content <span className="text-[#A855F7]">*</span>
                 </label>
                 <textarea
                   rows={4}
@@ -297,16 +297,16 @@ export const Contact = () => {
                   value={formData.message}
                   onChange={handleChange}
                   placeholder="Provide details regarding your inquiry..."
-                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7] resize-none"
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7] resize-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn-primary py-2.5 px-6 text-xs inline-flex items-center gap-2"
+                className="btn-primary py-2.5 px-6 text-sm inline-flex items-center gap-2"
               >
-                <span>{submitting ? 'Transmitting...' : 'Dispatch Message'}</span>
+                <span>{submitting ? 'Transmitting...' : 'Dispatch message'}</span>
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>

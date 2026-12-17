@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Award, Plus, Edit2, Trash2, X, CheckCircle2, AlertCircle, Calendar } from 'lucide-react';
 import api from '../../api/axios';
+import { ImageUploadField } from '../../components/common/ImageUploadField';
 
 export const AdminAchievements = () => {
   const [achievements, setAchievements] = useState([]);
@@ -123,11 +124,11 @@ export const AdminAchievements = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+          <span className="font-sans text-xs text-[#A855F7] font-semibold">
             Honors CMS
           </span>
-          <h1 className="font-mono text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
-            Community Achievements
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+            Community achievements
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Manage honors, certifications, awards, and milestones.
@@ -139,12 +140,12 @@ export const AdminAchievements = () => {
           className="btn-primary"
         >
           <Plus className="w-4 h-4" />
-          <span>New Achievement</span>
+          <span>New achievement</span>
         </button>
       </div>
 
       {success && (
-        <div className="p-4 bg-[#A855F7]/10 border border-[#A855F7]/30 text-white flex items-center justify-between font-mono text-xs">
+        <div className="p-4 bg-[#A855F7]/10 border border-[#A855F7]/30 text-white flex items-center justify-between font-sans text-xs">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#A855F7]" />
             <span>{success}</span>
@@ -154,7 +155,7 @@ export const AdminAchievements = () => {
       )}
 
       {error && (
-        <div className="p-4 bg-red-950/40 border border-red-500/30 text-white flex items-center justify-between font-mono text-xs">
+        <div className="p-4 bg-red-950/40 border border-red-500/30 text-white flex items-center justify-between font-sans text-xs">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-red-400" />
             <span>{error}</span>
@@ -167,8 +168,8 @@ export const AdminAchievements = () => {
       {loading ? (
         <div className="h-40 bg-[#1B2230] border border-white/10 animate-pulse" />
       ) : achievements.length === 0 ? (
-        <div className="p-10 bg-[#1B2230] border border-white/15 text-center font-mono text-sm text-text-secondary">
-          No achievements recorded yet. Click "New Achievement" to publish one.
+        <div className="p-10 bg-[#1B2230] border border-white/15 text-center font-sans text-sm text-text-secondary">
+          No achievements recorded yet. Click "New achievement" to publish one.
         </div>
       ) : (
         <div className="space-y-3">
@@ -179,14 +180,14 @@ export const AdminAchievements = () => {
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-[#A855F7] px-2 py-0.5 bg-[#A855F7]/10 border border-[#A855F7]/30 uppercase font-bold">
+                  <span className="font-sans text-xs text-[#A855F7] px-2 py-0.5 bg-[#A855F7]/10 border border-[#A855F7]/30 font-semibold">
                     {item.category}
                   </span>
-                  <span className="font-mono text-xs text-text-muted">
+                  <span className="font-sans text-xs text-text-muted">
                     {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
                   </span>
                 </div>
-                <h3 className="font-mono font-bold text-base text-white uppercase">{item.title}</h3>
+                <h3 className="font-display font-bold text-base text-white">{item.title}</h3>
                 <p className="text-xs text-text-secondary line-clamp-1 max-w-xl">{item.description}</p>
               </div>
 
@@ -216,65 +217,64 @@ export const AdminAchievements = () => {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h2 className="font-mono font-bold text-lg text-white uppercase">
-                {editingItem ? 'Edit Achievement' : 'New Achievement'}
+              <h2 className="font-display font-bold text-lg text-white">
+                {editingItem ? 'Edit achievement' : 'New achievement'}
               </h2>
               <button onClick={() => setIsModalOpen(false)}><X className="w-5 h-5 text-text-secondary" /></button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block font-mono text-xs uppercase text-text-secondary mb-1">Title</label>
+                <label className="block font-sans text-xs font-medium text-text-secondary mb-1">Title</label>
                 <input
                   type="text"
                   required
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-3 py-2 text-xs font-mono bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  className="w-full px-3 py-2 text-xs font-sans bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-mono text-xs uppercase text-text-secondary mb-1">Category</label>
+                  <label className="block font-sans text-xs font-medium text-text-secondary mb-1">Category</label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2 text-xs font-mono bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    className="w-full px-3 py-2 text-xs font-sans bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   >
                     {categories.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block font-mono text-xs uppercase text-text-secondary mb-1">Date</label>
+                  <label className="block font-sans text-xs font-medium text-text-secondary mb-1">Date</label>
                   <input
                     type="date"
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    className="w-full px-3 py-2 text-xs font-mono bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    className="w-full px-3 py-2 text-xs font-sans bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block font-mono text-xs uppercase text-text-secondary mb-1">Image URL (Optional)</label>
-                <input
-                  type="url"
-                  value={formData.image}
-                  onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 text-xs font-mono bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                />
-              </div>
+              <ImageUploadField
+                label="Achievement image (optional)"
+                hint="JPEG, PNG, WebP, GIF (max 5 MB)"
+                folderKey="achievements"
+                value={formData.image}
+                onChange={(url) => setFormData((prev) => ({ ...prev, image: url }))}
+                placeholder="https://res.cloudinary.com/... or https://..."
+                previewLayout="wide-2-1"
+              />
 
               <div>
-                <label className="block font-mono text-xs uppercase text-text-secondary mb-1">Description</label>
+                <label className="block font-sans text-xs font-medium text-text-secondary mb-1">Description</label>
                 <textarea
                   rows={3}
                   required
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2 text-xs font-mono bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7] resize-none"
+                  className="w-full px-3 py-2 text-xs font-sans bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7] resize-none"
                 />
               </div>
 
@@ -291,7 +291,7 @@ export const AdminAchievements = () => {
                   disabled={submitting}
                   className="btn-primary py-2 px-5 text-xs"
                 >
-                  {submitting ? 'Saving...' : 'Save Achievement'}
+                  {submitting ? 'Saving...' : 'Save achievement'}
                 </button>
               </div>
             </form>

@@ -6,6 +6,13 @@
   html {
     color-scheme: dark;
     background-color: #171C26;
+    font-size: 16px;
+  }
+
+  @media (min-width: 1280px) {
+    html {
+      font-size: 17.5px;
+    }
   }
 
   html.dark {
@@ -34,9 +41,9 @@
     color: #0F172A;
   }
 
-  h1, h2, h3, h4, h5, h6, .font-mono, .font-display {
-    font-family: 'IBM Plex Mono', monospace;
-    letter-spacing: -0.01em;
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -45,7 +52,7 @@
    =================================================== */
 
 .bg-grid-pattern {
-  background-size: 56px 56px;
+  background-size: 3.5rem 3.5rem;
   background-image: 
     linear-gradient(to right, rgba(255, 255, 255, 0.10) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.10) 1px, transparent 1px);
@@ -103,11 +110,10 @@ html.light .to-\[\#171C26\] {
 .btn-primary {
   background-color: #A855F7;
   color: #FFFFFF;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.8125rem;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.875rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   padding: 0.75rem 1.5rem;
   border: 1px solid #C084FC;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -124,11 +130,10 @@ html.light .to-\[\#171C26\] {
 .btn-secondary {
   background-color: #1B2230;
   color: #FFFFFF;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.8125rem;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.875rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   padding: 0.75rem 1.5rem;
   border: 1px solid rgba(255, 255, 255, 0.16);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -145,11 +150,10 @@ html.light .to-\[\#171C26\] {
 .btn-magenta {
   background-color: #EC45E8;
   color: #FFFFFF;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.8125rem;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.875rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   padding: 0.75rem 1.5rem;
   border: 1px solid #F472B6;
   transition: all 0.2s ease;
@@ -172,12 +176,12 @@ html.light .to-\[\#171C26\] {
   border-color: rgba(168, 85, 247, 0.45);
 }
 
-/* Monospace Badge */
+/* Editorial Badge */
 .mono-badge {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   padding: 0.25rem 0.625rem;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background-color: rgba(255, 255, 255, 0.05);
@@ -240,11 +244,11 @@ html.light .text-white:not([data-theme-keep="dark"]):not([data-theme-keep="dark"
 }
 
 html.light .text-text-secondary:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
-  color: #475569 !important;
+  color: #334155 !important;
 }
 
 html.light .text-text-muted:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
-  color: #64748B !important;
+  color: #475569 !important;
 }
 
 html.light .text-zinc-100:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
@@ -256,8 +260,17 @@ html.light .text-zinc-300:not([data-theme-keep="dark"]):not([data-theme-keep="da
   color: #334155 !important;
 }
 
-html.light .text-zinc-400:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
-  color: #64748B !important;
+html.light .text-zinc-400:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
+html.light .text-zinc-500:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
+  color: #475569 !important;
+}
+
+/* Improve faint grey legibility on dark surfaces */
+html.dark .text-zinc-400:not([data-theme-keep="dark"] *),
+html.dark .text-zinc-500:not([data-theme-keep="dark"] *),
+html.dark .text-gray-400:not([data-theme-keep="dark"] *),
+html.dark .text-gray-500:not([data-theme-keep="dark"] *) {
+  color: #A3B0C2 !important;
 }
 
 /* Light Theme Card & Button Styles */

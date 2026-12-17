@@ -97,24 +97,24 @@ const AdminContentSettings = () => {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 bg-primary"></span>
-            <span className="font-mono text-xs uppercase tracking-widest text-primary">System Config</span>
+            <span className="font-sans text-xs font-semibold text-primary">System config</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-mono font-bold text-white uppercase tracking-tight">
-            Site Content & Config
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+            Site content & config
           </h1>
-          <p className="text-xs text-white/50 mt-0.5">
+          <p className="text-xs text-text-secondary mt-0.5">
             Configure headline copy, mission statement, institutional credentials, and social links.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono text-white/40 border border-white/10 px-2 py-1 bg-[#11151D]">
-            LIVE REFRESH
+          <span className="text-xs font-sans text-text-muted border border-white/10 px-2.5 py-1 bg-[#11151D]">
+            Live refresh
           </span>
         </div>
       </div>
 
       {success && (
-        <div className="bg-emerald-950/30 border border-emerald-500/30 p-3.5 flex items-center justify-between text-xs font-mono text-emerald-400">
+        <div className="bg-emerald-950/30 border border-emerald-500/30 p-3.5 flex items-center justify-between text-xs font-sans text-emerald-400">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{success}</span>
@@ -126,7 +126,7 @@ const AdminContentSettings = () => {
       )}
 
       {error && (
-        <div className="bg-rose-950/30 border border-rose-500/30 p-3.5 flex items-center justify-between text-xs font-mono text-rose-400">
+        <div className="bg-rose-950/30 border border-rose-500/30 p-3.5 flex items-center justify-between text-xs font-sans text-rose-400">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -137,58 +137,58 @@ const AdminContentSettings = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6 font-sans">
         {/* Branding & Headline Card */}
         <div className="bg-[#1B2230] border border-white/15 p-6 space-y-5">
           <div className="flex items-center gap-2 pb-3 border-b border-white/10">
             <span className="w-1.5 h-1.5 bg-primary"></span>
             <Globe className="w-4 h-4 text-primary" />
-            <h3 className="font-mono font-bold text-xs uppercase tracking-wider text-white">
-              Homepage Branding & Hero Section
+            <h3 className="font-display font-bold text-sm text-white">
+              Homepage branding & hero section
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-                Community Name
+              <label className="block text-xs font-medium text-text-secondary mb-1">
+                Community name
               </label>
               <input
                 type="text"
                 value={settings.communityName}
                 onChange={(e) => handleChange('communityName', e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-                Campus Chapter
+              <label className="block text-xs font-medium text-text-secondary mb-1">
+                Campus chapter
               </label>
               <input
                 type="text"
                 value={settings.chapterName}
                 onChange={(e) => handleChange('chapterName', e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-              Hero Headline (Monospace Editorial)
+            <label className="block text-xs font-medium text-text-secondary mb-1">
+              Hero headline
             </label>
             <input
               type="text"
               value={settings.heroHeadline}
               onChange={(e) => handleChange('heroHeadline', e.target.value)}
-              className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono font-bold text-white focus:outline-none focus:border-primary transition-colors uppercase"
+              className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-              Hero Supporting Subtitle
+            <label className="block text-xs font-medium text-text-secondary mb-1">
+              Hero supporting subtitle
             </label>
             <textarea
               rows={2}
@@ -204,14 +204,14 @@ const AdminContentSettings = () => {
           <div className="flex items-center gap-2 pb-3 border-b border-white/10">
             <span className="w-1.5 h-1.5 bg-accent-magenta"></span>
             <Sparkles className="w-4 h-4 text-accent-magenta" />
-            <h3 className="font-mono font-bold text-xs uppercase tracking-wider text-white">
-              About Community & Mission Statement
+            <h3 className="font-display font-bold text-sm text-white">
+              About community & mission statement
             </h3>
           </div>
 
           <div>
-            <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-              Mission Statement & Background
+            <label className="block text-xs font-medium text-text-secondary mb-1">
+              Mission statement & background
             </label>
             <textarea
               rows={4}
@@ -222,14 +222,14 @@ const AdminContentSettings = () => {
           </div>
 
           <div>
-            <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-              Community Tagline
+            <label className="block text-xs font-medium text-text-secondary mb-1">
+              Community tagline
             </label>
             <input
               type="text"
               value={settings.tagline}
               onChange={(e) => handleChange('tagline', e.target.value)}
-              className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+              className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
             />
           </div>
         </div>
@@ -239,52 +239,52 @@ const AdminContentSettings = () => {
           <div className="flex items-center gap-2 pb-3 border-b border-white/10">
             <span className="w-1.5 h-1.5 bg-accent-orange"></span>
             <Mail className="w-4 h-4 text-accent-orange" />
-            <h3 className="font-mono font-bold text-xs uppercase tracking-wider text-white">
-              Campus & Meetup Channel Details
+            <h3 className="font-display font-bold text-sm text-white">
+              Campus & Meetup channel details
             </h3>
           </div>
 
           <div>
-            <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-              Official AWS Meetup Chapter URL *
+            <label className="block text-xs font-medium text-text-secondary mb-1">
+              Official AWS Meetup chapter URL *
             </label>
             <input
               type="url"
               value={settings.meetupUrl}
               onChange={(e) => handleChange('meetupUrl', e.target.value)}
-              className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-primary focus:outline-none focus:border-primary transition-colors"
+              className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-primary focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-                Official Student Community Email
+              <label className="block text-xs font-medium text-text-secondary mb-1">
+                Official student community email
               </label>
               <input
                 type="email"
                 value={settings.officialEmail}
                 onChange={(e) => handleChange('officialEmail', e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-                Institutional CSE Email
+              <label className="block text-xs font-medium text-text-secondary mb-1">
+                Institutional CSE email
               </label>
               <input
                 type="email"
                 value={settings.secondaryEmail}
                 onChange={(e) => handleChange('secondaryEmail', e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-              Campus Address
+            <label className="block text-xs font-medium text-text-secondary mb-1">
+              Campus address
             </label>
             <input
               type="text"
@@ -300,57 +300,57 @@ const AdminContentSettings = () => {
           <div className="flex items-center gap-2 pb-3 border-b border-white/10">
             <span className="w-1.5 h-1.5 bg-primary"></span>
             <Share2 className="w-4 h-4 text-primary" />
-            <h3 className="font-mono font-bold text-xs uppercase tracking-wider text-white">
-              Social Media Handles
+            <h3 className="font-display font-bold text-sm text-white">
+              Social media handles
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-                LinkedIn Page
+              <label className="block text-xs font-medium text-text-secondary mb-1">
+                LinkedIn page
               </label>
               <input
                 type="url"
                 value={settings.socialLinks?.linkedin || ''}
                 onChange={(e) => handleSocialChange('linkedin', e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-                GitHub Organization
+              <label className="block text-xs font-medium text-text-secondary mb-1">
+                GitHub organization
               </label>
               <input
                 type="url"
                 value={settings.socialLinks?.github || ''}
                 onChange={(e) => handleSocialChange('github', e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-                YouTube Channel
+              <label className="block text-xs font-medium text-text-secondary mb-1">
+                YouTube channel
               </label>
               <input
                 type="url"
                 value={settings.socialLinks?.youtube || ''}
                 onChange={(e) => handleSocialChange('youtube', e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-white/60 mb-1">
-                Instagram Handle
+              <label className="block text-xs font-medium text-text-secondary mb-1">
+                Instagram handle
               </label>
               <input
                 type="url"
                 value={settings.socialLinks?.instagram || ''}
                 onChange={(e) => handleSocialChange('instagram', e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-primary transition-colors"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-primary transition-colors"
               />
             </div>
           </div>
@@ -359,10 +359,10 @@ const AdminContentSettings = () => {
         <button
           type="submit"
           disabled={saving}
-          className="w-full bg-primary hover:bg-primary/90 text-white font-mono text-xs font-bold uppercase tracking-widest py-3.5 border border-primary transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          className="w-full bg-primary hover:bg-primary/90 text-white font-sans text-xs font-semibold py-3.5 border border-primary transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
-          <span>{saving ? 'Publishing Changes...' : 'Save Configuration'}</span>
+          <span>{saving ? 'Publishing changes...' : 'Save configuration'}</span>
         </button>
       </form>
     </div>

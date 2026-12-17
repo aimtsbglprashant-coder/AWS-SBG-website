@@ -10,6 +10,12 @@ const attendanceSchema = new mongoose.Schema({
     required: [true, 'Event ID is required'],
     index: true,
   },
+  registrationId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'EventRegistration',
+    default: undefined,
+    index: true,
+  },
   participantName: {
     type: String,
     required: [true, 'Participant name is required'],
@@ -44,6 +50,15 @@ const attendanceSchema = new mongoose.Schema({
     enum: ['QR_SCAN', 'ADMIN_MANUAL'],
     default: 'QR_SCAN',
   },
+  markedByAdminId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Admin',
+    default: null,
+  },
+  markedByAdminEmail: {
+    type: String,
+    default: '',
+  },
   ipAddress: {
     type: String,
     default: '',
@@ -63,6 +78,15 @@ const attendanceSchema = new mongoose.Schema({
 attendanceSchema.index(
   { eventId: 1, normalizedEmail: 1, normalizedRollNumber: 1 },
   { unique: true }
+);
+
+// Unique partial index: enforces atomic 1:1 check-in per registration per event
+attendanceSchema.index(
+  { eventId: 1, registrationId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { registrationId: { $type: 'objectId' } }
+  }
 );
 
 attendanceSchema.pre('validate', function (next) {

@@ -52,12 +52,12 @@ const AdminLogin = () => {
       <div className="max-w-md w-full space-y-6">
         
         {/* Header Branding */}
-        <div className="text-center space-y-2 font-mono">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#A855F7]/10 border border-[#A855F7]/30 text-[#C084FC] text-[10px] uppercase font-bold tracking-widest">
+        <div className="text-center space-y-2 font-sans">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#A855F7]/10 border border-[#A855F7]/30 text-[#C084FC] text-xs font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Restricted Access Control</span>
+            <span>Restricted access control</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight uppercase">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
             AWS SBG <span className="text-[#A855F7]">Organizer CMS</span>
           </h1>
           <p className="text-xs text-text-secondary">
@@ -70,26 +70,26 @@ const AdminLogin = () => {
           <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
 
           <div className="pb-4 border-b border-white/10 flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#11151D] border border-white/15 flex items-center justify-center text-[#A855F7] font-mono">
+            <div className="w-10 h-10 bg-[#11151D] border border-white/15 flex items-center justify-center text-[#A855F7] font-sans">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-mono font-bold text-white text-sm uppercase">JWT Session Handshake</h3>
-              <p className="font-mono text-[10px] text-text-muted">Role-Based Admin Authentication</p>
+              <h3 className="font-display font-bold text-white text-sm">JWT session handshake</h3>
+              <p className="font-sans text-xs text-text-muted">Role-based admin authentication</p>
             </div>
           </div>
 
           {error && (
-            <div className="p-3 bg-red-950/40 border border-red-500/30 text-red-300 font-mono text-xs flex items-center gap-2">
+            <div className="p-3 bg-red-950/40 border border-red-500/30 text-red-300 font-sans text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs">
+          <form onSubmit={handleSubmit} className="space-y-4 font-sans text-xs">
             <div>
-              <label className="block uppercase text-text-secondary mb-1">
-                Admin Email Address
+              <label className="block text-text-secondary font-medium mb-1">
+                Admin email address
               </label>
               <div className="relative">
                 <input
@@ -98,14 +98,14 @@ const AdminLogin = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@awssbg-aimt.org"
-                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block uppercase text-text-secondary mb-1">
-                Master Password
+              <label className="block text-text-secondary font-medium mb-1">
+                Master password
               </label>
               <div className="relative">
                 <input
@@ -114,7 +114,7 @@ const AdminLogin = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-sm focus:outline-none focus:border-[#A855F7]"
                 />
               </div>
             </div>
@@ -122,21 +122,21 @@ const AdminLogin = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full btn-primary justify-center py-2.5 text-xs font-bold"
+              className="w-full btn-primary justify-center py-2.5 text-sm font-semibold"
             >
-              <span>{submitting ? 'Authenticating...' : 'Sign In to Console'}</span>
+              <span>{submitting ? 'Authenticating...' : 'Sign in to console'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
           {/* Quick Auto-Fill Helper for Testing/Dev */}
-          <div className="pt-4 border-t border-white/10 text-center font-mono">
+          <div className="pt-4 border-t border-white/10 text-center font-sans">
             <button
               type="button"
               onClick={handleFillCredentials}
-              className="text-[11px] text-[#A855F7] hover:underline cursor-pointer"
+              className="text-xs text-[#A855F7] hover:underline cursor-pointer"
             >
-              🔑 Auto-Fill Admin Credentials
+              🔑 Auto-fill admin credentials
             </button>
           </div>
         </div>
@@ -144,10 +144,10 @@ const AdminLogin = () => {
         <div className="text-center">
           <Link
             to="/"
-            className="font-mono text-xs text-text-secondary hover:text-white inline-flex items-center gap-1.5 transition-colors"
+            className="font-sans text-xs text-text-secondary hover:text-white inline-flex items-center gap-1.5 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Public Portal</span>
+            <span>Return to public portal</span>
           </Link>
         </div>
 
