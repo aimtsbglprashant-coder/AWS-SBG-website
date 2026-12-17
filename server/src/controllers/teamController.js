@@ -7,9 +7,9 @@ import { studentLeader as defaultLeader, coreTeams as defaultCoreTeams } from '.
  */
 async function ensureStudentTeamsSeeded() {
   try {
-    // 1. Remove removed teams (event-logistics, event-discipline)
+    // 1. Keep event-discipline removed if still present
     await TeamMember.deleteMany({
-      teamId: { $in: ['event-logistics', 'event-discipline'] }
+      teamId: 'event-discipline'
     });
 
     // 2. Ensure institutional leadership is flagged as institutional
@@ -98,6 +98,51 @@ async function ensureStudentTeamsSeeded() {
         }
       }
       console.log('[TeamController] Successfully seeded student leader and functional teams.');
+    } else {
+      // Seed Event & Logistics Team if it was not present yet, and backfill LinkedIn URLs when empty
+      let order = 100;
+      for (const team of defaultCoreTeams) {
+        const teamPeople = [
+          { ...team.head, roleType: 'head', badge: 'Team Head', designation: team.head.designation || `${team.name} Head` },
+          { ...team.coHead, roleType: 'co-head', badge: 'Co-Head', designation: team.coHead.designation || `${team.name} Co-Head` },
+          ...team.members.map((m) => ({
+            ...m,
+            roleType: 'member',
+            badge: '',
+            designation: m.designation || 'Core Member'
+          }))
+        ];
+
+        const existingCount = await TeamMember.countDocuments({ category: 'student_team', teamId: team.id });
+        if (existingCount === 0) {
+          for (const person of teamPeople) {
+            await TeamMember.create({
+              name: person.name,
+              designation: person.designation,
+              category: 'student_team',
+              teamId: team.id,
+              roleType: person.roleType,
+              department: team.name,
+              year: person.year,
+              branch: person.branch,
+              profileImage: person.profileImage || '',
+              linkedIn: person.linkedIn || '',
+              badge: person.badge || '',
+              displayOrder: order++,
+              isPublished: true
+            });
+          }
+        } else {
+          for (const person of teamPeople) {
+            if (person.linkedIn) {
+              await TeamMember.updateOne(
+                { category: 'student_team', teamId: team.id, name: person.name, linkedIn: { $in: ['', null] } },
+                { $set: { linkedIn: person.linkedIn } }
+              );
+            }
+          }
+        }
+      }
     }
   } catch (err) {
     console.error('[TeamController] Error during student team seeding:', err.message);
@@ -125,7 +170,7 @@ export const teamController = {
   },
 
   /**
-   * Public: List Student Builder Core Teams (Leader, Heads, Co-Heads, Members for 6 departments)
+   * Public: List Student Builder Core Teams (Leader, Heads, Co-Heads, Members for all core departments)
    */
   async getStudentTeams(req, res) {
     try {

@@ -1,5 +1,11 @@
 import jwt from 'jsonwebtoken';
 import { Admin } from '../models/Admin.js';
+import {
+  getJwtSecret,
+  JWT_ISSUER,
+  JWT_AUDIENCE,
+  JWT_ALGORITHM
+} from '../config/jwt.js';
 
 export const requireAdmin = async (req, res, next) => {
   try {
@@ -18,13 +24,39 @@ export const requireAdmin = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'aws_sbg_aimt_super_secret_jwt_key_2026_modern_secure');
+    const decoded = jwt.verify(token, getJwtSecret(), {
+      algorithms: [JWT_ALGORITHM],
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE
+    });
+
+    if (decoded.type !== 'admin_session') {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid token scope. Please sign in again.'
+      });
+    }
+
     const admin = await Admin.findById(decoded.id).select('-password');
 
     if (!admin) {
       return res.status(401).json({
         success: false,
         message: 'Invalid session. Admin account not found.'
+      });
+    }
+
+    if (admin.isLocked()) {
+      return res.status(423).json({
+        success: false,
+        message: 'Account temporarily locked. Please sign in after cooldown.'
+      });
+    }
+
+    if ((decoded.tokenVersion ?? 0) !== (admin.tokenVersion ?? 0)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Session has been revoked or expired. Please sign in again.'
       });
     }
 

@@ -6,6 +6,7 @@ import { app } from '../src/app.js';
 import { connectDB } from '../src/config/db.js';
 import { EventRegistration } from '../src/models/EventRegistration.js';
 import { Attendance } from '../src/models/Attendance.js';
+import { createAndLoginTestAdmin, cleanupTestAdmin } from './testAuthHelper.js';
 
 const hashPassToken = (rawToken) =>
   crypto.createHash('sha256').update(String(rawToken).trim()).digest('hex');
@@ -13,6 +14,7 @@ const hashPassToken = (rawToken) =>
 let server;
 let baseUrl;
 let adminToken = '';
+let testAdminId = null;
 let upcomingEventId = '';
 let pastEventId = '';
 
@@ -55,16 +57,9 @@ test.before(async () => {
   });
 
   // Fetch events & admin token
-  const [eventsRes, loginRes] = await Promise.all([
+  const [eventsRes, session] = await Promise.all([
     fetch(`${baseUrl}/api/events`),
-    fetch(`${baseUrl}/api/admin/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: 'admin@awssbg-aimt.org',
-        password: 'AwsSbg@Aimt2026!'
-      })
-    })
+    createAndLoginTestAdmin(baseUrl)
   ]);
 
   const eventsData = await eventsRes.json();
@@ -74,12 +69,12 @@ test.before(async () => {
   upcomingEventId = eventsData.upcoming[0]._id;
   pastEventId = eventsData.past[0]._id;
 
-  const loginData = await loginRes.json();
-  assert.equal(loginRes.status, 200);
-  adminToken = loginData.token;
+  adminToken = session.token;
+  testAdminId = session.adminId;
 });
 
 test.after(async () => {
+  await cleanupTestAdmin(testAdminId);
   // Clean up test fixtures without affecting real records
   if (createdRegIds.length > 0) {
     await Attendance.deleteMany({ registrationId: { $in: createdRegIds } });

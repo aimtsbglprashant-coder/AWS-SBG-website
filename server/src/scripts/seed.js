@@ -206,19 +206,21 @@ async function runSeed() {
   console.log('--- STARTING AWS SBG AIMT SEED PROCESS ---');
   await connectDB();
 
-  // 1. Initial Admin Bootstrap
-  const adminEmail = (process.env.INITIAL_ADMIN_EMAIL || 'admin@awssbg-aimt.org').toLowerCase();
-  let admin = await Admin.findOne({ email: adminEmail });
-  if (!admin) {
+  // 1. Admin Account Check (never seed hardcoded/default credentials)
+  const adminCount = await Admin.countDocuments();
+  let admin = await Admin.findOne().sort({ createdAt: 1 });
+  if (adminCount === 0 && process.env.SEED_ADMIN_EMAIL && process.env.SEED_ADMIN_PASSWORD) {
     admin = await Admin.create({
-      name: process.env.INITIAL_ADMIN_NAME || 'AWS SBG Lead Administrator',
-      email: adminEmail,
-      password: process.env.INITIAL_ADMIN_PASSWORD || 'AwsSbg@Aimt2026!',
+      name: process.env.SEED_ADMIN_NAME || 'AWS SBG Lead Administrator',
+      email: process.env.SEED_ADMIN_EMAIL.toLowerCase().trim(),
+      password: process.env.SEED_ADMIN_PASSWORD,
       role: 'superadmin'
     });
-    console.log(`[Seed] Superadmin created: ${admin.email}`);
+    console.log(`[Seed] Superadmin provisioned: ${admin.email}`);
+  } else if (admin) {
+    console.log(`[Seed] Using existing administrator account: ${admin.email}`);
   } else {
-    console.log(`[Seed] Superadmin exists: ${admin.email}`);
+    console.log('[Seed] No administrator exists. Run "node src/scripts/provisionAdmin.js <email> <strong-password>" to create one.');
   }
 
   // 2. Default Website Settings

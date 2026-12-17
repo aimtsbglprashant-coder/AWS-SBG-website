@@ -26,7 +26,8 @@ const TEAMS_LIST = [
   { id: 'content-design', name: 'Content & Design Team' },
   { id: 'marketing-sponsorship', name: 'Marketing & Sponsorship Team' },
   { id: 'community-outreach', name: 'Community & Outreach Team' },
-  { id: 'social-media', name: 'Social Media Team' }
+  { id: 'social-media', name: 'Social Media Team' },
+  { id: 'event-logistics', name: 'Event & Logistics Team' }
 ];
 
 export const AdminTeam = () => {

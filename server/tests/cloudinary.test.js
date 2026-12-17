@@ -7,10 +7,12 @@ import { app } from '../src/app.js';
 import { connectDB } from '../src/config/db.js';
 import { Event } from '../src/models/Event.js';
 import { Attendance } from '../src/models/Attendance.js';
+import { createAndLoginTestAdmin, cleanupTestAdmin } from './testAuthHelper.js';
 
 let server;
 let baseUrl;
 let adminToken = '';
+let testAdminId = null;
 let createdEventId = '';
 let uploadedPublicId = '';
 
@@ -27,20 +29,13 @@ test.before(async () => {
     });
   });
 
-  const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: 'admin@awssbg-aimt.org',
-      password: 'AwsSbg@Aimt2026!'
-    })
-  });
-  assert.equal(loginRes.status, 200);
-  const loginData = await loginRes.json();
-  adminToken = loginData.token;
+  const session = await createAndLoginTestAdmin(baseUrl);
+  adminToken = session.token;
+  testAdminId = session.adminId;
 });
 
 test.after(async () => {
+  await cleanupTestAdmin(testAdminId);
   if (uploadedPublicId && process.env.CLOUDINARY_API_SECRET) {
     try {
       cloudinary.config({
