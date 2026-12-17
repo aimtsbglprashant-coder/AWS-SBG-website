@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Award, Calendar, ExternalLink, Sparkles } from 'lucide-react';
 import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
+import { optimizeImageUrl } from '../utils/imageOptimize';
 
 export const Achievements = () => {
   const [achievements, setAchievements] = useState([]);
@@ -104,8 +105,10 @@ export const Achievements = () => {
                 {item.image && (
                   <div className="w-full md:w-48 h-36 bg-[#11151D] border border-white/15 overflow-hidden shrink-0">
                     <img
-                      src={item.image}
+                      src={optimizeImageUrl(item.image, { width: 480, height: 360, crop: 'fill' })}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   </div>

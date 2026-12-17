@@ -44,12 +44,18 @@ export const Navbar = () => {
           
           {/* Logo & Brand Identity */}
           <Link to="/" className="flex items-center gap-3 group select-none">
-            {/* Logo without background */}
-            <img
-              src="/aws-builder-group-logo.png"
-              alt="AWS Builder Group at AIMT"
-              className="w-10 h-10 sm:w-11 sm:h-11 object-contain group-hover:scale-105 transition-transform shrink-0"
-            />
+            {/* Optimized WebP logo with PNG fallback */}
+            <picture>
+              <source srcSet="/aws-builder-group-logo.webp" type="image/webp" />
+              <img
+                src="/aws-builder-group-logo.png"
+                alt="AWS Builder Group at AIMT"
+                width="44"
+                height="44"
+                decoding="async"
+                className="w-10 h-10 sm:w-11 sm:h-11 object-contain group-hover:scale-105 transition-transform shrink-0"
+              />
+            </picture>
 
             <div>
               <span className="font-display font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-[#A855F7] transition-colors block">

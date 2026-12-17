@@ -17,6 +17,7 @@ import {
 import confetti from 'canvas-confetti';
 import api from '../api/axios';
 import { EventQrPassCard } from '../components/events/EventQrPassCard';
+import { optimizeImageUrl } from '../utils/imageOptimize';
 
 export const EventDetail = () => {
   const { slug } = useParams();
@@ -310,8 +311,13 @@ export const EventDetail = () => {
           {(event.innerPosterImage || event.coverImage) && (
             <div className="aspect-[2/1] bg-[#11151D] border border-white/15 overflow-hidden">
               <img
-                src={event.innerPosterImage || event.coverImage}
+                src={optimizeImageUrl(event.innerPosterImage || event.coverImage, {
+                  width: 1200,
+                  height: 600,
+                  crop: 'limit'
+                })}
                 alt={event.title}
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>

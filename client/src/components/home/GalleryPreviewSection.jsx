@@ -1,16 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Image as ImageIcon, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import api from '../../api/axios';
 import { SectionHeading } from '../common/grid/SectionHeading';
+import { optimizeImageUrl } from '../../utils/imageOptimize';
 
-export const GalleryPreviewSection = () => {
-  const [albums, setAlbums] = useState([]);
+const DEFAULT_COVER =
+  'https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=600&auto=format&fit=crop&q=80';
+
+export const GalleryPreviewSection = ({ initialAlbums, initialLoading }) => {
+  const [albums, setAlbums] = useState(initialAlbums ? initialAlbums.slice(0, 3) : []);
 
   useEffect(() => {
+    if (initialAlbums !== undefined) {
+      setAlbums(initialAlbums.slice(0, 3));
+      return;
+    }
+
     const fetchGallery = async () => {
       try {
-        const res = await api.get('/api/gallery');
+        const res = await api.get('/api/gallery?summary=1');
         if (res.data?.albums) {
           setAlbums(res.data.albums.slice(0, 3));
         }
@@ -19,14 +28,13 @@ export const GalleryPreviewSection = () => {
       }
     };
     fetchGallery();
-  }, []);
+  }, [initialAlbums, initialLoading]);
 
   if (albums.length === 0) return null;
 
   return (
     <section className="py-20 lg:py-24 bg-[#11151D] border-b border-white/15">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <SectionHeading
             badge="Visual Documentation"
@@ -53,8 +61,14 @@ export const GalleryPreviewSection = () => {
             >
               <div className="h-56 w-full bg-[#11151D] border-b border-white/10 overflow-hidden relative">
                 <img
-                  src={album.coverImage || 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=800&auto=format&fit=crop&q=80'}
+                  src={optimizeImageUrl(album.coverImage || DEFAULT_COVER, {
+                    width: 600,
+                    height: 360,
+                    crop: 'fill'
+                  })}
                   alt={album.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <span className="absolute top-3 right-3 bg-[#A855F7] text-white font-sans text-xs px-2.5 py-0.5 font-semibold">
@@ -73,12 +87,13 @@ export const GalleryPreviewSection = () => {
 
               <div className="px-6 pb-6 pt-2 border-t border-white/5 flex items-center justify-between text-xs font-sans text-text-muted">
                 <span>AIMT Lucknow</span>
-                <span className="text-[#A855F7] font-medium group-hover:translate-x-1 transition-transform">View photos &gt;</span>
+                <span className="text-[#A855F7] font-medium group-hover:translate-x-1 transition-transform">
+                  View photos &gt;
+                </span>
               </div>
             </div>
           ))}
         </div>
-
       </div>
     </section>
   );

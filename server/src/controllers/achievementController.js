@@ -1,4 +1,5 @@
 import { Achievement } from '../models/Achievement.js';
+import { responseCache } from '../utils/responseCache.js';
 
 export const achievementController = {
   /**
@@ -7,11 +8,21 @@ export const achievementController = {
   async getAchievements(req, res) {
     try {
       const { category } = req.query;
+      const cacheKey = `achievements:${category || 'ALL'}`;
+      const cached = responseCache.get(cacheKey);
+      if (cached) {
+        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+        return res.status(200).json(cached);
+      }
+
       const query = { isPublished: true };
       if (category && category !== 'ALL') query.category = category;
 
-      const achievements = await Achievement.find(query).sort({ date: -1 });
-      return res.status(200).json({ success: true, count: achievements.length, achievements });
+      const achievements = await Achievement.find(query).sort({ date: -1 }).lean();
+      const payload = { success: true, count: achievements.length, achievements };
+      responseCache.set(cacheKey, payload, 60000);
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+      return res.status(200).json(payload);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -49,6 +60,7 @@ export const achievementController = {
         isPublished: isPublished !== undefined ? isPublished : true
       });
 
+      responseCache.invalidateByPrefix('achievements:');
       return res.status(201).json({ success: true, message: 'Achievement created', achievement });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -63,6 +75,7 @@ export const achievementController = {
       const { id } = req.params;
       const achievement = await Achievement.findByIdAndUpdate(id, req.body, { new: true });
       if (!achievement) return res.status(404).json({ success: false, message: 'Achievement not found' });
+      responseCache.invalidateByPrefix('achievements:');
       return res.status(200).json({ success: true, message: 'Achievement updated', achievement });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -76,6 +89,7 @@ export const achievementController = {
     try {
       const { id } = req.params;
       await Achievement.findByIdAndDelete(id);
+      responseCache.invalidateByPrefix('achievements:');
       return res.status(200).json({ success: true, message: 'Achievement deleted' });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });

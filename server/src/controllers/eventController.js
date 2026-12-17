@@ -1,6 +1,15 @@
 import { Event } from '../models/Event.js';
 import { qrAttendanceService } from '../services/qrAttendanceService.js';
 import { logActivity } from '../services/activityLogger.js';
+import { responseCache } from '../utils/responseCache.js';
+
+// Exclude heavy base64 speakerImage & qrCodeDataUrl blobs from public list responses
+const PUBLIC_EVENT_LIST_SELECT =
+  'title slug description eventDate startTime endTime eventMode venue coverImage innerPosterImage speakerName speakerDesignation topics learningOutcomes meetupRegistrationUrl registrationStatus publicationStatus qrSecretToken certificateCount attendanceCount registrationCount createdAt';
+
+const invalidateEventCaches = () => {
+  responseCache.invalidateByPrefix('events:', 'home:', 'stats:');
+};
 
 export const eventController = {
   /**
@@ -8,7 +17,17 @@ export const eventController = {
    */
   async getEvents(req, res) {
     try {
-      const { search, mode, type } = req.query;
+      const { search, mode } = req.query;
+      const isDefaultQuery = (!search || !search.trim()) && (!mode || mode === 'ALL');
+
+      if (isDefaultQuery) {
+        const cached = responseCache.get('events:public:all');
+        if (cached) {
+          res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+          return res.status(200).json(cached);
+        }
+      }
+
       const query = { publicationStatus: 'published' };
 
       if (search && search.trim() !== '') {
@@ -20,7 +39,10 @@ export const eventController = {
         query.eventMode = mode;
       }
 
-      const events = await Event.find(query).sort({ eventDate: -1 });
+      const events = await Event.find(query)
+        .select(PUBLIC_EVENT_LIST_SELECT)
+        .sort({ eventDate: -1 })
+        .lean();
 
       const now = new Date();
       // Partition into upcoming and completed
@@ -36,13 +58,20 @@ export const eventController = {
         }
       }
 
-      return res.status(200).json({
+      const payload = {
         success: true,
         count: events.length,
         events,
         upcoming,
         past
-      });
+      };
+
+      if (isDefaultQuery) {
+        responseCache.set('events:public:all', payload, 30000);
+        res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      }
+
+      return res.status(200).json(payload);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -58,7 +87,9 @@ export const eventController = {
 
       const event = await Event.findOne(
         isObjectId ? { _id: slug } : { slug: slug.toLowerCase() }
-      );
+      )
+        .select('-qrCodeDataUrl -__v')
+        .lean();
 
       if (!event) {
         return res.status(404).json({ success: false, message: 'Event not found.' });
@@ -68,6 +99,12 @@ export const eventController = {
         return res.status(404).json({ success: false, message: 'Event is currently not public.' });
       }
 
+      // Guard against oversized raw base64 speakerImage slowing down detail payload
+      if (event.speakerImage && event.speakerImage.startsWith('data:') && event.speakerImage.length > 32768) {
+        event.speakerImage = '';
+      }
+
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
       return res.status(200).json({ success: true, event });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -79,7 +116,7 @@ export const eventController = {
    */
   async adminListEvents(req, res) {
     try {
-      const events = await Event.find().sort({ eventDate: -1 });
+      const events = await Event.find().select('-speakerImage').sort({ eventDate: -1 }).lean();
       return res.status(200).json({ success: true, count: events.length, events });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -155,6 +192,8 @@ export const eventController = {
         performedBy: req.admin._id
       });
 
+      invalidateEventCaches();
+
       return res.status(201).json({
         success: true,
         message: 'Event created successfully with QR attendance token.',
@@ -220,6 +259,8 @@ export const eventController = {
         performedBy: req.admin._id
       });
 
+      invalidateEventCaches();
+
       return res.status(200).json({ success: true, message: 'Event updated successfully.', event });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -260,6 +301,8 @@ export const eventController = {
         performedBy: req.admin._id
       });
 
+      invalidateEventCaches();
+
       return res.status(200).json({ success: true, message: `Event "${event.title}" and its records deleted.` });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -276,6 +319,7 @@ export const eventController = {
       if (!event) return res.status(404).json({ success: false, message: 'Event not found.' });
 
       const result = await qrAttendanceService.generateEventQR(event);
+      invalidateEventCaches();
       return res.status(200).json({ success: true, message: 'QR Code generated', result });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });

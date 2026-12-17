@@ -1,12 +1,20 @@
 import { TeamMember } from '../models/TeamMember.js';
 import { studentLeader as defaultLeader, coreTeams as defaultCoreTeams } from '../data/teamData.js';
+import { responseCache } from '../utils/responseCache.js';
+
+let studentTeamsBootstrapped = false;
+let bootstrapPromise = null;
 
 /**
  * Helper to ensure student leader and core team members exist in DB.
- * Also cleans up any old event-logistics or event-discipline entries.
+ * Runs at most once per server process lifecycle to avoid 30+ Atlas roundtrips per request.
  */
 async function ensureStudentTeamsSeeded() {
-  try {
+  if (studentTeamsBootstrapped) return;
+  if (bootstrapPromise) return bootstrapPromise;
+
+  bootstrapPromise = (async () => {
+    try {
     // 1. Keep event-discipline removed if still present
     await TeamMember.deleteMany({
       teamId: 'event-discipline'
@@ -144,9 +152,15 @@ async function ensureStudentTeamsSeeded() {
         }
       }
     }
+    studentTeamsBootstrapped = true;
   } catch (err) {
     console.error('[TeamController] Error during student team seeding:', err.message);
+  } finally {
+    bootstrapPromise = null;
   }
+  })();
+
+  return bootstrapPromise;
 }
 
 export const teamController = {
@@ -155,15 +169,27 @@ export const teamController = {
    */
   async getTeam(req, res) {
     try {
+      const cached = responseCache.get('team:leadership');
+      if (cached) {
+        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+        return res.status(200).json(cached);
+      }
+
       const team = await TeamMember.find({
         isPublished: true,
         $or: [
           { category: 'institutional' },
           { designation: { $in: ['Faculty Advisor', 'Deputy HOD – CSE Department', 'HOD – CSE Department'] } }
         ]
-      }).sort({ displayOrder: 1 });
+      })
+        .select('name designation department biography profileImage linkedIn displayOrder')
+        .sort({ displayOrder: 1 })
+        .lean();
 
-      return res.status(200).json({ success: true, count: team.length, team });
+      const payload = { success: true, count: team.length, team };
+      responseCache.set('team:leadership', payload, 60000);
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+      return res.status(200).json(payload);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -174,14 +200,27 @@ export const teamController = {
    */
   async getStudentTeams(req, res) {
     try {
+      const cached = responseCache.get('team:student-teams');
+      if (cached) {
+        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+        return res.status(200).json(cached);
+      }
+
       await ensureStudentTeamsSeeded();
 
-      // Fetch leader
-      const dbLeader = await TeamMember.findOne({
-        category: 'student_leader',
-        isPublished: true
-      });
-
+      const [dbLeader, dbMembers] = await Promise.all([
+        TeamMember.findOne({
+          category: 'student_leader',
+          isPublished: true
+        }).lean(),
+        TeamMember.find({
+          category: 'student_team',
+          isPublished: true
+        })
+          .select('name designation teamId roleType year branch profileImage linkedIn displayOrder')
+          .sort({ displayOrder: 1 })
+          .lean()
+      ]);
       const leader = dbLeader ? {
         _id: dbLeader._id,
         name: dbLeader.name,
@@ -197,13 +236,7 @@ export const teamController = {
         description: dbLeader.biography || defaultLeader.description
       } : defaultLeader;
 
-      // Fetch all student team members from DB
-      const dbMembers = await TeamMember.find({
-        category: 'student_team',
-        isPublished: true
-      }).sort({ displayOrder: 1 });
-
-      // Group into the 6 core functional departments
+      // Group into core functional departments
       const teams = defaultCoreTeams.map(baseTeam => {
         const teamDocs = dbMembers.filter(m => m.teamId === baseTeam.id);
         
@@ -258,7 +291,7 @@ export const teamController = {
 
       const totalMembers = teams.reduce((acc, t) => acc + t.members.length + 2, 1);
 
-      return res.status(200).json({
+      const payload = {
         success: true,
         leader,
         teams,
@@ -266,7 +299,11 @@ export const teamController = {
           totalDepartments: teams.length,
           totalMembers
         }
-      });
+      };
+
+      responseCache.set('team:student-teams', payload, 60000);
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+      return res.status(200).json(payload);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -334,6 +371,7 @@ export const teamController = {
         isPublished: isPublished !== undefined ? isPublished : true
       });
 
+      responseCache.invalidateByPrefix('team:', 'home:');
       return res.status(201).json({ success: true, message: 'Profile created successfully', member });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -364,6 +402,7 @@ export const teamController = {
 
       const member = await TeamMember.findByIdAndUpdate(id, updates, { new: true });
       if (!member) return res.status(404).json({ success: false, message: 'Profile not found' });
+      responseCache.invalidateByPrefix('team:', 'home:');
       return res.status(200).json({ success: true, message: 'Profile updated successfully', member });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -378,6 +417,7 @@ export const teamController = {
       const { id } = req.params;
       const member = await TeamMember.findByIdAndDelete(id);
       if (!member) return res.status(404).json({ success: false, message: 'Profile not found' });
+      responseCache.invalidateByPrefix('team:', 'home:');
       return res.status(200).json({ success: true, message: 'Profile deleted successfully' });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });

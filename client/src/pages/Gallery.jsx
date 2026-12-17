@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Image as ImageIcon, X, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
+import { optimizeImageUrl } from '../utils/imageOptimize';
 
 export const Gallery = () => {
   const [albums, setAlbums] = useState([]);
@@ -100,9 +101,10 @@ export const Gallery = () => {
                     className="group bg-[#11151D] border border-white/15 overflow-hidden cursor-pointer relative aspect-video"
                   >
                     <img
-                      src={img.imageUrl}
+                      src={optimizeImageUrl(img.imageUrl, { width: 640, height: 360, crop: 'fill' })}
                       alt={img.caption || album.title}
                       loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90 group-hover:opacity-100"
                     />
 
@@ -139,8 +141,12 @@ export const Gallery = () => {
 
           <div className="max-w-4xl max-h-[85vh] flex flex-col items-center space-y-4">
             <img
-              src={activeLightbox.images[activeLightbox.index]?.imageUrl}
+              src={optimizeImageUrl(activeLightbox.images[activeLightbox.index]?.imageUrl, {
+                width: 1400,
+                crop: 'limit'
+              })}
               alt="Expanded Preview"
+              decoding="async"
               className="max-h-[75vh] max-w-full object-contain border border-white/20"
             />
             {activeLightbox.images[activeLightbox.index]?.caption && (

@@ -37,11 +37,18 @@ export const Footer = () => {
           {/* Col 1: Brand Info & Chapter Identity (Span 4) */}
           <div className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3">
-              <img
-                src="/aws-builder-group-logo.png"
-                alt="AWS Builder Group at AIMT"
-                className="w-12 h-12 object-contain shrink-0"
-              />
+              <picture>
+                <source srcSet="/aws-builder-group-logo.webp" type="image/webp" />
+                <img
+                  src="/aws-builder-group-logo.png"
+                  alt="AWS Builder Group at AIMT"
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-12 h-12 object-contain shrink-0"
+                />
+              </picture>
               <div>
                 <h3 className="font-display font-bold text-base text-white tracking-tight">
                   AWS Student Builder Group

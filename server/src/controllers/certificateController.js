@@ -5,6 +5,7 @@ import { Event } from '../models/Event.js';
 import { certificateService } from '../services/certificateService.js';
 import { storageService } from '../services/storageService.js';
 import { logActivity } from '../services/activityLogger.js';
+import { responseCache } from '../utils/responseCache.js';
 import {
   normalizeEmail,
   normalizeRollNumber,
@@ -259,6 +260,8 @@ export const certificateController = {
         performedBy: req.admin._id
       });
 
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
+
       return res.status(201).json({ success: true, message: 'Certificate uploaded successfully', certificate: cert });
     } catch (error) {
       return res.status(400).json({ success: false, message: error.message });
@@ -286,6 +289,8 @@ export const certificateController = {
         performedBy: req.admin._id
       });
 
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
+
       return res.status(200).json({
         success: true,
         message: `Processed ${result.totalRecords} records: ${result.successCount} uploaded successfully, ${result.failedCount} flagged.`,
@@ -312,6 +317,7 @@ export const certificateController = {
     try {
       const { id } = req.params;
       await certificateService.deleteCertificate(id);
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
       return res.status(200).json({ success: true, message: 'Certificate deleted' });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });

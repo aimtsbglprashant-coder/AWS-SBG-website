@@ -4,12 +4,19 @@ import { Calendar, User, ArrowRight, ExternalLink, MapPin } from 'lucide-react';
 import api from '../../api/axios';
 import { SectionHeading } from '../common/grid/SectionHeading';
 
-export const UpcomingEventsSection = () => {
-  const [upcoming, setUpcoming] = useState([]);
-  const [past, setPast] = useState([]);
-  const [loading, setLoading] = useState(true);
+export const UpcomingEventsSection = ({ initialUpcoming, initialPast, initialLoading }) => {
+  const [upcoming, setUpcoming] = useState(initialUpcoming || []);
+  const [past, setPast] = useState(initialPast || []);
+  const [loading, setLoading] = useState(initialLoading !== undefined ? initialLoading : true);
 
   useEffect(() => {
+    if (initialUpcoming !== undefined || initialPast !== undefined) {
+      setUpcoming(initialUpcoming || []);
+      setPast(initialPast || []);
+      setLoading(Boolean(initialLoading));
+      return;
+    }
+
     const fetchEvents = async () => {
       try {
         const res = await api.get('/api/events');
@@ -24,7 +31,7 @@ export const UpcomingEventsSection = () => {
       }
     };
     fetchEvents();
-  }, []);
+  }, [initialUpcoming, initialPast, initialLoading]);
 
   return (
     <section className="py-20 lg:py-24 bg-[#F1F5F9] dark:bg-[#11151D] border-b border-slate-200 dark:border-white/15 transition-colors">

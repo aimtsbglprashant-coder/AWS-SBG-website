@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, Search, MapPin, User, ArrowRight, ExternalLink, Filter } from 'lucide-react';
 import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
+import { optimizeImageUrl } from '../utils/imageOptimize';
 
 export const Events = () => {
   const [upcoming, setUpcoming] = useState([]);
@@ -131,8 +132,10 @@ export const Events = () => {
                 {evt.coverImage && (
                   <div className="aspect-[3/1] -mx-6 -mt-6 sm:-mx-7 sm:-mt-7 mb-5 bg-[#11151D] border-b border-white/10 overflow-hidden relative">
                     <img
-                      src={evt.coverImage}
+                      src={optimizeImageUrl(evt.coverImage, { width: 900, height: 300, crop: 'fill' })}
                       alt={evt.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-95"
                     />
                     <span className="absolute top-3 right-3 bg-[#A855F7] text-white font-sans text-xs px-2.5 py-0.5 font-semibold">

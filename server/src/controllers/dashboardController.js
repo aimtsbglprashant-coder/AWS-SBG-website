@@ -4,6 +4,9 @@ import { Attendance } from '../models/Attendance.js';
 import { Certificate } from '../models/Certificate.js';
 import { ContactMessage } from '../models/ContactMessage.js';
 import { ActivityLog } from '../models/ActivityLog.js';
+import { TeamMember } from '../models/TeamMember.js';
+import { GalleryAlbum } from '../models/Gallery.js';
+import { responseCache } from '../utils/responseCache.js';
 
 export const dashboardController = {
   /**
@@ -66,6 +69,12 @@ export const dashboardController = {
    */
   async getPublicStats(req, res) {
     try {
+      const cached = responseCache.get('stats:public');
+      if (cached) {
+        res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=40');
+        return res.status(200).json(cached);
+      }
+
       const [
         totalEvents,
         totalRegistrations,
@@ -78,7 +87,7 @@ export const dashboardController = {
         Attendance.countDocuments()
       ]);
 
-      return res.status(200).json({
+      const payload = {
         success: true,
         stats: {
           totalEvents,
@@ -86,7 +95,89 @@ export const dashboardController = {
           totalCertificates,
           totalAttendance
         }
-      });
+      };
+
+      responseCache.set('stats:public', payload, 20000);
+      res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=40');
+      return res.status(200).json(payload);
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
+   * Coalesced Homepage bootstrap payload: replaces 4 parallel mount requests with 1 cached call
+   */
+  async getHomeBootstrap(req, res) {
+    try {
+      const cached = responseCache.get('home:bootstrap');
+      if (cached) {
+        res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=40');
+        return res.status(200).json(cached);
+      }
+
+      const now = new Date();
+      const [
+        totalEvents,
+        totalRegistrations,
+        totalCertificates,
+        totalAttendance,
+        events,
+        team,
+        galleryAlbums
+      ] = await Promise.all([
+        Event.countDocuments({ publicationStatus: 'published' }),
+        EventRegistration.countDocuments({ registrationStatus: 'PARTICIPANT_CONFIRMED' }),
+        Certificate.countDocuments(),
+        Attendance.countDocuments(),
+        Event.find({ publicationStatus: 'published' })
+          .select('title slug description eventDate startTime endTime eventMode venue coverImage speakerName topics meetupRegistrationUrl registrationStatus')
+          .sort({ eventDate: -1 })
+          .lean(),
+        TeamMember.find({
+          isPublished: true,
+          $or: [
+            { category: 'institutional' },
+            { designation: { $in: ['Faculty Advisor', 'Deputy HOD – CSE Department', 'HOD – CSE Department'] } }
+          ]
+        })
+          .select('name designation department biography profileImage linkedIn displayOrder')
+          .sort({ displayOrder: 1 })
+          .lean(),
+        GalleryAlbum.find({ isPublished: true })
+          .select('title description coverImage category createdAt')
+          .sort({ createdAt: -1 })
+          .limit(3)
+          .lean()
+      ]);
+
+      const upcoming = [];
+      const past = [];
+      for (const evt of events) {
+        if (new Date(evt.eventDate) >= now) {
+          upcoming.push(evt);
+        } else if (past.length < 4) {
+          past.push(evt);
+        }
+      }
+
+      const payload = {
+        success: true,
+        stats: {
+          totalEvents,
+          totalRegistrations,
+          totalCertificates,
+          totalAttendance
+        },
+        upcoming,
+        past,
+        team,
+        galleryAlbums
+      };
+
+      responseCache.set('home:bootstrap', payload, 20000);
+      res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=40');
+      return res.status(200).json(payload);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
