@@ -42,24 +42,24 @@ export const Achievements = () => {
       {/* Header */}
       <SectionHeading
         badge="Hall of Honors"
-        title="COMMUNITY ACHIEVEMENTS."
+        title="Community achievements."
         subtitle="Key milestones, student certifications, and technical recognitions earned by the AWS Student Builder Group at AIMT Lucknow."
         tag="Record of Excellence"
       />
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 text-xs font-mono uppercase">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 text-xs font-sans">
         {categories.map((cat) => (
           <button
             key={cat}
             onClick={() => setFilter(cat)}
-            className={`px-3 py-1.5 border transition-all cursor-pointer shrink-0 ${
+            className={`px-3 py-1.5 border transition-all cursor-pointer shrink-0 font-medium ${
               filter === cat
-                ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
+                ? 'bg-[#A855F7] border-[#A855F7] text-white font-semibold'
                 : 'bg-[#1B2230] border-white/15 text-text-secondary hover:text-white hover:border-white/30'
             }`}
           >
-            {cat === 'all' ? 'All Milestones' : cat}
+            {cat === 'all' ? 'All milestones' : cat}
           </button>
         ))}
       </div>
@@ -74,8 +74,8 @@ export const Achievements = () => {
       ) : filteredAchievements.length === 0 ? (
         <div className="p-12 bg-[#1B2230] border border-white/15 text-center space-y-3">
           <Award className="w-10 h-10 text-[#A855F7] mx-auto opacity-70" />
-          <h3 className="font-mono font-bold text-xl text-white uppercase">Milestones in Progress</h3>
-          <p className="text-xs text-text-secondary max-w-md mx-auto">
+          <h3 className="font-display font-bold text-xl text-white">Milestones in progress</h3>
+          <p className="text-sm text-text-secondary max-w-md mx-auto">
             Our builders are currently participating in upcoming AWS hackathons and certification sprints. Verified honors will appear here.
           </p>
         </div>
@@ -115,28 +115,28 @@ export const Achievements = () => {
                 <div className="flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="font-mono text-[10px] uppercase font-bold px-2 py-0.5 border"
+                      className="font-sans text-xs font-semibold px-2.5 py-0.5 border"
                       style={{ color: accent, borderColor: `${accent}40`, backgroundColor: `${accent}10` }}
                     >
                       {item.category}
                     </span>
-                    <span className="font-mono text-xs text-text-muted flex items-center gap-1">
+                    <span className="font-sans text-xs text-text-muted flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
                       <span>{dateStr}</span>
                     </span>
                   </div>
 
-                  <h3 className="font-mono font-bold text-xl sm:text-2xl text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
+                  <h3 className="font-display font-bold text-xl sm:text-2xl text-white tracking-tight group-hover:text-[#A855F7] transition-colors">
                     {item.title}
                   </h3>
 
-                  <p className="text-text-secondary text-xs sm:text-sm leading-relaxed font-normal">
+                  <p className="text-text-secondary text-sm leading-relaxed font-normal">
                     {item.description}
                   </p>
                 </div>
 
                 {/* Right Index Tag */}
-                <div className="hidden md:flex font-mono text-xs text-white/30 shrink-0 self-center">
+                <div className="hidden md:flex font-sans text-xs text-text-muted shrink-0 self-center font-medium">
                   0{idx + 1}
                 </div>
               </div>

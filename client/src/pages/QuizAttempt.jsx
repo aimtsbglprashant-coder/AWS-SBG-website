@@ -258,8 +258,8 @@ export const QuizAttempt = () => {
     return (
       <div className="min-h-screen bg-[#11151D] flex flex-col items-center justify-center p-4">
         <Loader2 className="w-10 h-10 text-[#A855F7] animate-spin mb-4" />
-        <p className="font-mono text-xs uppercase tracking-wider text-text-secondary">
-          Initializing Distraction-Free Quiz Engine...
+        <p className="font-sans text-xs text-text-secondary">
+          Initializing distraction-free quiz engine...
         </p>
       </div>
     );
@@ -269,13 +269,13 @@ export const QuizAttempt = () => {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
         <AlertTriangle className="w-12 h-12 text-red-400 mb-4" />
-        <h2 className="text-xl font-mono font-bold uppercase text-white mb-2">Quiz Load Error</h2>
-        <p className="text-xs text-text-secondary font-mono mb-6 max-w-md">{error}</p>
+        <h2 className="text-xl font-display font-bold text-white mb-2">Quiz load error</h2>
+        <p className="text-xs text-text-secondary font-sans mb-6 max-w-md">{error}</p>
         <button
           onClick={() => navigate('/quizzes')}
-          className="px-4 py-2 bg-[#A855F7] text-white font-mono text-xs uppercase font-bold"
+          className="px-4 py-2 bg-[#A855F7] text-white font-sans text-xs font-semibold"
         >
-          Return to Quizzes
+          Return to quizzes
         </button>
       </div>
     );
@@ -291,11 +291,11 @@ export const QuizAttempt = () => {
         <div className="flex items-center gap-3">
           <div className="w-3 h-3 bg-[#A855F7]" />
           <div>
-            <div className="font-mono text-[10px] text-text-secondary uppercase tracking-wider">
-              WEEK {attempt?.weekNumber || 1} • {attempt?.category || 'AWS QUIZ'}
+            <div className="font-sans text-xs text-text-secondary">
+              Week {attempt?.weekNumber || 1} • {attempt?.category || 'AWS quiz'}
             </div>
-            <h1 className="font-mono text-sm sm:text-base font-bold text-white uppercase tracking-tight truncate max-w-xs sm:max-w-md">
-              {attempt?.quizTitle || 'Weekly AWS Challenge'}
+            <h1 className="font-display text-sm sm:text-base font-bold text-white tracking-tight truncate max-w-xs sm:max-w-md">
+              {attempt?.quizTitle || 'Weekly AWS challenge'}
             </h1>
           </div>
         </div>
@@ -303,7 +303,7 @@ export const QuizAttempt = () => {
         {/* Server Countdown Timer */}
         <div className="flex items-center gap-3 sm:gap-6">
           <div
-            className={`flex items-center gap-2 px-3 py-1.5 border font-mono text-sm sm:text-base font-bold tracking-wider ${
+            className={`flex items-center gap-2 px-3 py-1.5 border font-sans tabular-nums text-sm sm:text-base font-bold ${
               isTimeCritical
                 ? 'bg-red-500/20 text-red-400 border-red-500/50 animate-pulse'
                 : isTimeWarning
@@ -317,10 +317,10 @@ export const QuizAttempt = () => {
 
           <button
             onClick={() => setShowSubmitModal(true)}
-            className="px-4 py-2 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] hover:opacity-90 text-white font-mono text-xs uppercase font-bold tracking-wider transition-opacity flex items-center gap-1.5"
+            className="px-4 py-2 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] hover:opacity-90 text-white font-sans text-xs font-semibold transition-opacity flex items-center gap-1.5"
           >
             <Send className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Submit Quiz</span>
+            <span className="hidden sm:inline">Submit quiz</span>
             <span className="sm:hidden">Submit</span>
           </button>
         </div>
@@ -333,14 +333,14 @@ export const QuizAttempt = () => {
           <div>
             {/* Question Header Meta */}
             <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
-              <div className="flex items-center gap-2 font-mono text-xs text-text-secondary uppercase">
-                <span className="px-2.5 py-1 bg-[#1B2230] border border-white/15 text-white font-bold">
-                  QUESTION {currentIndex + 1 < 10 ? `0${currentIndex + 1}` : currentIndex + 1} OF{' '}
+              <div className="flex items-center gap-2 font-sans text-xs text-text-secondary">
+                <span className="px-2.5 py-1 bg-[#1B2230] border border-white/15 text-white font-semibold">
+                  Question {currentIndex + 1 < 10 ? `0${currentIndex + 1}` : currentIndex + 1} of{' '}
                   {questions.length < 10 ? `0${questions.length}` : questions.length}
                 </span>
                 {currentAnswer.markedForReview && (
-                  <span className="px-2 py-0.5 bg-[#EC45E8]/20 border border-[#EC45E8]/40 text-[#EC45E8] font-bold text-[10px]">
-                    MARKED FOR REVIEW
+                  <span className="px-2 py-0.5 bg-[#EC45E8]/20 border border-[#EC45E8]/40 text-[#EC45E8] font-semibold text-xs">
+                    Marked for review
                   </span>
                 )}
               </div>
@@ -349,7 +349,7 @@ export const QuizAttempt = () => {
               <button
                 type="button"
                 onClick={handleToggleReview}
-                className={`flex items-center gap-1.5 px-3 py-1 font-mono text-xs uppercase transition-colors border ${
+                className={`flex items-center gap-1.5 px-3 py-1 font-sans text-xs font-medium transition-colors border ${
                   currentAnswer.markedForReview
                     ? 'bg-[#EC45E8]/20 border-[#EC45E8] text-[#EC45E8]'
                     : 'bg-[#1B2230] border-white/15 text-text-secondary hover:text-white'
@@ -357,13 +357,13 @@ export const QuizAttempt = () => {
               >
                 <Flag className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">
-                  {currentAnswer.markedForReview ? 'Marked' : 'Mark for Review'}
+                  {currentAnswer.markedForReview ? 'Marked' : 'Mark for review'}
                 </span>
               </button>
             </div>
 
             {/* Question Text */}
-            <h2 className="text-base sm:text-lg font-mono font-medium text-white leading-relaxed mb-8 select-none">
+            <h2 className="text-base sm:text-lg font-display font-semibold text-white leading-relaxed mb-8 select-none">
               {currentQuestion.questionText}
             </h2>
 
@@ -381,11 +381,11 @@ export const QuizAttempt = () => {
                     className={`w-full text-left p-4 border transition-all flex items-start gap-4 ${
                       isSelected
                         ? 'bg-[#A855F7]/15 border-[#A855F7] text-white shadow-lg'
-                        : 'bg-[#11151D] border-white/10 text-zinc-300 hover:border-white/30 hover:bg-[#1B2230]'
+                        : 'bg-[#11151D] border-white/10 text-zinc-200 hover:border-white/30 hover:bg-[#1B2230]'
                     }`}
                   >
                     <div
-                      className={`w-7 h-7 shrink-0 flex items-center justify-center font-mono text-xs font-bold border transition-colors ${
+                      className={`w-7 h-7 shrink-0 flex items-center justify-center font-sans text-xs font-bold border transition-colors ${
                         isSelected
                           ? 'bg-[#A855F7] border-[#A855F7] text-white'
                           : 'bg-[#1B2230] border-white/20 text-text-secondary'
@@ -394,7 +394,7 @@ export const QuizAttempt = () => {
                       {isSelected ? <Check className="w-4 h-4" /> : optionLetter}
                     </div>
 
-                    <div className="font-mono text-xs sm:text-sm leading-relaxed pt-1">
+                    <div className="font-sans text-sm leading-relaxed pt-1">
                       {optionText}
                     </div>
                   </button>
@@ -409,9 +409,9 @@ export const QuizAttempt = () => {
               type="button"
               onClick={handleClearSelection}
               disabled={currentAnswer.selectedOption === -1}
-              className="font-mono text-xs uppercase text-text-secondary hover:text-white transition-colors disabled:opacity-30 disabled:hover:text-text-secondary"
+              className="font-sans text-xs font-medium text-text-secondary hover:text-white transition-colors disabled:opacity-30 disabled:hover:text-text-secondary"
             >
-              Clear Choice
+              Clear choice
             </button>
 
             <div className="flex items-center gap-3">
@@ -419,7 +419,7 @@ export const QuizAttempt = () => {
                 type="button"
                 onClick={handlePrev}
                 disabled={currentIndex === 0}
-                className="px-4 py-2 bg-[#1B2230] border border-white/15 text-white font-mono text-xs uppercase font-semibold disabled:opacity-40 hover:bg-[#242D3E] transition-colors flex items-center gap-1.5"
+                className="px-4 py-2 bg-[#1B2230] border border-white/15 text-white font-sans text-xs font-semibold disabled:opacity-40 hover:bg-[#242D3E] transition-colors flex items-center gap-1.5"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Previous</span>
@@ -429,7 +429,7 @@ export const QuizAttempt = () => {
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="px-5 py-2 bg-[#A855F7] hover:bg-[#9333EA] text-white font-mono text-xs uppercase font-bold transition-colors flex items-center gap-1.5"
+                  className="px-5 py-2 bg-[#A855F7] hover:bg-[#9333EA] text-white font-sans text-xs font-semibold transition-colors flex items-center gap-1.5"
                 >
                   <span>Next</span>
                   <ChevronRight className="w-4 h-4" />
@@ -438,9 +438,9 @@ export const QuizAttempt = () => {
                 <button
                   type="button"
                   onClick={() => setShowSubmitModal(true)}
-                  className="px-5 py-2 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] text-white font-mono text-xs uppercase font-bold transition-opacity hover:opacity-90 flex items-center gap-1.5"
+                  className="px-5 py-2 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] text-white font-sans text-xs font-semibold transition-opacity hover:opacity-90 flex items-center gap-1.5"
                 >
-                  <span>Review & Finish</span>
+                  <span>Review & finish</span>
                   <Send className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -451,11 +451,11 @@ export const QuizAttempt = () => {
         {/* Right Column: Question Palette & Navigation Grid (4 cols) */}
         <aside className="lg:col-span-4 bg-[#171C26] border border-white/15 p-5 sm:p-6">
           <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-white">
-              QUESTION PALETTE
+            <h3 className="font-display text-xs font-bold text-white">
+              Question palette
             </h3>
-            <span className="font-mono text-xs text-text-secondary">
-              {answeredCount}/{questions.length} Answered
+            <span className="font-sans text-xs text-text-secondary">
+              {answeredCount}/{questions.length} answered
             </span>
           </div>
 
@@ -485,7 +485,7 @@ export const QuizAttempt = () => {
                   key={q._id}
                   type="button"
                   onClick={() => setCurrentIndex(idx)}
-                  className={`h-10 flex items-center justify-center font-mono text-xs border transition-all ${btnClass}`}
+                  className={`h-10 flex items-center justify-center font-sans text-xs border transition-all ${btnClass}`}
                 >
                   {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
                 </button>
@@ -494,7 +494,7 @@ export const QuizAttempt = () => {
           </div>
 
           {/* Palette Legend */}
-          <div className="space-y-2 pt-4 border-t border-white/10 font-mono text-xs text-text-secondary">
+          <div className="space-y-2 pt-4 border-t border-white/10 font-sans text-xs text-text-secondary">
             <div className="flex items-center gap-2">
               <span className="w-3.5 h-3.5 bg-[#A855F7] border border-[#A855F7]" />
               <span>Answered ({answeredCount})</span>
@@ -505,17 +505,17 @@ export const QuizAttempt = () => {
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3.5 h-3.5 bg-[#11151D] border-2 border-[#EC45E8]" />
-              <span>Marked for Review ({markedCount})</span>
+              <span>Marked for review ({markedCount})</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3.5 h-3.5 border-2 border-white bg-transparent" />
-              <span>Current Question</span>
+              <span>Current question</span>
             </div>
           </div>
 
           {/* Participant Info Banner */}
-          <div className="mt-6 p-3 bg-[#11151D] border border-white/10 font-mono text-[11px] text-text-secondary">
-            <div className="text-white font-bold truncate">{attempt?.participantName}</div>
+          <div className="mt-6 p-3 bg-[#11151D] border border-white/10 font-sans text-xs text-text-secondary">
+            <div className="text-white font-semibold truncate">{attempt?.participantName}</div>
             <div className="text-text-secondary">Roll: {attempt?.rollNumber}</div>
           </div>
         </aside>
@@ -527,31 +527,31 @@ export const QuizAttempt = () => {
           <div className="w-full max-w-md bg-[#11151D] border border-white/20 p-6 sm:p-8 shadow-2xl relative">
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#A855F7] to-[#EC45E8]" />
 
-            <h3 className="text-xl font-mono font-bold uppercase text-white mb-2">
-              SUBMIT AWS QUIZ?
+            <h3 className="text-xl font-display font-bold text-white mb-2">
+              Submit AWS quiz?
             </h3>
-            <p className="text-xs text-text-secondary font-mono mb-6 leading-relaxed">
+            <p className="text-xs text-text-secondary font-sans mb-6 leading-relaxed">
               Once you submit your answers, your attempt is final and your score will be computed on the server.
             </p>
 
             {/* Attempt Overview Card */}
-            <div className="grid grid-cols-3 gap-2 p-3 bg-[#1B2230] border border-white/10 text-center font-mono text-xs mb-6">
+            <div className="grid grid-cols-3 gap-2 p-3 bg-[#1B2230] border border-white/10 text-center font-sans text-xs mb-6">
               <div>
-                <div className="text-[10px] text-text-secondary uppercase">Answered</div>
+                <div className="text-xs text-text-muted">Answered</div>
                 <div className="font-bold text-emerald-400 text-sm">{answeredCount}</div>
               </div>
               <div>
-                <div className="text-[10px] text-text-secondary uppercase">Unanswered</div>
+                <div className="text-xs text-text-muted">Unanswered</div>
                 <div className="font-bold text-amber-400 text-sm">{unansweredCount}</div>
               </div>
               <div>
-                <div className="text-[10px] text-text-secondary uppercase">Marked</div>
+                <div className="text-xs text-text-muted">Marked</div>
                 <div className="font-bold text-[#EC45E8] text-sm">{markedCount}</div>
               </div>
             </div>
 
             {unansweredCount > 0 && (
-              <div className="mb-6 p-3 bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs font-mono flex items-center gap-2">
+              <div className="mb-6 p-3 bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs font-sans flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>You have {unansweredCount} unanswered questions remaining.</span>
               </div>
@@ -562,16 +562,16 @@ export const QuizAttempt = () => {
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
                 disabled={submitting}
-                className="px-4 py-2 border border-white/20 font-mono text-xs uppercase tracking-wider text-text-secondary hover:text-white"
+                className="px-4 py-2 border border-white/20 font-sans text-xs font-medium text-text-secondary hover:text-white"
               >
-                Return to Quiz
+                Return to quiz
               </button>
 
               <button
                 type="button"
                 onClick={submitQuizFinal}
                 disabled={submitting}
-                className="px-5 py-2 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] hover:opacity-90 text-white font-mono text-xs uppercase font-bold flex items-center gap-2"
+                className="px-5 py-2 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] hover:opacity-90 text-white font-sans text-xs font-semibold flex items-center gap-2"
               >
                 {submitting ? (
                   <>
@@ -580,7 +580,7 @@ export const QuizAttempt = () => {
                   </>
                 ) : (
                   <>
-                    <span>Confirm Submission</span>
+                    <span>Confirm submission</span>
                     <CheckCircle className="w-4 h-4" />
                   </>
                 )}

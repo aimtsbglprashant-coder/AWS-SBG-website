@@ -86,24 +86,24 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
   return (
     <div
       data-theme-keep="dark"
-      className={`relative w-full max-w-[500px] select-none rounded-none bg-[#11151D] border border-slate-700/80 dark:border-white/20 shadow-2xl shadow-slate-900/20 dark:shadow-black/60 font-mono ${className}`}
+      className={`relative w-full max-w-[32rem] select-none rounded-none bg-[#11151D] border border-slate-700/80 dark:border-white/20 shadow-2xl shadow-slate-900/20 dark:shadow-black/60 font-mono ${className}`}
     >
       {/* ========================================================= */}
       {/* AWS TERMINAL HEADER BAR                                   */}
       {/* ========================================================= */}
-      <div className="bg-[#171C26] px-4 py-2.5 border-b border-white/15 flex items-center justify-between">
+      <div className="bg-[#171C26] px-3 sm:px-4 py-2.5 border-b border-white/15 flex items-center justify-between gap-2">
         {/* Terminal Window Control Dots & Title */}
-        <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-[#E946E8]" />
-          <div className="w-2.5 h-2.5 rounded-full bg-[#FF9900]" />
-          <div className="w-2.5 h-2.5 rounded-full bg-[#A855F7]" />
-          <span className="text-[11px] text-text-secondary ml-1.5 font-bold tracking-wider uppercase">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-2.5 h-2.5 rounded-full bg-[#E946E8] shrink-0" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#FF9900] shrink-0" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#A855F7] shrink-0" />
+          <span className="text-xs text-text-secondary ml-1 font-semibold truncate">
             aws-terminal // cloudshell
           </span>
         </div>
 
         {/* Region Status Pill */}
-        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#1B2230] border border-white/10 text-[10px]">
+        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#1B2230] border border-white/10 text-xs shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-white font-medium">ap-south-1</span>
         </div>
@@ -112,13 +112,13 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
       {/* ========================================================= */}
       {/* TERMINAL CLI COMMAND PROMPT (Minimal Top Prompt)          */}
       {/* ========================================================= */}
-      <div className="px-4 py-2 bg-[#0E121A] border-b border-white/10 flex items-center justify-between text-xs">
-        <div className="flex items-center gap-1.5 text-zinc-300">
-          <span className="text-[#A855F7] font-bold">aws-sbg@aimt:~$</span>
-          <span className="text-white font-medium">aws service-grid --cluster ap-south-1</span>
+      <div className="px-4 py-2 bg-[#0E121A] border-b border-white/10 flex items-center justify-between text-xs gap-2">
+        <div className="flex items-center gap-1.5 text-zinc-200 min-w-0 truncate">
+          <span className="text-[#A855F7] font-bold shrink-0">aws-sbg@aimt:~$</span>
+          <span className="text-white font-medium truncate">aws service-grid --cluster ap-south-1</span>
         </div>
-        <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider hidden sm:block">
-          ● ONLINE
+        <div className="text-xs text-emerald-400 font-semibold shrink-0 hidden sm:block">
+          ● Online
         </div>
       </div>
 
@@ -132,24 +132,24 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
           <div className="col-span-2 row-span-2 aspect-square bg-[#A855F7] p-4 sm:p-5 flex flex-col justify-between rounded-none border border-white/20 transition-colors duration-200 hover:border-white/40">
             {/* Top Brand Header */}
             <div className="flex items-start justify-between">
-              <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-widest text-white/95 font-bold">
-                STUDENT BUILDER GROUP
+              <span className="font-mono text-xs text-white font-semibold leading-tight">
+                Student Builder Group
               </span>
               <AwsLogoGlyph className="w-7 sm:w-8 h-auto text-white shrink-0 ml-2" />
             </div>
 
             {/* Minimal 2D Cloud / Network Topology Illustration */}
-            <div className="my-auto py-1 flex items-center justify-center text-white/85">
+            <div className="my-auto py-1 flex items-center justify-center text-white/90">
               <MinimalCloudNetwork className="w-20 sm:w-24 h-auto" />
             </div>
 
             {/* Bottom Branding Title */}
             <div>
-              <div className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-white uppercase leading-none">
+              <div className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-white leading-none">
                 AWS SBG
               </div>
-              <p className="text-[9px] sm:text-[10px] text-white/90 font-mono tracking-wider mt-1 uppercase font-medium">
-                AIMT • LUCKNOW CHAPTER
+              <p className="text-xs text-white/95 font-mono mt-1.5 font-medium">
+                AIMT • Lucknow Chapter
               </p>
             </div>
           </div>
@@ -157,8 +157,8 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
           {/* 2. SUPPORTING TILE: AWS Lambda (Col 3, Row 1) */}
           <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
-                LAMBDA
+              <span className="font-mono text-xs text-text-muted">
+                Lambda
               </span>
               <div className="w-1.5 h-1.5 bg-[#A855F7]" />
             </div>
@@ -168,10 +168,10 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
             </div>
 
             <div>
-              <div className="font-mono text-[11px] font-bold text-white uppercase tracking-tight">
+              <div className="font-mono text-xs font-bold text-white tracking-tight truncate">
                 AWS Lambda
               </div>
-              <div className="font-mono text-[8px] text-text-secondary uppercase">
+              <div className="font-mono text-xs text-text-secondary truncate">
                 Serverless
               </div>
             </div>
@@ -179,27 +179,27 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
 
           {/* 3. SOLID ACCENT BLOCK: Pure Pink Block (Col 4, Row 1) */}
           <div className="aspect-square bg-[#E946E8] border border-white/10 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-transform duration-200 hover:scale-[1.02]">
-            <div className="flex items-center justify-between text-white/90">
-              <span className="font-mono text-[8px] uppercase tracking-wider font-bold">
-                NODE
+            <div className="flex items-center justify-between text-white">
+              <span className="font-mono text-xs font-bold">
+                Node
               </span>
-              <div className="w-1.5 h-1.5 border border-white/60" />
+              <div className="w-1.5 h-1.5 border border-white/70" />
             </div>
 
-            <div className="text-white/95 my-auto flex items-center justify-center">
+            <div className="text-white my-auto flex items-center justify-center">
               <div className="w-5 h-5 border-r-2 border-b-2 border-white" />
             </div>
 
-            <div className="font-mono text-[9px] font-bold text-white uppercase tracking-wider">
-              GEN AI
+            <div className="font-mono text-xs font-bold text-white">
+              Gen AI
             </div>
           </div>
 
           {/* 4. SUPPORTING TILE: Amazon EC2 (Col 3, Row 2) */}
           <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
-                COMPUTE
+              <span className="font-mono text-xs text-text-muted">
+                Compute
               </span>
               <div className="w-1.5 h-1.5 bg-[#FF9900]" />
             </div>
@@ -209,10 +209,10 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
             </div>
 
             <div>
-              <div className="font-mono text-[11px] font-bold text-white uppercase tracking-tight">
+              <div className="font-mono text-xs font-bold text-white tracking-tight truncate">
                 Amazon EC2
               </div>
-              <div className="font-mono text-[8px] text-text-secondary uppercase">
+              <div className="font-mono text-xs text-text-secondary truncate">
                 Instances
               </div>
             </div>
@@ -220,27 +220,27 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
 
           {/* 5. SOLID ACCENT BLOCK: Pure AWS Orange Block (Col 4, Row 2) */}
           <div className="aspect-square bg-[#FF9900] border border-white/10 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-transform duration-200 hover:scale-[1.02]">
-            <div className="flex items-center justify-between text-black/80">
-              <span className="font-mono text-[8px] uppercase tracking-wider font-bold">
-                CLOUD
+            <div className="flex items-center justify-between text-black/85">
+              <span className="font-mono text-xs font-bold">
+                Cloud
               </span>
-              <div className="w-1.5 h-1.5 bg-black/60" />
+              <div className="w-1.5 h-1.5 bg-black/70" />
             </div>
 
             <div className="text-black my-auto flex items-center justify-center font-mono font-bold text-base">
               99.9%
             </div>
 
-            <div className="font-mono text-[9px] font-bold text-black uppercase tracking-wider">
-              UPTIME
+            <div className="font-mono text-xs font-bold text-black">
+              Uptime
             </div>
           </div>
 
           {/* 6. BOTTOM DEPARTMENT INFORMATION TILE (2 cols wide) */}
           <div className="col-span-2 aspect-[2/1] bg-[#11151D] border border-[#A855F7]/40 p-3 sm:p-3.5 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] text-[#A855F7] uppercase tracking-wider font-bold">
-                DEPARTMENT
+              <span className="font-mono text-xs text-[#A855F7] font-bold">
+                Department
               </span>
               <div className="w-4 h-4 bg-[#A855F7]/15 border border-[#A855F7]/50 flex items-center justify-center">
                 <div className="w-1.5 h-1.5 bg-[#A855F7]" />
@@ -248,11 +248,11 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
             </div>
 
             <div>
-              <div className="font-mono text-xs sm:text-sm text-white font-bold uppercase tracking-wide">
-                COMPUTER SCIENCE
+              <div className="font-mono text-xs sm:text-sm text-white font-bold">
+                Computer Science
               </div>
-              <div className="font-mono text-[9px] text-text-muted uppercase tracking-wider mt-0.5">
-                AIMT • LUCKNOW CHAPTER
+              <div className="font-mono text-xs text-text-muted mt-0.5">
+                AIMT • Lucknow Chapter
               </div>
             </div>
           </div>
@@ -260,21 +260,21 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
           {/* 7. SUPPORTING TILE: Amazon S3 (Col 3, Row 3) */}
           <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
-                STORAGE
+              <span className="font-mono text-xs text-text-muted">
+                Storage
               </span>
               <div className="w-1.5 h-1.5 bg-[#A855F7]" />
             </div>
 
-            <div className="text-white/90 my-auto flex items-center justify-center">
+            <div className="text-white/95 my-auto flex items-center justify-center">
               <S3Icon className="w-5 h-5" />
             </div>
 
             <div>
-              <div className="font-mono text-[11px] font-bold text-white uppercase tracking-tight">
+              <div className="font-mono text-xs font-bold text-white tracking-tight truncate">
                 Amazon S3
               </div>
-              <div className="font-mono text-[8px] text-text-secondary uppercase">
+              <div className="font-mono text-xs text-text-secondary truncate">
                 Buckets
               </div>
             </div>
@@ -283,8 +283,8 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
           {/* 8. SUPPORTING TILE: Amazon Bedrock (Col 4, Row 3) */}
           <div className="aspect-square bg-[#11151D] border border-[#A855F7]/40 p-2.5 sm:p-3 flex flex-col justify-between rounded-none transition-colors duration-200 hover:border-[#A855F7]">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-text-muted">
-                BEDROCK
+              <span className="font-mono text-xs text-text-muted">
+                Bedrock
               </span>
               <div className="w-1.5 h-1.5 bg-[#E946E8]" />
             </div>
@@ -294,10 +294,10 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
             </div>
 
             <div>
-              <div className="font-mono text-[11px] font-bold text-white uppercase tracking-tight">
+              <div className="font-mono text-xs font-bold text-white tracking-tight truncate">
                 Bedrock
               </div>
-              <div className="font-mono text-[8px] text-text-secondary uppercase">
+              <div className="font-mono text-xs text-text-secondary truncate">
                 GenAI
               </div>
             </div>
@@ -309,19 +309,19 @@ export const AwsModularServiceGrid = ({ className = '' }) => {
       {/* ========================================================= */}
       {/* TERMINAL FOOTER BAR (Live Cursor Prompt)                  */}
       {/* ========================================================= */}
-      <div className="px-4 py-2 bg-[#171C26] border-t border-white/10 flex items-center justify-between text-xs">
-        <div className="flex items-center gap-1.5 text-zinc-300">
-          <span className="text-[#A855F7] font-bold">$</span>
-          <span className="text-white font-medium">aws sbg deploy --active</span>
+      <div className="px-3 sm:px-4 py-2 bg-[#171C26] border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-1.5 text-zinc-200 min-w-0">
+          <span className="text-[#A855F7] font-bold shrink-0">$</span>
+          <span className="text-white font-medium truncate">aws sbg deploy --active</span>
           <span
-            className={`w-2 h-3.5 bg-[#A855F7] inline-block ${
+            className={`w-2 h-3.5 bg-[#A855F7] inline-block shrink-0 ${
               cursorVisible ? 'opacity-100' : 'opacity-0'
             }`}
           />
         </div>
 
-        <div className="text-[10px] text-text-secondary uppercase tracking-wider">
-          AIMT-NODE-01
+        <div className="text-xs text-text-secondary shrink-0">
+          AIMT-node-01
         </div>
       </div>
     </div>

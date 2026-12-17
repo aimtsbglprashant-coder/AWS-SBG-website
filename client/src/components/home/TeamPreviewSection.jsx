@@ -31,7 +31,7 @@ export const TeamPreviewSection = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <SectionHeading
             badge="Institutional Mentorship"
-            title="ACADEMIC LEADERSHIP."
+            title="Academic leadership."
             subtitle="Guiding student builders in cloud engineering and AWS technical certifications under the Department of Computer Science & Engineering, AIMT."
             tag="Governing Faculty"
             className="mb-0"
@@ -41,7 +41,7 @@ export const TeamPreviewSection = () => {
             to="/team"
             className="btn-secondary self-start md:self-auto shrink-0"
           >
-            <span>Full Leadership Roster</span>
+            <span>Full leadership roster</span>
             <ArrowRight className="w-4 h-4 text-[#A855F7]" />
           </Link>
         </div>
@@ -73,7 +73,7 @@ export const TeamPreviewSection = () => {
                       />
                     ) : null}
                     <div
-                      className={`w-full h-full flex items-center justify-center font-mono font-bold text-xl text-white bg-[#A855F7]/20 ${
+                      className={`w-full h-full flex items-center justify-center font-display font-bold text-xl text-white bg-[#A855F7]/20 ${
                         member.profileImage ? 'hidden' : 'flex'
                       }`}
                     >
@@ -83,14 +83,14 @@ export const TeamPreviewSection = () => {
 
                   {/* Profile Details */}
                   <div className="space-y-1">
-                    <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold block">
+                    <span className="font-sans text-xs text-[#A855F7] font-semibold block">
                       {member.designation}
                     </span>
-                    <h3 className="font-mono font-bold text-xl text-white uppercase tracking-tight">
+                    <h3 className="font-display font-bold text-xl text-white tracking-tight">
                       {member.name}
                     </h3>
                     <p className="text-xs text-text-secondary flex items-center gap-1.5 pt-0.5">
-                      <Building2 className="w-3.5 h-3.5 text-white/40 shrink-0" />
+                      <Building2 className="w-3.5 h-3.5 text-text-muted shrink-0" />
                       <span className="truncate">{member.department}</span>
                     </p>
                   </div>
@@ -101,15 +101,15 @@ export const TeamPreviewSection = () => {
                 </div>
 
                 {member.linkedIn && (
-                  <div className="pt-4 mt-6 border-t border-white/10 flex items-center justify-between text-xs font-mono">
+                  <div className="pt-4 mt-6 border-t border-white/10 flex items-center justify-between text-xs font-sans">
                     <a
                       href={member.linkedIn}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-text-secondary hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
+                      className="text-text-secondary hover:text-[#A855F7] transition-colors flex items-center gap-1.5 font-medium"
                     >
                       <Linkedin className="w-3.5 h-3.5" />
-                      <span>Academic Profile</span>
+                      <span>Academic profile</span>
                     </a>
                   </div>
                 )}

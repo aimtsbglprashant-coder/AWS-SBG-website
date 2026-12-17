@@ -82,8 +82,8 @@ export const QuizLeaderboard = () => {
     return (
       <div className="min-h-screen bg-[#171C26] flex flex-col items-center justify-center p-4">
         <div className="w-10 h-10 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin mb-4" />
-        <p className="font-mono text-xs uppercase tracking-wider text-text-secondary">
-          Loading Live AWS Leaderboard...
+        <p className="font-sans text-xs text-text-secondary">
+          Loading live AWS leaderboard...
         </p>
       </div>
     );
@@ -99,10 +99,10 @@ export const QuizLeaderboard = () => {
         <div className="mb-6">
           <Link
             to="/quizzes"
-            className="inline-flex items-center gap-2 font-mono text-xs uppercase text-text-secondary hover:text-white transition-colors"
+            className="inline-flex items-center gap-2 font-sans text-xs font-medium text-text-secondary hover:text-white transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Back to All Quizzes</span>
+            <span>Back to all quizzes</span>
           </Link>
         </div>
 
@@ -112,19 +112,19 @@ export const QuizLeaderboard = () => {
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#1B2230] border border-white/10 font-mono text-xs uppercase tracking-wider text-[#A855F7] mb-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#1B2230] border border-white/10 font-sans text-xs font-medium text-[#A855F7] mb-3">
                 <Trophy className="w-3.5 h-3.5 text-[#FF9800]" />
-                <span>WEEK {quiz.weekNumber || 1} • LIVE STANDINGS</span>
+                <span>Week {quiz.weekNumber || 1} • Live standings</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-mono font-bold text-white uppercase tracking-tight">
-                {quiz.title || 'Weekly AWS Leaderboard'}
+              <h1 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight">
+                {quiz.title || 'Weekly AWS leaderboard'}
               </h1>
-              <p className="text-xs text-text-secondary font-mono mt-2 flex items-center gap-4">
+              <p className="text-xs text-text-secondary font-sans mt-2 flex items-center gap-4">
                 <span>Category: {quiz.category}</span>
                 <span>•</span>
-                <span>Max Score: {quiz.maxScore} PTS</span>
+                <span>Max score: {quiz.maxScore} pts</span>
                 <span>•</span>
-                <span>{data?.totalParticipants || 0} Total Builders</span>
+                <span>{data?.totalParticipants || 0} total builders</span>
               </p>
             </div>
 
@@ -133,7 +133,7 @@ export const QuizLeaderboard = () => {
               <button
                 onClick={() => fetchLeaderboard(true)}
                 disabled={refreshing}
-                className="px-3.5 py-2 bg-[#1B2230] hover:bg-[#232B3C] border border-white/15 text-white font-mono text-xs uppercase flex items-center gap-2 transition-colors"
+                className="px-3.5 py-2 bg-[#1B2230] hover:bg-[#232B3C] border border-white/15 text-white font-sans text-xs font-medium flex items-center gap-2 transition-colors"
                 title="Refresh rankings"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#A855F7]' : ''}`} />
@@ -142,22 +142,22 @@ export const QuizLeaderboard = () => {
 
               <button
                 onClick={() => setAutoRefresh(!autoRefresh)}
-                className={`px-3 py-2 border font-mono text-xs uppercase flex items-center gap-1.5 transition-colors ${
+                className={`px-3 py-2 border font-sans text-xs font-medium flex items-center gap-1.5 transition-colors ${
                   autoRefresh
                     ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
                     : 'bg-[#1B2230] border-white/10 text-text-secondary'
                 }`}
               >
                 <span className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'}`} />
-                <span>Live Feed</span>
+                <span>Live feed</span>
               </button>
 
               {quiz.status === 'live' && (
                 <button
                   onClick={() => setShowRegModal(true)}
-                  className="px-5 py-2 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] hover:opacity-90 text-white font-mono text-xs uppercase font-bold tracking-wider transition-opacity flex items-center gap-1.5"
+                  className="px-5 py-2 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] hover:opacity-90 text-white font-sans text-xs font-semibold transition-opacity flex items-center gap-1.5"
                 >
-                  <span>Enter Quiz</span>
+                  <span>Enter quiz</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -168,9 +168,9 @@ export const QuizLeaderboard = () => {
         {/* 2. TOP 3 PODIUM DISPLAY */}
         {top3.length > 0 && (
           <div className="mb-10">
-            <div className="font-mono text-xs uppercase tracking-widest text-[#A855F7] mb-4 flex items-center gap-2">
+            <div className="font-sans text-xs font-semibold text-[#A855F7] mb-4 flex items-center gap-2">
               <Award className="w-4 h-4 text-[#FF9800]" />
-              <span>TOP BUILDERS OF THE WEEK</span>
+              <span>Top builders of the week</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -178,24 +178,24 @@ export const QuizLeaderboard = () => {
               {top3[1] && (
                 <div className="relative order-2 md:order-1 p-5 bg-[#11151D] border border-zinc-400/40 hover:border-zinc-300 transition-colors">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="px-2.5 py-0.5 bg-zinc-300/20 text-zinc-300 font-mono text-xs font-bold uppercase border border-zinc-400/30">
-                      RANK #2 • SILVER
+                    <span className="px-2.5 py-0.5 bg-zinc-300/20 text-zinc-200 font-sans text-xs font-semibold border border-zinc-400/30">
+                      Rank #2 • Silver
                     </span>
                     <Trophy className="w-5 h-5 text-zinc-300" />
                   </div>
-                  <h3 className="font-mono text-lg font-bold text-white uppercase truncate">
+                  <h3 className="font-display text-lg font-bold text-white truncate">
                     {top3[1].participantName}
                   </h3>
-                  <div className="font-mono text-xs text-text-secondary mb-4">
+                  <div className="font-sans text-xs text-text-secondary mb-4">
                     Roll: {top3[1].maskedRollNumber}
                   </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-white/10 font-mono text-xs">
+                  <div className="flex items-center justify-between pt-3 border-t border-white/10 font-sans text-xs">
                     <div>
-                      <div className="text-[10px] text-text-secondary uppercase">Score</div>
-                      <div className="text-white font-bold text-base">{top3[1].score} PTS</div>
+                      <div className="text-xs text-text-muted">Score</div>
+                      <div className="text-white font-bold text-base">{top3[1].score} pts</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-text-secondary uppercase">Time</div>
+                      <div className="text-xs text-text-muted">Time</div>
                       <div className="text-text-secondary">{formatSeconds(top3[1].timeTaken)}</div>
                     </div>
                   </div>
@@ -205,32 +205,32 @@ export const QuizLeaderboard = () => {
               {/* Rank 1 (Gold) */}
               {top3[0] && (
                 <div className="relative order-1 md:order-2 p-6 bg-[#11151D] border-2 border-[#FF9800] shadow-xl md:-translate-y-2">
-                  <div className="absolute top-0 right-0 px-3 py-1 bg-[#FF9800] text-black font-mono text-xs font-bold uppercase tracking-wider">
-                    CHAMPION
+                  <div className="absolute top-0 right-0 px-3 py-1 bg-[#FF9800] text-black font-sans text-xs font-bold">
+                    Champion
                   </div>
                   <div className="flex items-center justify-between mb-3 mt-1">
-                    <span className="px-2.5 py-0.5 bg-[#FF9800]/20 text-[#FF9800] font-mono text-xs font-bold uppercase border border-[#FF9800]/40">
-                      RANK #1 • GOLD
+                    <span className="px-2.5 py-0.5 bg-[#FF9800]/20 text-[#FF9800] font-sans text-xs font-semibold border border-[#FF9800]/40">
+                      Rank #1 • Gold
                     </span>
                     <Trophy className="w-6 h-6 text-[#FF9800]" />
                   </div>
-                  <h3 className="font-mono text-xl font-bold text-white uppercase truncate">
+                  <h3 className="font-display text-xl font-bold text-white truncate">
                     {top3[0].participantName}
                   </h3>
-                  <div className="font-mono text-xs text-text-secondary mb-4">
+                  <div className="font-sans text-xs text-text-secondary mb-4">
                     Roll: {top3[0].maskedRollNumber}
                   </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-white/10 font-mono text-xs">
+                  <div className="flex items-center justify-between pt-3 border-t border-white/10 font-sans text-xs">
                     <div>
-                      <div className="text-[10px] text-text-secondary uppercase">Score</div>
-                      <div className="text-emerald-400 font-bold text-lg">{top3[0].score} PTS</div>
+                      <div className="text-xs text-text-muted">Score</div>
+                      <div className="text-emerald-400 font-bold text-lg">{top3[0].score} pts</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-text-secondary uppercase">Accuracy</div>
+                      <div className="text-xs text-text-muted">Accuracy</div>
                       <div className="text-white font-bold">{top3[0].accuracy}%</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-text-secondary uppercase">Time</div>
+                      <div className="text-xs text-text-muted">Time</div>
                       <div className="text-text-secondary">{formatSeconds(top3[0].timeTaken)}</div>
                     </div>
                   </div>
@@ -241,24 +241,24 @@ export const QuizLeaderboard = () => {
               {top3[2] && (
                 <div className="relative order-3 p-5 bg-[#11151D] border border-amber-700/50 hover:border-amber-600 transition-colors">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="px-2.5 py-0.5 bg-amber-700/20 text-amber-500 font-mono text-xs font-bold uppercase border border-amber-700/40">
-                      RANK #3 • BRONZE
+                    <span className="px-2.5 py-0.5 bg-amber-700/20 text-amber-400 font-sans text-xs font-semibold border border-amber-700/40">
+                      Rank #3 • Bronze
                     </span>
-                    <Trophy className="w-5 h-5 text-amber-600" />
+                    <Trophy className="w-5 h-5 text-amber-500" />
                   </div>
-                  <h3 className="font-mono text-lg font-bold text-white uppercase truncate">
+                  <h3 className="font-display text-lg font-bold text-white truncate">
                     {top3[2].participantName}
                   </h3>
-                  <div className="font-mono text-xs text-text-secondary mb-4">
+                  <div className="font-sans text-xs text-text-secondary mb-4">
                     Roll: {top3[2].maskedRollNumber}
                   </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-white/10 font-mono text-xs">
+                  <div className="flex items-center justify-between pt-3 border-t border-white/10 font-sans text-xs">
                     <div>
-                      <div className="text-[10px] text-text-secondary uppercase">Score</div>
-                      <div className="text-white font-bold text-base">{top3[2].score} PTS</div>
+                      <div className="text-xs text-text-muted">Score</div>
+                      <div className="text-white font-bold text-base">{top3[2].score} pts</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-text-secondary uppercase">Time</div>
+                      <div className="text-xs text-text-muted">Time</div>
                       <div className="text-text-secondary">{formatSeconds(top3[2].timeTaken)}</div>
                     </div>
                   </div>
@@ -272,8 +272,8 @@ export const QuizLeaderboard = () => {
         <div className="bg-[#11151D] border border-white/15 overflow-hidden">
           {/* Table Header Toolbar */}
           <div className="p-4 sm:p-5 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-text-secondary">
-              STANDINGS (SORTED BY SCORE & TIME)
+            <div className="font-sans text-xs font-semibold text-text-secondary">
+              Standings (sorted by score & time)
             </div>
 
             {/* Search filter */}
@@ -284,23 +284,23 @@ export const QuizLeaderboard = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search builder or roll..."
-                className="w-full bg-[#171C26] border border-white/20 text-white text-xs pl-9 pr-3 py-2 font-mono focus:border-[#A855F7] focus:outline-none"
+                className="w-full bg-[#171C26] border border-white/20 text-white text-xs pl-9 pr-3 py-2 font-sans focus:border-[#A855F7] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
+            <table className="w-full text-left font-sans text-xs">
               <thead>
-                <tr className="bg-[#171C26] text-text-secondary border-b border-white/10 text-[11px] uppercase">
-                  <th className="py-3 px-4">Rank</th>
-                  <th className="py-3 px-4">Participant Name</th>
-                  <th className="py-3 px-4">Roll Number</th>
-                  <th className="py-3 px-4 text-center">Score</th>
-                  <th className="py-3 px-4 text-center">Accuracy</th>
-                  <th className="py-3 px-4 text-center">Time Taken</th>
-                  <th className="py-3 px-4 text-right">Submitted</th>
+                <tr className="bg-[#171C26] text-text-secondary border-b border-white/10 text-xs">
+                  <th className="py-3 px-4 font-semibold">Rank</th>
+                  <th className="py-3 px-4 font-semibold">Participant name</th>
+                  <th className="py-3 px-4 font-semibold">Roll number</th>
+                  <th className="py-3 px-4 text-center font-semibold">Score</th>
+                  <th className="py-3 px-4 text-center font-semibold">Accuracy</th>
+                  <th className="py-3 px-4 text-center font-semibold">Time taken</th>
+                  <th className="py-3 px-4 text-right font-semibold">Submitted</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -352,7 +352,7 @@ export const QuizLeaderboard = () => {
                         </td>
                         <td className="py-3.5 px-4 text-center font-bold text-white">
                           <span className={row.score > 0 ? 'text-emerald-400' : ''}>
-                            {row.score} PTS
+                            {row.score} pts
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-center text-text-secondary">
@@ -361,7 +361,7 @@ export const QuizLeaderboard = () => {
                         <td className="py-3.5 px-4 text-center text-text-secondary">
                           {formatSeconds(row.timeTaken)}
                         </td>
-                        <td className="py-3.5 px-4 text-right text-text-secondary text-[11px]">
+                        <td className="py-3.5 px-4 text-right text-text-secondary text-xs">
                           {row.submittedAt ? new Date(row.submittedAt).toLocaleDateString() : '—'}
                         </td>
                       </tr>
@@ -372,9 +372,9 @@ export const QuizLeaderboard = () => {
             </table>
           </div>
 
-          <div className="p-4 bg-[#171C26] border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-text-secondary">
+          <div className="p-4 bg-[#171C26] border-t border-white/10 flex items-center justify-between text-xs font-sans text-text-secondary">
             <span>Student emails are protected and roll numbers masked for privacy.</span>
-            <span>Last Synced: {lastUpdated.toLocaleTimeString()}</span>
+            <span>Last synced: {lastUpdated.toLocaleTimeString()}</span>
           </div>
         </div>
       </div>

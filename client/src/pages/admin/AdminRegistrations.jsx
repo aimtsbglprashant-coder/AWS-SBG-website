@@ -81,16 +81,16 @@ export const AdminRegistrations = () => {
   });
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <div className="space-y-6 font-sans text-xs">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-            RSVP Operations
+          <span className="text-xs text-[#A855F7] font-semibold">
+            RSVP operations
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
-            Attendee Registrations
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+            Attendee registrations
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Manage two-step verified student registrations and Meetup confirmations.
@@ -143,7 +143,7 @@ export const AdminRegistrations = () => {
       {/* Filter / Search Bar */}
       <div className="bg-[#1B2230] border border-white/15 p-4 flex flex-col md:flex-row items-center gap-4">
         <div className="relative flex-1 w-full">
-          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={search}
@@ -194,11 +194,11 @@ export const AdminRegistrations = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#11151D] border-b border-white/10 text-[10px] uppercase text-text-muted tracking-wider">
-                  <th className="py-3 px-4">Participant Details</th>
+                <tr className="bg-[#11151D] border-b border-white/10 text-xs font-semibold text-text-muted">
+                  <th className="py-3 px-4">Participant details</th>
                   <th className="py-3 px-4">Event</th>
-                  <th className="py-3 px-4">Roll Number</th>
-                  <th className="py-3 px-4">Meetup Confirmed</th>
+                  <th className="py-3 px-4">Roll number</th>
+                  <th className="py-3 px-4">Meetup confirmed</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -208,7 +208,7 @@ export const AdminRegistrations = () => {
                   <tr key={reg._id} className="hover:bg-white/[0.02] transition-colors">
                     <td className="py-3 px-4">
                       <div className="font-bold text-white text-sm">{reg.participantName}</div>
-                      <div className="text-[11px] text-text-muted">{reg.email}</div>
+                      <div className="text-xs text-text-muted">{reg.email}</div>
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
@@ -222,7 +222,7 @@ export const AdminRegistrations = () => {
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 text-[9px] uppercase font-bold border ${
+                      <span className={`px-2 py-0.5 text-xs font-semibold border ${
                         reg.meetupConfirmed
                           ? 'border-green-500/40 text-green-400 bg-green-950/20'
                           : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
@@ -232,7 +232,7 @@ export const AdminRegistrations = () => {
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="uppercase text-[10px] text-[#A855F7] font-bold">
+                      <span className="text-xs text-[#A855F7] font-semibold capitalize">
                         {reg.status || 'Active'}
                       </span>
                     </td>
@@ -241,7 +241,7 @@ export const AdminRegistrations = () => {
                       <select
                         value={reg.status || 'confirmed'}
                         onChange={(e) => handleStatusChange(reg._id, e.target.value)}
-                        className="bg-[#11151D] border border-white/15 px-2 py-1 text-white text-[11px] focus:outline-none focus:border-[#A855F7]"
+                        className="bg-[#11151D] border border-white/15 px-2 py-1 text-white text-xs focus:outline-none focus:border-[#A855F7]"
                       >
                         <option value="confirmed">Confirmed</option>
                         <option value="pending">Pending</option>

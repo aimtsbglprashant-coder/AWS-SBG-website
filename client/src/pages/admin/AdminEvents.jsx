@@ -18,6 +18,7 @@ import {
   X
 } from 'lucide-react';
 import api from '../../api/axios';
+import { ImageUploadField } from '../../components/common/ImageUploadField';
 
 export const AdminEvents = () => {
   const [events, setEvents] = useState([]);
@@ -45,7 +46,8 @@ export const AdminEvents = () => {
     meetupUrl: '',
     capacity: 100,
     publicationStatus: 'published',
-    bannerUrl: '',
+    coverImage: '',
+    innerPosterImage: '',
     speaker: {
       name: '',
       title: '',
@@ -90,19 +92,20 @@ export const AdminEvents = () => {
       description: ev.description || '',
       category: ev.category || 'Cloud Architecture',
       eventDate: ev.eventDate ? ev.eventDate.split('T')[0] : '',
-      time: ev.time || '',
+      time: ev.startTime || ev.time || '',
       venue: ev.venue || '',
-      mode: ev.mode || 'Offline',
-      meetupUrl: ev.meetupUrl || '',
+      mode: ev.eventMode || ev.mode || 'Offline',
+      meetupUrl: ev.meetupRegistrationUrl || ev.meetupUrl || '',
       capacity: ev.capacity || 100,
       publicationStatus: ev.publicationStatus || 'published',
-      bannerUrl: ev.bannerUrl || '',
+      coverImage: ev.coverImage || ev.bannerUrl || '',
+      innerPosterImage: ev.innerPosterImage || '',
       speaker: {
-        name: ev.speaker?.name || '',
-        title: ev.speaker?.title || '',
+        name: ev.speakerName || ev.speaker?.name || '',
+        title: ev.speakerDesignation || ev.speaker?.title || '',
         company: ev.speaker?.company || '',
         bio: ev.speaker?.bio || '',
-        avatarUrl: ev.speaker?.avatarUrl || ''
+        avatarUrl: ev.speakerImage || ev.speaker?.avatarUrl || ''
       }
     });
     setIsModalOpen(true);
@@ -126,7 +129,7 @@ export const AdminEvents = () => {
           fetchEvents();
         }
       } else {
-        const res = await api.post('/api/events/admin', formData);
+        const res = await api.post('/api/events/admin/create', formData);
         if (res.data?.success) {
           setSuccess(`Event "${formData.title}" published successfully.`);
           setIsModalOpen(false);
@@ -163,16 +166,16 @@ export const AdminEvents = () => {
   });
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <div className="space-y-6 font-sans text-xs">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-            Curriculum Operations
+          <span className="text-xs text-[#A855F7] font-semibold">
+            Curriculum operations
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
-            Events & Workshops
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+            Events & workshops
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Create, schedule, and manage technical sessions, Meetup URLs, and QR check-in assets.
@@ -184,7 +187,7 @@ export const AdminEvents = () => {
           className="btn-primary py-2.5 px-4"
         >
           <Plus className="w-4 h-4" />
-          <span>New Session</span>
+          <span>New session</span>
         </button>
       </div>
 
@@ -211,7 +214,7 @@ export const AdminEvents = () => {
       {/* Filter / Search Bar */}
       <div className="bg-[#1B2230] border border-white/15 p-4 flex flex-col sm:flex-row items-center gap-4">
         <div className="relative flex-1 w-full">
-          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={search}
@@ -249,9 +252,9 @@ export const AdminEvents = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#11151D] border-b border-white/10 text-[10px] uppercase text-text-muted tracking-wider">
-                  <th className="py-3 px-4">Event Details</th>
-                  <th className="py-3 px-4">Date & Mode</th>
+                <tr className="bg-[#11151D] border-b border-white/10 text-xs font-semibold text-text-muted">
+                  <th className="py-3 px-4">Event details</th>
+                  <th className="py-3 px-4">Date & mode</th>
                   <th className="py-3 px-4">Speaker</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -263,12 +266,12 @@ export const AdminEvents = () => {
                     <td className="py-3 px-4">
                       <div className="font-bold text-white text-sm">{ev.title}</div>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[10px] text-[#A855F7] px-1.5 py-0.2 border border-[#A855F7]/30 bg-[#A855F7]/10">
+                        <span className="text-xs text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
                           {ev.category}
                         </span>
-                        {ev.meetupUrl && (
+                        {(ev.meetupRegistrationUrl || ev.meetupUrl) && (
                           <a
-                            href={ev.meetupUrl}
+                            href={ev.meetupRegistrationUrl || ev.meetupUrl}
                             target="_blank"
                             rel="noreferrer"
                             className="text-text-muted hover:text-white flex items-center gap-1"
@@ -283,16 +286,16 @@ export const AdminEvents = () => {
                       <div className="text-white font-bold">
                         {ev.eventDate ? new Date(ev.eventDate).toLocaleDateString() : 'TBD'}
                       </div>
-                      <div className="text-[10px] text-text-muted">{ev.mode} • {ev.time || 'TBD'}</div>
+                      <div className="text-xs text-text-muted">{ev.eventMode || ev.mode || 'TBD'} • {ev.startTime || ev.time || 'TBD'}</div>
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="text-white">{ev.speaker?.name || 'TBD'}</div>
-                      <div className="text-[10px] text-text-muted">{ev.speaker?.title || 'Instructor'}</div>
+                      <div className="text-white">{ev.speakerName || ev.speaker?.name || 'TBD'}</div>
+                      <div className="text-xs text-text-muted">{ev.speakerDesignation || ev.speaker?.title || 'Instructor'}</div>
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 text-[9px] uppercase font-bold border ${
+                      <span className={`px-2 py-0.5 text-xs font-semibold capitalize border ${
                         ev.publicationStatus === 'published'
                           ? 'border-green-500/40 text-green-400 bg-green-950/20'
                           : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
@@ -339,10 +342,10 @@ export const AdminEvents = () => {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1B2230] border border-white/20 p-6 max-w-sm w-full text-center space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-white/10">
-              <h3 className="font-bold text-white uppercase text-sm">Attendance QR Code</h3>
+              <h3 className="font-display font-bold text-white text-sm">Attendance QR code</h3>
               <button onClick={() => setQrModalEvent(null)}><X className="w-4 h-4 text-text-muted" /></button>
             </div>
-            <p className="text-[11px] text-text-secondary">{qrModalEvent.title}</p>
+            <p className="text-xs text-text-secondary">{qrModalEvent.title}</p>
             {qrModalEvent.qrCode ? (
               <div className="p-3 bg-white inline-block">
                 <img src={qrModalEvent.qrCode} alt="Attendance QR" className="w-48 h-48 mx-auto" />
@@ -367,15 +370,15 @@ export const AdminEvents = () => {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h2 className="font-bold text-base text-white uppercase">
-                {editingEventId ? 'Edit Session Dossier' : 'Schedule New Session'}
+              <h2 className="font-display font-bold text-base text-white">
+                {editingEventId ? 'Edit session overview' : 'Schedule new session'}
               </h2>
               <button onClick={() => setIsModalOpen(false)}><X className="w-5 h-5 text-text-muted" /></button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Session Title *</label>
+                <label className="block font-medium text-text-secondary mb-1">Session title *</label>
                 <input
                   type="text"
                   required
@@ -388,7 +391,7 @@ export const AdminEvents = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Category</label>
+                  <label className="block font-medium text-text-secondary mb-1">Category</label>
                   <input
                     type="text"
                     value={formData.category}
@@ -397,7 +400,7 @@ export const AdminEvents = () => {
                   />
                 </div>
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Format Mode</label>
+                  <label className="block font-medium text-text-secondary mb-1">Format mode</label>
                   <select
                     value={formData.mode}
                     onChange={(e) => setFormData({ ...formData, mode: e.target.value })}
@@ -412,7 +415,7 @@ export const AdminEvents = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Event Date</label>
+                  <label className="block font-medium text-text-secondary mb-1">Event date</label>
                   <input
                     type="date"
                     value={formData.eventDate}
@@ -421,7 +424,7 @@ export const AdminEvents = () => {
                   />
                 </div>
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Time Range</label>
+                  <label className="block font-medium text-text-secondary mb-1">Time range</label>
                   <input
                     type="text"
                     value={formData.time}
@@ -433,7 +436,7 @@ export const AdminEvents = () => {
               </div>
 
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Venue / Physical Location</label>
+                <label className="block font-medium text-text-secondary mb-1">Venue / physical location</label>
                 <input
                   type="text"
                   value={formData.venue}
@@ -443,7 +446,7 @@ export const AdminEvents = () => {
               </div>
 
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Official Meetup RSVP URL</label>
+                <label className="block font-medium text-text-secondary mb-1">Official Meetup RSVP URL</label>
                 <input
                   type="url"
                   value={formData.meetupUrl}
@@ -453,8 +456,33 @@ export const AdminEvents = () => {
                 />
               </div>
 
+              {/* Event Posters (Outer & Inner) */}
+              <div className="space-y-4">
+                <div className="text-xs font-semibold text-white">Event posters</div>
+
+                <ImageUploadField
+                  label="Outer poster URL (Events list card)"
+                  hint="1200 × 400 px (3:1)"
+                  folderKey="banners"
+                  value={formData.coverImage}
+                  onChange={(url) => setFormData((prev) => ({ ...prev, coverImage: url }))}
+                  placeholder="https://res.cloudinary.com/... (recommended 1200 x 400 px wide banner)"
+                  previewLayout="wide-3-1"
+                />
+
+                <ImageUploadField
+                  label="Inner poster URL (Event detail page)"
+                  hint="1600 × 800 px (2:1)"
+                  folderKey="events"
+                  value={formData.innerPosterImage}
+                  onChange={(url) => setFormData((prev) => ({ ...prev, innerPosterImage: url }))}
+                  placeholder="https://res.cloudinary.com/... (recommended 1600 x 800 px landscape poster)"
+                  previewLayout="wide-2-1"
+                />
+              </div>
+
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Session Description</label>
+                <label className="block font-medium text-text-secondary mb-1">Session description</label>
                 <textarea
                   rows={3}
                   value={formData.description}
@@ -476,7 +504,7 @@ export const AdminEvents = () => {
                   disabled={submitting}
                   className="btn-primary py-2 px-5 text-xs"
                 >
-                  {submitting ? 'Saving...' : 'Save Session'}
+                  {submitting ? 'Saving...' : 'Save session'}
                 </button>
               </div>
             </form>

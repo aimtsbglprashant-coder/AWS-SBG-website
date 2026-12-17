@@ -74,23 +74,23 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
 
         {/* Header */}
         <div className="mb-6">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#1B2230] border border-white/10 font-mono text-xs uppercase tracking-wider text-[#A855F7] mb-2">
-            <span>WEEK {quiz.weekNumber}</span>
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#1B2230] border border-white/10 font-sans text-xs font-medium text-[#A855F7] mb-2">
+            <span>Week {quiz.weekNumber}</span>
             <span>•</span>
-            <span>{quiz.category || 'AWS CHALLENGE'}</span>
+            <span>{quiz.category || 'AWS challenge'}</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-mono font-bold text-white uppercase tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-white tracking-tight">
             {quiz.title}
           </h2>
-          <div className="flex items-center gap-4 text-xs font-mono text-text-secondary mt-2">
+          <div className="flex items-center gap-4 text-xs font-sans text-text-secondary mt-2">
             <span className="flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-[#FF9800]" />
-              {quiz.durationMinutes} Minutes
+              {quiz.durationMinutes} minutes
             </span>
             <span>•</span>
-            <span>{quiz.totalQuestions || (quiz.questions ? quiz.questions.length : 0)} Questions</span>
+            <span>{quiz.totalQuestions || (quiz.questions ? quiz.questions.length : 0)} questions</span>
             <span>•</span>
-            <span className="text-emerald-400 font-semibold">{quiz.difficulty || 'All Levels'}</span>
+            <span className="text-emerald-400 font-semibold">{quiz.difficulty || 'All levels'}</span>
           </div>
         </div>
 
@@ -100,8 +100,8 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
             <div className="flex items-start gap-3">
               <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <p className="font-mono text-xs font-bold uppercase tracking-wide text-amber-400 mb-1">
-                  Single Attempt Enforced
+                <p className="font-display text-xs font-bold text-amber-400 mb-1">
+                  Single attempt enforced
                 </p>
                 <p className="text-xs leading-relaxed text-amber-200/90 mb-3">
                   {duplicateAttempt.message ||
@@ -114,9 +114,9 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
                         onClose();
                         navigate(`/quizzes/${quiz._id}/result/${duplicateAttempt.attemptId}`);
                       }}
-                      className="px-3 py-1.5 bg-[#A855F7] hover:bg-[#9333EA] text-white font-mono text-xs uppercase font-bold tracking-wider transition-colors inline-flex items-center gap-1.5"
+                      className="px-3 py-1.5 bg-[#A855F7] hover:bg-[#9333EA] text-white font-sans text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
                     >
-                      View Your Scorecard
+                      View your scorecard
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -125,26 +125,26 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
                       onClose();
                       navigate(`/quizzes/${quiz._id}/leaderboard`);
                     }}
-                    className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white font-mono text-xs uppercase font-bold tracking-wider transition-colors"
+                    className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white font-sans text-xs font-semibold transition-colors"
                   >
-                    View Leaderboard
+                    View leaderboard
                   </button>
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          <div className="p-3.5 bg-[#1B2230]/60 border border-white/10 text-xs text-text-secondary font-mono mb-6 flex items-start gap-2.5">
+          <div className="p-3.5 bg-[#1B2230]/60 border border-white/10 text-xs text-text-secondary font-sans mb-6 flex items-start gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#A855F7] shrink-0 mt-0.5" />
             <span>
-              No student login or account creation needed. Please verify your official College Roll Number as results and certificates are linked to it.
+              No student login or account creation needed. Please verify your official college roll number as results and certificates are linked to it.
             </span>
           </div>
         )}
 
         {/* Error message */}
         {error && (
-          <div className="mb-4 p-3 bg-red-950/40 border border-red-500/40 text-red-200 text-xs font-mono flex items-center gap-2">
+          <div className="mb-4 p-3 bg-red-950/40 border border-red-500/40 text-red-200 text-xs font-sans flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
             <span>{error}</span>
           </div>
@@ -153,8 +153,8 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5">
-              Full Name (As for Certificate) *
+            <label className="block text-xs font-sans font-medium text-text-secondary mb-1.5">
+              Full name (as for certificate) *
             </label>
             <div className="relative">
               <User className="absolute left-3 top-3 w-4 h-4 text-text-secondary" />
@@ -164,7 +164,7 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
                 value={formData.fullName}
                 onChange={handleChange}
                 placeholder="e.g. Aditya Srivastava"
-                className="w-full bg-[#1B2230] border border-white/20 text-white text-sm pl-9 pr-3 py-2.5 focus:border-[#A855F7] focus:outline-none font-mono"
+                className="w-full bg-[#1B2230] border border-white/20 text-white text-sm pl-9 pr-3 py-2.5 focus:border-[#A855F7] focus:outline-none font-sans"
                 required
                 disabled={submitting}
               />
@@ -172,8 +172,8 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5">
-              College Roll Number *
+            <label className="block text-xs font-sans font-medium text-text-secondary mb-1.5">
+              College roll number *
             </label>
             <div className="relative">
               <Hash className="absolute left-3 top-3 w-4 h-4 text-text-secondary" />
@@ -183,19 +183,19 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
                 value={formData.rollNumber}
                 onChange={handleChange}
                 placeholder="e.g. 2100520100045"
-                className="w-full bg-[#1B2230] border border-white/20 text-white text-sm pl-9 pr-3 py-2.5 focus:border-[#A855F7] focus:outline-none font-mono uppercase"
+                className="w-full bg-[#1B2230] border border-white/20 text-white text-sm pl-9 pr-3 py-2.5 focus:border-[#A855F7] focus:outline-none font-sans"
                 required
                 disabled={submitting}
               />
             </div>
-            <p className="text-[10px] text-text-secondary font-mono mt-1">
+            <p className="text-xs text-text-muted font-sans mt-1">
               Used to enforce 1 attempt per student and verify identity.
             </p>
           </div>
 
           <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-text-secondary mb-1.5">
-              Email Address *
+            <label className="block text-xs font-sans font-medium text-text-secondary mb-1.5">
+              Email address *
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-3 w-4 h-4 text-text-secondary" />
@@ -205,7 +205,7 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="e.g. aditya@aimt.edu.in"
-                className="w-full bg-[#1B2230] border border-white/20 text-white text-sm pl-9 pr-3 py-2.5 focus:border-[#A855F7] focus:outline-none font-mono"
+                className="w-full bg-[#1B2230] border border-white/20 text-white text-sm pl-9 pr-3 py-2.5 focus:border-[#A855F7] focus:outline-none font-sans"
                 required
                 disabled={submitting}
               />
@@ -218,7 +218,7 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2 border border-white/20 font-mono text-xs uppercase tracking-wider text-text-secondary hover:text-white hover:bg-white/5 transition-colors"
+              className="px-4 py-2 border border-white/20 font-sans text-xs font-medium text-text-secondary hover:text-white hover:bg-white/5 transition-colors"
             >
               Cancel
             </button>
@@ -226,16 +226,16 @@ export const QuizRegistrationModal = ({ quiz, isOpen, onClose }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] hover:opacity-90 text-white font-mono text-xs uppercase font-bold tracking-wider transition-opacity flex items-center gap-2 disabled:opacity-50"
+              className="px-6 py-2.5 bg-gradient-to-r from-[#A855F7] to-[#EC45E8] hover:opacity-90 text-white font-sans text-sm font-semibold transition-opacity flex items-center gap-2 disabled:opacity-50"
             >
               {submitting ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Preparing Engine...</span>
+                  <span>Preparing engine...</span>
                 </>
               ) : (
                 <>
-                  <span>Begin Quiz</span>
+                  <span>Begin quiz</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

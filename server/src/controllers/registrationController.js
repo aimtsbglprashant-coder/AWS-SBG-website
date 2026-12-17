@@ -1,4 +1,5 @@
 import { registrationService } from '../services/registrationService.js';
+import { qrAttendanceService } from '../services/qrAttendanceService.js';
 import { EventRegistration } from '../models/EventRegistration.js';
 import { Event } from '../models/Event.js';
 import { logActivity } from '../services/activityLogger.js';
@@ -67,7 +68,16 @@ export const registrationController = {
       return res.status(200).json({
         success: true,
         message: "You're all set! Your registration has been submitted successfully.",
-        registration: result.registration
+        registration: {
+          _id: result.registration._id,
+          eventId: result.registration.eventId?._id || result.registration.eventId,
+          participantName: result.registration.participantName,
+          email: result.registration.email,
+          rollNumber: result.registration.rollNumber,
+          registrationStatus: result.registration.registrationStatus,
+          confirmedAt: result.registration.confirmedAt
+        },
+        pass: result.pass
       });
     } catch (error) {
       return res.status(400).json({
@@ -85,7 +95,9 @@ export const registrationController = {
       const { registrationId } = req.query;
       if (!registrationId) return res.status(400).json({ success: false, message: 'Registration ID required' });
 
-      const registration = await EventRegistration.findById(registrationId).populate('eventId', 'title eventDate venue');
+      const registration = await EventRegistration.findById(registrationId)
+        .select('-continuationTokenHash -attendanceTokenHash -attendanceQrDataUrl')
+        .populate('eventId', 'title eventDate venue');
       if (!registration) return res.status(404).json({ success: false, message: 'Registration not found' });
 
       return res.status(200).json({
@@ -95,6 +107,34 @@ export const registrationController = {
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
+   * Public: Retrieve or generate participant's QR pass for a confirmed registration
+   */
+  async getPass(req, res) {
+    try {
+      const eventId = req.params.id || req.body.eventId;
+      const { email, rollNumber, registrationId, continuationToken } = req.body;
+
+      const pass = await qrAttendanceService.getParticipantPass({
+        eventId,
+        email,
+        rollNumber,
+        registrationId,
+        continuationToken
+      });
+
+      return res.status(200).json({
+        success: true,
+        pass
+      });
+    } catch (error) {
+      return res.status(error.statusCode || 400).json({
+        success: false,
+        message: error.message
+      });
     }
   },
 
@@ -120,6 +160,7 @@ export const registrationController = {
 
       const [registrations, total] = await Promise.all([
         EventRegistration.find(query)
+          .select('-continuationTokenHash -attendanceTokenHash -attendanceQrDataUrl')
           .populate('eventId', 'title eventDate venue')
           .sort({ createdAt: -1 })
           .skip(skip)

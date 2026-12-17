@@ -212,16 +212,16 @@ export const AdminCertifications = () => {
   });
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <div className="space-y-6 font-sans text-xs">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-            CertifyHub Core Engine
+          <span className="text-xs text-[#A855F7] font-semibold">
+            CertifyHub core engine
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
-            E-Certificates Registry
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+            E-certificates registry
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Issue, replace, verify, and stream PDF credentials directly from MongoDB GridFS.
@@ -248,7 +248,7 @@ export const AdminCertifications = () => {
                 : 'bg-[#1B2230] border-white/15 text-text-secondary hover:text-white'
             }`}
           >
-            Issue Single
+            Issue single
           </button>
           <button
             onClick={() => setActiveTab('bulk')}
@@ -288,7 +288,7 @@ export const AdminCertifications = () => {
         <div className="space-y-4">
           <div className="bg-[#1B2230] border border-white/15 p-4 flex flex-col md:flex-row items-center gap-4">
             <div className="relative flex-1 w-full">
-              <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+              <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
               <input
                 type="text"
                 value={search}
@@ -334,10 +334,10 @@ export const AdminCertifications = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#11151D] border-b border-white/10 text-[10px] uppercase text-text-muted tracking-wider">
+                    <tr className="bg-[#11151D] border-b border-white/10 text-xs font-semibold text-text-muted">
                       <th className="py-3 px-4">Recipient</th>
                       <th className="py-3 px-4">Event</th>
-                      <th className="py-3 px-4">Roll Number</th>
+                      <th className="py-3 px-4">Roll number</th>
                       <th className="py-3 px-4">Type</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
@@ -347,7 +347,7 @@ export const AdminCertifications = () => {
                       <tr key={cert._id} className="hover:bg-white/[0.02] transition-colors">
                         <td className="py-3 px-4">
                           <div className="font-bold text-white text-sm">{cert.participantName}</div>
-                          <div className="text-[10px] text-text-muted">{cert.email}</div>
+                          <div className="text-xs text-text-muted">{cert.email}</div>
                         </td>
 
                         <td className="py-3 px-4 whitespace-nowrap">
@@ -361,7 +361,7 @@ export const AdminCertifications = () => {
                         </td>
 
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className="text-[10px] text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
+                          <span className="text-xs text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
                             {cert.certificateType || 'Participation'}
                           </span>
                         </td>
@@ -422,7 +422,7 @@ export const AdminCertifications = () => {
       {activeTab === 'single' && (
         <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 max-w-2xl space-y-5">
           <div className="pb-3 border-b border-white/10">
-            <h2 className="font-bold text-base text-white uppercase">Issue Individual Credential</h2>
+            <h2 className="font-display font-bold text-base text-white">Issue individual credential</h2>
             <p className="text-xs text-text-secondary mt-0.5">
               Generates or uploads an official certificate document stored directly in MongoDB GridFS.
             </p>
@@ -430,7 +430,7 @@ export const AdminCertifications = () => {
 
           <form onSubmit={handleSingleUpload} className="space-y-4">
             <div>
-              <label className="block uppercase text-text-secondary mb-1">Target Event *</label>
+              <label className="block font-medium text-text-secondary mb-1">Target event *</label>
               <select
                 value={singleEventId}
                 onChange={(e) => setSingleEventId(e.target.value)}
@@ -444,7 +444,7 @@ export const AdminCertifications = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Recipient Name *</label>
+                <label className="block font-medium text-text-secondary mb-1">Recipient name *</label>
                 <input
                   type="text"
                   required
@@ -456,7 +456,7 @@ export const AdminCertifications = () => {
               </div>
 
               <div>
-                <label className="block uppercase text-text-secondary mb-1">College Roll Number *</label>
+                <label className="block font-medium text-text-secondary mb-1">College roll number *</label>
                 <input
                   type="text"
                   required
@@ -469,7 +469,7 @@ export const AdminCertifications = () => {
             </div>
 
             <div>
-              <label className="block uppercase text-text-secondary mb-1">Email Address *</label>
+              <label className="block font-medium text-text-secondary mb-1">Email address *</label>
               <input
                 type="email"
                 required
@@ -481,7 +481,7 @@ export const AdminCertifications = () => {
             </div>
 
             <div>
-              <label className="block uppercase text-text-secondary mb-1">Certificate Type</label>
+              <label className="block font-medium text-text-secondary mb-1">Certificate type</label>
               <select
                 value={singleType}
                 onChange={(e) => setSingleType(e.target.value)}
@@ -494,8 +494,8 @@ export const AdminCertifications = () => {
             </div>
 
             <div>
-              <label className="block uppercase text-text-secondary mb-1">
-                Custom PDF File (Optional - Will Auto-Generate if Omitted)
+              <label className="block font-medium text-text-secondary mb-1">
+                Custom PDF file (optional - will auto-generate if omitted)
               </label>
               <input
                 type="file"
@@ -511,7 +511,7 @@ export const AdminCertifications = () => {
                 disabled={singleUploading}
                 className="btn-primary py-2.5 px-6 text-xs"
               >
-                {singleUploading ? 'Generating Credential...' : 'Publish Credential'}
+                {singleUploading ? 'Generating credential...' : 'Publish credential'}
               </button>
             </div>
           </form>
@@ -522,7 +522,7 @@ export const AdminCertifications = () => {
       {activeTab === 'bulk' && (
         <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 max-w-2xl space-y-5">
           <div className="pb-3 border-b border-white/10">
-            <h2 className="font-bold text-base text-white uppercase">Batch Certificate Ingestion</h2>
+            <h2 className="font-display font-bold text-base text-white">Batch certificate ingestion</h2>
             <p className="text-xs text-text-secondary mt-0.5">
               Upload a ZIP archive of pre-generated PDFs matching roll numbers, with an optional metadata CSV.
             </p>
@@ -530,7 +530,7 @@ export const AdminCertifications = () => {
 
           <form onSubmit={handleBulkUpload} className="space-y-4">
             <div>
-              <label className="block uppercase text-text-secondary mb-1">Target Event *</label>
+              <label className="block font-medium text-text-secondary mb-1">Target event *</label>
               <select
                 value={bulkEventId}
                 onChange={(e) => setBulkEventId(e.target.value)}
@@ -543,7 +543,7 @@ export const AdminCertifications = () => {
             </div>
 
             <div>
-              <label className="block uppercase text-text-secondary mb-1">ZIP File Archive *</label>
+              <label className="block font-medium text-text-secondary mb-1">ZIP file archive *</label>
               <input
                 type="file"
                 required
@@ -551,11 +551,11 @@ export const AdminCertifications = () => {
                 onChange={(e) => setBulkZipFile(e.target.files[0] || null)}
                 className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white text-xs file:mr-4 file:py-1 file:px-3 file:border-0 file:text-xs file:bg-[#A855F7] file:text-white"
               />
-              <p className="text-[10px] text-text-muted mt-1">Files inside ZIP must be named: ROLLNUMBER.pdf (e.g. 210165010001.pdf)</p>
+              <p className="text-xs text-text-muted mt-1">Files inside ZIP must be named: ROLLNUMBER.pdf (e.g. 210165010001.pdf)</p>
             </div>
 
             <div>
-              <label className="block uppercase text-text-secondary mb-1">Metadata CSV (Optional)</label>
+              <label className="block font-medium text-text-secondary mb-1">Metadata CSV (optional)</label>
               <input
                 type="file"
                 accept=".csv"
@@ -570,16 +570,16 @@ export const AdminCertifications = () => {
                 disabled={bulkUploading}
                 className="btn-primary py-2.5 px-6 text-xs"
               >
-                {bulkUploading ? 'Processing Batch Ingestion...' : 'Upload Certificate Archive'}
+                {bulkUploading ? 'Processing batch ingestion...' : 'Upload certificate archive'}
               </button>
             </div>
           </form>
 
           {bulkReport && (
-            <div className="p-4 bg-[#11151D] border border-white/15 space-y-1 font-mono text-xs">
-              <div className="font-bold text-white uppercase">Batch Summary:</div>
-              <div className="text-green-400">Successfully Ingested: {bulkReport.successful || 0}</div>
-              <div className="text-red-400">Failed Records: {bulkReport.failed || 0}</div>
+            <div className="p-4 bg-[#11151D] border border-white/15 space-y-1 font-sans text-xs">
+              <div className="font-bold text-white">Batch summary:</div>
+              <div className="text-green-400">Successfully ingested: {bulkReport.successful || 0}</div>
+              <div className="text-red-400">Failed records: {bulkReport.failed || 0}</div>
             </div>
           )}
         </div>
@@ -590,7 +590,7 @@ export const AdminCertifications = () => {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-md w-full space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h2 className="font-bold text-sm text-white uppercase">Replace PDF Document</h2>
+              <h2 className="font-display font-bold text-base text-white">Replace PDF document</h2>
               <button onClick={() => setReplaceCert(null)}><X className="w-4 h-4 text-text-muted" /></button>
             </div>
 
@@ -600,7 +600,7 @@ export const AdminCertifications = () => {
 
             <form onSubmit={handleReplacePDF} className="space-y-4">
               <div>
-                <label className="block uppercase text-text-secondary mb-1">New PDF File *</label>
+                <label className="block font-medium text-text-secondary mb-1">New PDF file *</label>
                 <input
                   type="file"
                   required
@@ -623,7 +623,7 @@ export const AdminCertifications = () => {
                   disabled={replacing}
                   className="btn-primary py-2 px-5 text-xs"
                 >
-                  {replacing ? 'Updating...' : 'Confirm Replacement'}
+                  {replacing ? 'Updating...' : 'Confirm replacement'}
                 </button>
               </div>
             </form>

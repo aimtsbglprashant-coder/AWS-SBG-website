@@ -9,7 +9,7 @@ export const ThemeToggle = ({ className = '', showLabel = false }) => {
     <button
       type="button"
       onClick={toggleTheme}
-      className={`relative inline-flex items-center justify-center gap-2 px-2.5 py-1.5 font-mono text-xs uppercase tracking-wider transition-all select-none focus:outline-none border ${
+      className={`relative inline-flex items-center justify-center gap-2 px-2.5 py-1.5 font-sans text-xs font-medium tracking-normal transition-all select-none focus:outline-none border ${
         isDark
           ? 'bg-[#1B2230] hover:bg-[#242D40] text-text-secondary hover:text-white border-white/15 hover:border-[#FF9900]/50'
           : 'bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-300 hover:border-[#A855F7]/50 shadow-sm'
@@ -27,8 +27,8 @@ export const ThemeToggle = ({ className = '', showLabel = false }) => {
       </span>
 
       {showLabel && (
-        <span className="font-semibold text-[11px]">
-          {isDark ? 'LIGHT' : 'DARK'}
+        <span className="font-semibold text-xs">
+          {isDark ? 'Light' : 'Dark'}
         </span>
       )}
 

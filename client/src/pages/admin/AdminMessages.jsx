@@ -82,16 +82,16 @@ export const AdminMessages = () => {
   });
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <div className="space-y-6 font-sans text-xs">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-            Inquiry Dispatch
+          <span className="text-xs text-[#A855F7] font-semibold">
+            Inquiry dispatch
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
-            Contact Submissions
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+            Contact submissions
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Review incoming student queries, partnership proposals, and campus correspondence.
@@ -122,7 +122,7 @@ export const AdminMessages = () => {
       {/* Filter / Search Bar */}
       <div className="bg-[#1B2230] border border-white/15 p-4 flex flex-col md:flex-row items-center gap-4">
         <div className="relative flex-1 w-full">
-          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={search}
@@ -167,14 +167,14 @@ export const AdminMessages = () => {
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-white text-xs">{msg.name}</span>
-                  <span className="text-[10px] text-text-muted">
+                  <span className="text-xs text-text-muted">
                     {msg.createdAt ? new Date(msg.createdAt).toLocaleDateString() : 'Recent'}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#A855F7] font-bold truncate">
+                <div className="text-xs text-[#A855F7] font-semibold truncate">
                   {msg.subject || msg.category}
                 </div>
-                <p className="text-[11px] text-text-secondary line-clamp-1">{msg.message}</p>
+                <p className="text-xs text-text-secondary line-clamp-1">{msg.message}</p>
               </div>
             ))
           )}
@@ -186,14 +186,14 @@ export const AdminMessages = () => {
             <>
               <div className="flex items-start justify-between pb-4 border-b border-white/10">
                 <div className="space-y-1">
-                  <span className="text-[9px] text-[#A855F7] uppercase tracking-widest font-bold px-2 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
+                  <span className="text-xs text-[#A855F7] font-semibold px-2 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10 inline-block">
                     {selectedMessage.category}
                   </span>
-                  <h3 className="font-bold text-lg text-white uppercase mt-1">
-                    {selectedMessage.subject || 'Message Details'}
+                  <h3 className="font-display font-bold text-lg text-white mt-1">
+                    {selectedMessage.subject || 'Message details'}
                   </h3>
                   <div className="text-xs text-text-secondary">
-                    From: <span className="text-white font-bold">{selectedMessage.name}</span> ({selectedMessage.email})
+                    From: <span className="text-white font-semibold">{selectedMessage.name}</span> ({selectedMessage.email})
                   </div>
                 </div>
 
@@ -225,7 +225,7 @@ export const AdminMessages = () => {
                   className="btn-primary py-2 px-4 text-xs"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  <span>Reply via Email</span>
+                  <span>Reply via email</span>
                 </a>
               </div>
             </>

@@ -10,6 +10,7 @@ import {
   FolderPlus
 } from 'lucide-react';
 import api from '../../api/axios';
+import { ImageUploadField } from '../../components/common/ImageUploadField';
 
 export const AdminGallery = () => {
   const [albums, setAlbums] = useState([]);
@@ -139,16 +140,16 @@ export const AdminGallery = () => {
   };
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <div className="space-y-6 font-sans text-xs">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-            Visual Curations
+          <span className="text-xs text-[#A855F7] font-semibold">
+            Visual curations
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
-            Event Photo Gallery
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+            Event photo gallery
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Organize campus workshop albums, technical photo showcases, and builder archives.
@@ -161,7 +162,7 @@ export const AdminGallery = () => {
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
           >
             <FolderPlus className="w-3.5 h-3.5 text-[#FF9800]" />
-            <span>New Album</span>
+            <span>New album</span>
           </button>
           <button
             onClick={() => setIsPhotoModalOpen(true)}
@@ -169,7 +170,7 @@ export const AdminGallery = () => {
             className="btn-primary py-2 px-3 text-xs flex items-center gap-1.5 disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Photo</span>
+            <span>Add photo</span>
           </button>
         </div>
       </div>
@@ -199,8 +200,8 @@ export const AdminGallery = () => {
         
         {/* Left: Album Directory (Col 1-4) */}
         <div className="lg:col-span-4 bg-[#1B2230] border border-white/15 p-4 space-y-3">
-          <h3 className="text-xs uppercase font-bold text-white flex items-center gap-2 border-b border-white/10 pb-2">
-            <span>Published Albums ({albums.length})</span>
+          <h3 className="font-display text-xs font-bold text-white flex items-center gap-2 border-b border-white/10 pb-2">
+            <span>Published albums ({albums.length})</span>
           </h3>
 
           {loading ? (
@@ -220,8 +221,8 @@ export const AdminGallery = () => {
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <h4 className="uppercase truncate text-xs">{alb.title}</h4>
-                    <p className="text-[10px] text-text-muted">{alb.images?.length || 0} photos</p>
+                    <h4 className="font-display truncate text-xs font-semibold">{alb.title}</h4>
+                    <p className="text-xs text-text-muted">{alb.images?.length || 0} photos</p>
                   </div>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleDeleteAlbum(alb._id, alb.title); }}
@@ -241,7 +242,7 @@ export const AdminGallery = () => {
             <>
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div>
-                  <h3 className="font-bold text-base text-white uppercase">{selectedAlbum.title}</h3>
+                  <h3 className="font-display font-bold text-base text-white">{selectedAlbum.title}</h3>
                   <p className="text-xs text-text-secondary">{selectedAlbum.description || 'Archive collection'}</p>
                 </div>
                 <button
@@ -249,7 +250,7 @@ export const AdminGallery = () => {
                   className="btn-primary py-1.5 px-3 text-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Photo</span>
+                  <span>Add photo</span>
                 </button>
               </div>
 
@@ -297,13 +298,13 @@ export const AdminGallery = () => {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-md w-full space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h2 className="font-bold text-sm text-white uppercase">Create Event Album</h2>
+              <h2 className="font-display font-bold text-base text-white">Create event album</h2>
               <button onClick={() => setIsAlbumModalOpen(false)}><X className="w-4 h-4 text-text-muted" /></button>
             </div>
 
             <form onSubmit={handleCreateAlbum} className="space-y-4">
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Album Title *</label>
+                <label className="block font-medium text-text-secondary mb-1">Album title *</label>
                 <input
                   type="text"
                   required
@@ -314,19 +315,18 @@ export const AdminGallery = () => {
                 />
               </div>
 
-              <div>
-                <label className="block uppercase text-text-secondary mb-1">Cover Image URL</label>
-                <input
-                  type="url"
-                  value={albumForm.coverImage}
-                  onChange={(e) => setAlbumForm({ ...albumForm, coverImage: e.target.value })}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                />
-              </div>
+              <ImageUploadField
+                label="Cover image URL"
+                hint="JPEG, PNG, WebP, GIF (max 5 MB)"
+                folderKey="banners"
+                value={albumForm.coverImage}
+                onChange={(url) => setAlbumForm((prev) => ({ ...prev, coverImage: url }))}
+                placeholder="https://res.cloudinary.com/... or https://..."
+                previewLayout="wide-2-1"
+              />
 
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Description</label>
+                <label className="block font-medium text-text-secondary mb-1">Description</label>
                 <textarea
                   rows={2}
                   value={albumForm.description}
@@ -348,7 +348,7 @@ export const AdminGallery = () => {
                   disabled={submitting}
                   className="btn-primary py-2 px-5 text-xs"
                 >
-                  {submitting ? 'Creating...' : 'Create Album'}
+                  {submitting ? 'Creating...' : 'Create album'}
                 </button>
               </div>
             </form>
@@ -361,25 +361,24 @@ export const AdminGallery = () => {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-md w-full space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h2 className="font-bold text-sm text-white uppercase">Add Photograph</h2>
+              <h2 className="font-display font-bold text-base text-white">Add photograph</h2>
               <button onClick={() => setIsPhotoModalOpen(false)}><X className="w-4 h-4 text-text-muted" /></button>
             </div>
 
             <form onSubmit={handleAddPhoto} className="space-y-4">
-              <div>
-                <label className="block uppercase text-text-secondary mb-1">Image URL *</label>
-                <input
-                  type="url"
-                  required
-                  value={photoForm.imageUrl}
-                  onChange={(e) => setPhotoForm({ ...photoForm, imageUrl: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                />
-              </div>
+              <ImageUploadField
+                label="Photograph image URL"
+                hint="JPEG, PNG, WebP, GIF (max 5 MB)"
+                folderKey="events"
+                required
+                value={photoForm.imageUrl}
+                onChange={(url) => setPhotoForm((prev) => ({ ...prev, imageUrl: url }))}
+                placeholder="https://res.cloudinary.com/... or https://..."
+                previewLayout="wide-2-1"
+              />
 
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Caption / Description</label>
+                <label className="block font-medium text-text-secondary mb-1">Caption / description</label>
                 <input
                   type="text"
                   value={photoForm.caption}
@@ -402,7 +401,7 @@ export const AdminGallery = () => {
                   disabled={submitting}
                   className="btn-primary py-2 px-5 text-xs"
                 >
-                  {submitting ? 'Adding...' : 'Save Photograph'}
+                  {submitting ? 'Adding...' : 'Save photograph'}
                 </button>
               </div>
             </form>

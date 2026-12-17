@@ -36,7 +36,6 @@ import AdminTeam from '../pages/admin/AdminTeam';
 import AdminAchievements from '../pages/admin/AdminAchievements';
 import AdminGallery from '../pages/admin/AdminGallery';
 import AdminMessages from '../pages/admin/AdminMessages';
-import AdminContentSettings from '../pages/admin/AdminContentSettings';
 
 // Scroll to top helper
 export const ScrollToTop = () => {
@@ -69,7 +68,7 @@ export const ProtectedAdminRoute = ({ children }) => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#11151D] gap-4">
         <div className="w-10 h-10 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin"></div>
-        <p className="font-mono text-xs uppercase tracking-wider text-text-secondary">Validating Admin Credentials...</p>
+        <p className="font-sans text-xs text-text-secondary">Validating admin credentials...</p>
       </div>
     );
   }
@@ -85,11 +84,11 @@ export const ProtectedAdminRoute = ({ children }) => {
 export const NotFound = () => {
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center bg-grid-pattern">
-      <div className="inline-block bg-[#1B2230] border border-white/20 px-4 py-1.5 font-mono text-xs uppercase tracking-widest text-[#A855F7] mb-4">
-        HTTP 404 • Resource Not Located
+      <div className="inline-block bg-[#1B2230] border border-white/20 px-4 py-1.5 font-sans text-xs font-semibold text-[#A855F7] mb-4">
+        HTTP 404 • Resource not located
       </div>
-      <h1 className="text-4xl md:text-6xl font-mono font-bold uppercase text-white mb-4 tracking-tight">
-        PAGE LOST IN <span className="text-[#A855F7]">CLOUD.</span>
+      <h1 className="text-4xl md:text-6xl font-display font-bold text-white mb-4 tracking-tight">
+        Page lost in <span className="text-[#A855F7]">cloud.</span>
       </h1>
       <p className="text-text-secondary text-sm max-w-md font-normal mb-8 leading-relaxed">
         The AWS resource, laboratory quest, or route you requested does not exist or has been relocated to another availability zone.
@@ -98,7 +97,7 @@ export const NotFound = () => {
         href="/"
         className="btn-primary"
       >
-        <span>Return to Home Station</span>
+        <span>Return to home station</span>
       </a>
     </div>
   );
@@ -155,7 +154,6 @@ export const AppRoutes = () => {
           <Route path="achievements" element={<AdminAchievements />} />
           <Route path="gallery" element={<AdminGallery />} />
           <Route path="messages" element={<AdminMessages />} />
-          <Route path="settings" element={<AdminContentSettings />} />
         </Route>
       </Routes>
     </>
