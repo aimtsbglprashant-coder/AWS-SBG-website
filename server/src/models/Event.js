@@ -131,4 +131,6 @@ eventSchema.pre('validate', function (next) {
   next();
 });
 
+eventSchema.index({ publicationStatus: 1, eventDate: -1 });
+
 export const Event = mongoose.model('Event', eventSchema);

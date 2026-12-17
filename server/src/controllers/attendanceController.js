@@ -4,6 +4,7 @@ import { Attendance } from '../models/Attendance.js';
 import { EventRegistration } from '../models/EventRegistration.js';
 import { Event } from '../models/Event.js';
 import { logActivity } from '../services/activityLogger.js';
+import { responseCache } from '../utils/responseCache.js';
 
 const escapeCsvCell = (value) => {
   let str = String(value ?? '');
@@ -38,6 +39,8 @@ export const attendanceController = {
         userAgent: req.get('User-Agent')
       });
 
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
+
       return res.status(200).json({
         success: true,
         message: `Attendance verified successfully for ${result.attendance.participantName}!`,
@@ -68,6 +71,7 @@ export const attendanceController = {
       });
 
       if (result.success) {
+        responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
         await logActivity({
           action: 'ATTENDANCE_PASS_SCANNED',
           details: {
@@ -364,6 +368,8 @@ export const attendanceController = {
         details: { eventId, participantName, email, rollNumber },
         performedBy: req.admin._id
       });
+
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
 
       return res.status(201).json({
         success: true,

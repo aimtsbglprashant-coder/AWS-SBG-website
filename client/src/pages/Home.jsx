@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../api/axios';
 import { HeroSection } from '../components/home/HeroSection';
 import { WhatWeDoSection } from '../components/home/WhatWeDoSection';
 import { UpcomingEventsSection } from '../components/home/UpcomingEventsSection';
@@ -8,14 +9,64 @@ import { GalleryPreviewSection } from '../components/home/GalleryPreviewSection'
 import { CommunitySection } from '../components/home/CommunitySection';
 
 export const Home = () => {
+  const [homeLoading, setHomeLoading] = useState(true);
+  const [homeData, setHomeData] = useState({
+    stats: {
+      totalEvents: 0,
+      totalRegistrations: 0,
+      totalCertificates: 0,
+      totalAttendance: 0
+    },
+    upcoming: [],
+    past: [],
+    team: [],
+    galleryAlbums: []
+  });
+
+  useEffect(() => {
+    let active = true;
+    const loadHomeBootstrap = async () => {
+      try {
+        const res = await api.get('/api/dashboard/home');
+        if (active && res.data?.success) {
+          setHomeData({
+            stats: res.data.stats || homeData.stats,
+            upcoming: res.data.upcoming || [],
+            past: res.data.past || [],
+            team: res.data.team || [],
+            galleryAlbums: res.data.galleryAlbums || []
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load homepage data:', err);
+      } finally {
+        if (active) setHomeLoading(false);
+      }
+    };
+    loadHomeBootstrap();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div>
       <HeroSection />
-      <StatsSection />
+      <StatsSection initialStats={homeData.stats} />
       <WhatWeDoSection />
-      <UpcomingEventsSection />
-      <TeamPreviewSection />
-      <GalleryPreviewSection />
+      <UpcomingEventsSection
+        initialUpcoming={homeData.upcoming}
+        initialPast={homeData.past}
+        initialLoading={homeLoading}
+      />
+      <TeamPreviewSection
+        initialTeam={homeData.team}
+        initialLoading={homeLoading}
+      />
+      <GalleryPreviewSection
+        initialAlbums={homeData.galleryAlbums}
+        initialLoading={homeLoading}
+      />
       <CommunitySection />
     </div>
   );

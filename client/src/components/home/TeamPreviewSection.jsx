@@ -6,11 +6,17 @@ import { SectionHeading } from '../common/grid/SectionHeading';
 import { MemberPortrait } from '../common/MemberPortrait';
 import { LinkedInConnectButton } from '../common/LinkedInConnectButton';
 
-export const TeamPreviewSection = () => {
-  const [team, setTeam] = useState([]);
-  const [loading, setLoading] = useState(true);
+export const TeamPreviewSection = ({ initialTeam, initialLoading }) => {
+  const [team, setTeam] = useState(initialTeam || []);
+  const [loading, setLoading] = useState(initialLoading !== undefined ? initialLoading : true);
 
   useEffect(() => {
+    if (initialTeam !== undefined) {
+      setTeam(initialTeam);
+      setLoading(Boolean(initialLoading));
+      return;
+    }
+
     const fetchTeam = async () => {
       try {
         const res = await api.get('/api/team');
@@ -24,7 +30,7 @@ export const TeamPreviewSection = () => {
       }
     };
     fetchTeam();
-  }, []);
+  }, [initialTeam, initialLoading]);
 
   return (
     <section className="py-20 lg:py-24 bg-[#171C26] border-b border-white/15 bg-grid-pattern">

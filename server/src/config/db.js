@@ -71,21 +71,39 @@ export const connectDB = async (uri) => {
   try {
     let conn;
     try {
+      const poolOptions = {
+        maxPoolSize: 20,
+        minPoolSize: 2,
+        maxIdleTimeMS: 60000,
+        socketTimeoutMS: 20000,
+        compressors: ['zlib']
+      };
       conn = await mongoose.connect(mongoURI, {
-        serverSelectionTimeoutMS: 10000
+        serverSelectionTimeoutMS: 10000,
+        ...poolOptions
       });
     } catch (firstErr) {
       if (mongoURI.startsWith('mongodb+srv://') && /querySrv|ETIMEOUT|ENOTFOUND/i.test(firstErr.message)) {
         try {
           dns.setServers(['8.8.8.8', '1.1.1.1']);
           conn = await mongoose.connect(mongoURI, {
-            serverSelectionTimeoutMS: 8000
+            serverSelectionTimeoutMS: 8000,
+            maxPoolSize: 20,
+            minPoolSize: 2,
+            maxIdleTimeMS: 60000,
+            socketTimeoutMS: 20000,
+            compressors: ['zlib']
           });
         } catch (secondErr) {
           if (/querySrv|ETIMEOUT|ENOTFOUND/i.test(secondErr.message)) {
             const directUri = await resolveSrvToDirectUri(mongoURI);
             conn = await mongoose.connect(directUri, {
-              serverSelectionTimeoutMS: 10000
+              serverSelectionTimeoutMS: 10000,
+              maxPoolSize: 20,
+              minPoolSize: 2,
+              maxIdleTimeMS: 60000,
+              socketTimeoutMS: 20000,
+              compressors: ['zlib']
             });
           } else {
             throw secondErr;

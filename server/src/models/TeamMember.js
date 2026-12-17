@@ -89,4 +89,7 @@ const teamMemberSchema = new mongoose.Schema({
   }
 });
 
+teamMemberSchema.index({ isPublished: 1, category: 1, displayOrder: 1 });
+teamMemberSchema.index({ category: 1, teamId: 1, displayOrder: 1 });
+
 export const TeamMember = mongoose.model('TeamMember', teamMemberSchema);

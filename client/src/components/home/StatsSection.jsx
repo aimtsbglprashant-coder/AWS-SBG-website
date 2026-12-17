@@ -2,15 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, Users, Award, CheckCircle2 } from 'lucide-react';
 import api from '../../api/axios';
 
-export const StatsSection = () => {
-  const [stats, setStats] = useState({
-    totalEvents: 0,
-    totalRegistrations: 0,
-    totalCertificates: 0,
-    totalAttendance: 0
-  });
+export const StatsSection = ({ initialStats }) => {
+  const [stats, setStats] = useState(
+    initialStats || {
+      totalEvents: 0,
+      totalRegistrations: 0,
+      totalCertificates: 0,
+      totalAttendance: 0
+    }
+  );
 
   useEffect(() => {
+    if (initialStats !== undefined) {
+      setStats(initialStats);
+      return;
+    }
+
     const fetchStats = async () => {
       try {
         const res = await api.get('/api/dashboard/public-stats');
@@ -22,7 +29,7 @@ export const StatsSection = () => {
       }
     };
     fetchStats();
-  }, []);
+  }, [initialStats]);
 
   const statItems = [
     {

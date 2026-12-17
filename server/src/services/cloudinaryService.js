@@ -30,11 +30,26 @@ const createValidationError = (message, statusCode = 400) => {
   return err;
 };
 
-export const getCloudinaryCredentials = () => ({
-  cloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
-  apiKey: (process.env.CLOUDINARY_API_KEY || '').trim(),
-  apiSecret: (process.env.CLOUDINARY_API_SECRET || '').trim()
-});
+export const getCloudinaryCredentials = () => {
+  let cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+  let apiKey = (process.env.CLOUDINARY_API_KEY || '').trim();
+  let apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim();
+
+  if ((!cloudName || !apiKey || !apiSecret) && process.env.CLOUDINARY_URL) {
+    try {
+      const parsed = new URL(process.env.CLOUDINARY_URL.trim());
+      if (parsed.protocol === 'cloudinary:') {
+        cloudName = cloudName || decodeURIComponent(parsed.hostname || '');
+        apiKey = apiKey || decodeURIComponent(parsed.username || '');
+        apiSecret = apiSecret || decodeURIComponent(parsed.password || '');
+      }
+    } catch {
+      // Ignore malformed CLOUDINARY_URL fallback
+    }
+  }
+
+  return { cloudName, apiKey, apiSecret };
+};
 
 export const resolveAllowedFolder = (folderInput) => {
   if (!folderInput || typeof folderInput !== 'string') {

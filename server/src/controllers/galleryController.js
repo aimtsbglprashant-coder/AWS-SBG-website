@@ -1,25 +1,55 @@
 import { GalleryAlbum, GalleryImage } from '../models/Gallery.js';
+import { responseCache } from '../utils/responseCache.js';
 
 export const galleryController = {
   /**
-   * Public: List published albums with image preview
+   * Public: List published albums with batched image loading (no N+1 queries)
    */
   async getGallery(req, res) {
     try {
+      const isSummary = req.query.summary === '1';
+      const cacheKey = isSummary ? 'gallery:public:summary' : 'gallery:public:full';
+      const cached = responseCache.get(cacheKey);
+      if (cached) {
+        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+        return res.status(200).json(cached);
+      }
+
       const albums = await GalleryAlbum.find({ isPublished: true })
-        .populate('eventId', 'title eventDate')
+        .select('title description coverImage category imageCount eventId createdAt')
         .sort({ createdAt: -1 })
+        .limit(isSummary ? 6 : 50)
         .lean();
 
-      // Attach photos for each album
-      const albumsWithImages = await Promise.all(
-        albums.map(async (album) => {
-          const images = await GalleryImage.find({ albumId: album._id }).sort({ uploadedAt: -1 }).limit(12).lean();
-          return { ...album, images };
-        })
-      );
+      let albumsWithImages = albums;
+      if (!isSummary && albums.length > 0) {
+        const albumIds = albums.map((a) => a._id);
+        const allImages = await GalleryImage.find({ albumId: { $in: albumIds } })
+          .select('albumId title caption imageUrl category uploadedAt')
+          .sort({ uploadedAt: -1 })
+          .lean();
 
-      return res.status(200).json({ success: true, count: albums.length, albums: albumsWithImages });
+        const imagesByAlbum = new Map();
+        for (const img of allImages) {
+          const key = String(img.albumId);
+          const bucket = imagesByAlbum.get(key);
+          if (!bucket) {
+            imagesByAlbum.set(key, [img]);
+          } else if (bucket.length < 12) {
+            bucket.push(img);
+          }
+        }
+
+        albumsWithImages = albums.map((album) => ({
+          ...album,
+          images: imagesByAlbum.get(String(album._id)) || []
+        }));
+      }
+
+      const payload = { success: true, count: albums.length, albums: albumsWithImages };
+      responseCache.set(cacheKey, payload, 60000);
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+      return res.status(200).json(payload);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -70,6 +100,7 @@ export const galleryController = {
         isPublished: isPublished !== undefined ? isPublished : true
       });
 
+      responseCache.invalidateByPrefix('gallery:', 'home:');
       return res.status(201).json({ success: true, message: 'Album created', album });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -96,6 +127,7 @@ export const galleryController = {
 
       const count = await GalleryImage.countDocuments({ albumId });
       await GalleryAlbum.findByIdAndUpdate(albumId, { imageCount: count });
+      responseCache.invalidateByPrefix('gallery:', 'home:');
 
       return res.status(201).json({ success: true, message: 'Image added', image });
     } catch (error) {
@@ -117,6 +149,7 @@ export const galleryController = {
 
       const count = await GalleryImage.countDocuments({ albumId });
       await GalleryAlbum.findByIdAndUpdate(albumId, { imageCount: count });
+      responseCache.invalidateByPrefix('gallery:', 'home:');
 
       return res.status(200).json({ success: true, message: 'Image removed' });
     } catch (error) {
@@ -132,6 +165,7 @@ export const galleryController = {
       const { id } = req.params;
       await GalleryImage.deleteMany({ albumId: id });
       await GalleryAlbum.findByIdAndDelete(id);
+      responseCache.invalidateByPrefix('gallery:', 'home:');
       return res.status(200).json({ success: true, message: 'Album and all photos deleted' });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });

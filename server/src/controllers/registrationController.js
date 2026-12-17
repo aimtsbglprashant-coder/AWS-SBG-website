@@ -3,6 +3,7 @@ import { qrAttendanceService } from '../services/qrAttendanceService.js';
 import { EventRegistration } from '../models/EventRegistration.js';
 import { Event } from '../models/Event.js';
 import { logActivity } from '../services/activityLogger.js';
+import { responseCache } from '../utils/responseCache.js';
 
 export const registrationController = {
   /**
@@ -64,6 +65,8 @@ export const registrationController = {
         ipAddress: req.ip,
         userAgent: req.get('User-Agent')
       });
+
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
 
       return res.status(200).json({
         success: true,
@@ -235,6 +238,8 @@ export const registrationController = {
         reg.confirmedAt = new Date();
       }
       await reg.save();
+
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
 
       return res.status(200).json({ success: true, message: 'Status updated', registration: reg });
     } catch (error) {

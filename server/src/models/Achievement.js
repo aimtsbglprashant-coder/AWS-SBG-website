@@ -44,4 +44,6 @@ const achievementSchema = new mongoose.Schema({
   }
 });
 
+achievementSchema.index({ isPublished: 1, date: -1 });
+
 export const Achievement = mongoose.model('Achievement', achievementSchema);

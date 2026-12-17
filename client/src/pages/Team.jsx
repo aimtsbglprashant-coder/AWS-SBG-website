@@ -80,6 +80,7 @@ export const Team = () => {
                         src={member.profileImage}
                         name={member.name}
                         accent={accent}
+                        eager
                         className="w-24 h-28 sm:w-28 sm:h-32 shrink-0"
                         initialsClassName="text-2xl"
                       />
