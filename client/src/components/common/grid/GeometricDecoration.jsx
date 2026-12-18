@@ -33,16 +33,43 @@ export const GeometricDecoration = ({ className = '', variant = 'hero' }) => {
 
   if (variant === 'split') {
     return (
-      <div className={`grid grid-cols-3 gap-3 max-w-[280px] ${className}`}>
-        <div className="col-span-2 row-span-2 aspect-square bg-[#A855F7] border border-white/20 p-4 flex flex-col justify-between shadow-glow-purple/20">
-          <span className="font-mono text-[10px] tracking-widest text-white/90 uppercase font-bold">AWS SBG</span>
-          <span className="font-mono text-2xl font-bold text-white tracking-tight">AIMT</span>
+      <div className={`w-full max-w-[380px] bg-[#11151D] border border-white/15 p-4 sm:p-5 ${className}`}>
+        <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10 font-sans text-xs">
+          <span className="text-text-secondary font-semibold">AIMT Chapter Matrix</span>
+          <span className="text-[#A855F7] font-semibold">AWS SBG</span>
         </div>
-        <div className="aspect-square bg-[#1B2230] border border-white/15" />
-        <div className="aspect-square bg-[#EC45E8]" />
-        <div className="aspect-square bg-[#11151D] border border-white/10" />
-        <div className="aspect-square bg-[#FF9800]" />
-        <div className="aspect-square border border-white/20 bg-white/[0.02]" />
+        <div className="grid grid-cols-3 gap-3">
+          <div className="col-span-2 row-span-2 aspect-square bg-[#A855F7] border border-white/20 p-5 flex flex-col justify-between shadow-glow-purple/20">
+            <div className="flex items-start justify-between">
+              <span className="font-sans text-xs tracking-wide text-white/95 font-semibold">Student Builder Group</span>
+              <AwsGlyph className="w-7 h-auto text-white shrink-0 ml-2" />
+            </div>
+            <div>
+              <span className="font-display text-3xl font-bold text-white tracking-tight block leading-none">AIMT</span>
+              <span className="font-sans text-xs text-white/90 mt-1.5 block">Lucknow Chapter</span>
+            </div>
+          </div>
+          <div className="aspect-square bg-[#1B2230] border border-[#A855F7]/40 p-2.5 flex flex-col justify-between">
+            <span className="w-1.5 h-1.5 bg-[#A855F7]" />
+            <span className="font-sans text-xs font-semibold text-white">Cloud</span>
+          </div>
+          <div className="aspect-square bg-[#EC45E8] p-2.5 flex flex-col justify-between">
+            <span className="w-1.5 h-1.5 border border-white/80" />
+            <span className="font-sans text-xs font-bold text-white">GenAI</span>
+          </div>
+          <div className="aspect-square bg-[#1B2230] border border-white/15 p-2.5 flex flex-col justify-between">
+            <span className="w-1.5 h-1.5 bg-[#A855F7]" />
+            <span className="font-sans text-xs font-semibold text-text-secondary">Labs</span>
+          </div>
+          <div className="aspect-square bg-[#FF9800] p-2.5 flex flex-col justify-between">
+            <span className="w-1.5 h-1.5 bg-black/70" />
+            <span className="font-sans text-xs font-bold text-black">CSE</span>
+          </div>
+          <div className="aspect-square border border-white/20 bg-white/[0.03] p-2.5 flex flex-col justify-between">
+            <span className="w-1.5 h-1.5 bg-[#EC45E8]" />
+            <span className="font-sans text-xs font-semibold text-text-secondary">2026</span>
+          </div>
+        </div>
       </div>
     );
   }

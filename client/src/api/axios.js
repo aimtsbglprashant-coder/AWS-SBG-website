@@ -21,7 +21,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('aws_sbg_admin_token');
+  const token = sessionStorage.getItem('aws_sbg_admin_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -29,6 +29,19 @@ api.interceptors.request.use((config) => {
 }, (error) => {
   return Promise.reject(error);
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const reqUrl = error.config?.url || '';
+    if (status === 401 && !reqUrl.includes('/api/admin/login')) {
+      sessionStorage.removeItem('aws_sbg_admin_token');
+      localStorage.removeItem('aws_sbg_admin_token');
+    }
+    return Promise.reject(error);
+  }
+);
 
 export const downloadAuthenticatedCsv = async (path, filename) => {
   const res = await api.get(path, { responseType: 'blob' });

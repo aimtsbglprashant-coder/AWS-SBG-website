@@ -303,7 +303,7 @@ export const AdminQuizEditor = () => {
     return (
       <div className="py-16 text-center">
         <div className="w-8 h-8 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin mx-auto mb-2" />
-        <p className="font-mono text-xs uppercase text-text-secondary">Loading Quiz Workspace...</p>
+        <p className="font-sans text-xs text-text-secondary">Loading quiz workspace...</p>
       </div>
     );
   }
@@ -311,12 +311,12 @@ export const AdminQuizEditor = () => {
   if (error || !quiz) {
     return (
       <div className="p-8 text-center bg-[#1B2230] border border-red-500/30">
-        <p className="text-xs text-red-400 font-mono mb-4">{error || 'Quiz not found.'}</p>
+        <p className="text-xs text-red-400 font-sans mb-4">{error || 'Quiz not found.'}</p>
         <Link
           to="/admin/quizzes"
-          className="px-4 py-2 bg-[#A855F7] text-white font-mono text-xs uppercase font-bold"
+          className="px-4 py-2 bg-[#A855F7] text-white font-sans text-xs font-semibold"
         >
-          Return to Quizzes
+          Return to quizzes
         </Link>
       </div>
     );
@@ -327,36 +327,36 @@ export const AdminQuizEditor = () => {
   const isClosed = quiz.status === 'completed' || quiz.status === 'closed';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-sans">
       {/* 1. Header Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
           <Link
             to="/admin/quizzes"
-            className="inline-flex items-center gap-1.5 font-mono text-xs text-text-secondary hover:text-white transition-colors mb-2"
+            className="inline-flex items-center gap-1.5 font-sans text-xs text-text-secondary hover:text-white transition-colors mb-2"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Back to All Quizzes</span>
+            <span>Back to all quizzes</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <span className="px-2.5 py-1 bg-[#11151D] border border-white/10 font-mono text-xs font-bold text-[#A855F7]">
-              WEEK {quiz.weekNumber < 10 ? `0${quiz.weekNumber}` : quiz.weekNumber}
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="px-2.5 py-1 bg-[#11151D] border border-white/10 font-sans text-xs font-semibold text-[#A855F7]">
+              Week {quiz.weekNumber < 10 ? `0${quiz.weekNumber}` : quiz.weekNumber}
             </span>
-            <h1 className="text-xl sm:text-2xl font-mono font-bold uppercase text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-display font-bold text-white tracking-tight">
               {quiz.title}
             </h1>
             {isLive && (
-              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 font-mono text-[10px] uppercase">
+              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 font-semibold border border-emerald-500/30 font-sans text-xs">
                 Live
               </span>
             )}
             {isDraft && (
-              <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 font-mono text-[10px] uppercase">
+              <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30 font-sans text-xs">
                 Draft
               </span>
             )}
             {isClosed && (
-              <span className="px-2 py-0.5 bg-zinc-800 text-zinc-400 font-mono text-[10px] uppercase border border-zinc-700">
+              <span className="px-2 py-0.5 bg-zinc-800 text-zinc-300 font-sans text-xs border border-zinc-700">
                 Closed
               </span>
             )}
@@ -373,10 +373,10 @@ export const AdminQuizEditor = () => {
                   if (res.data?.success) fetchQuiz();
                 }
               }}
-              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs uppercase font-bold flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-sans text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
               <Play className="w-3.5 h-3.5" />
-              <span>Make Live</span>
+              <span>Make live</span>
             </button>
           )}
 
@@ -388,27 +388,27 @@ export const AdminQuizEditor = () => {
                   if (res.data?.success) fetchQuiz();
                 }
               }}
-              className="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white font-mono text-xs uppercase font-bold flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white font-sans text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
               <XCircle className="w-3.5 h-3.5" />
-              <span>Close Quiz</span>
+              <span>Close quiz</span>
             </button>
           )}
 
           <Link
             to={`/quizzes/${id}/leaderboard`}
             target="_blank"
-            className="px-3.5 py-2 bg-[#1B2230] hover:bg-[#252E42] border border-white/20 text-white font-mono text-xs uppercase font-semibold flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2 bg-[#1B2230] hover:bg-[#252E42] border border-white/20 text-white font-sans text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
             <Eye className="w-3.5 h-3.5 text-[#FF9800]" />
-            <span>Public View</span>
+            <span>Public view</span>
           </Link>
         </div>
       </div>
 
       {/* Success banner */}
       {saveSuccess && (
-        <div className="p-3 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs font-mono flex items-center justify-between">
+        <div className="p-3 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs font-sans flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4 text-emerald-400" />
             <span>{saveSuccess}</span>
@@ -420,11 +420,11 @@ export const AdminQuizEditor = () => {
       )}
 
       {/* 2. Navigation Tabs */}
-      <div className="flex border-b border-white/10 font-mono text-xs uppercase">
+      <div className="flex flex-wrap border-b border-white/10 font-sans text-xs">
         {[
           { id: 'questions', label: `Questions (${quiz.questions ? quiz.questions.length : 0})` },
-          { id: 'pdf_import', label: 'PDF Question Import' },
-          { id: 'settings', label: 'Quiz Settings' },
+          { id: 'pdf_import', label: 'PDF question import' },
+          { id: 'settings', label: 'Quiz settings' },
           { id: 'participants', label: `Participants (${quiz.totalAttempts || 0})` },
         ].map((tab) => (
           <button
@@ -433,7 +433,7 @@ export const AdminQuizEditor = () => {
               setActiveTab(tab.id);
               if (tab.id === 'participants') loadParticipants();
             }}
-            className={`px-4 sm:px-6 py-3 border-b-2 font-bold tracking-wider transition-colors ${
+            className={`px-4 sm:px-6 py-3 border-b-2 font-semibold transition-colors ${
               activeTab === tab.id
                 ? 'border-[#A855F7] text-white bg-white/5'
                 : 'border-transparent text-text-secondary hover:text-white'
@@ -448,31 +448,31 @@ export const AdminQuizEditor = () => {
       {activeTab === 'questions' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-white">
-              QUIZ QUESTIONS LIST
+            <h3 className="font-display text-sm font-bold text-white">
+              Quiz questions list
             </h3>
             <button
               onClick={() => {
                 resetQuestionForm();
                 setShowAddQuestion(!showAddQuestion);
               }}
-              className="px-3.5 py-1.5 bg-[#A855F7] hover:bg-[#9333EA] text-white font-mono text-xs uppercase font-bold tracking-wider transition-colors flex items-center gap-1.5"
+              className="px-3.5 py-1.5 bg-[#A855F7] hover:bg-[#9333EA] text-white font-sans text-xs font-semibold transition-colors flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{showAddQuestion ? 'Close Form' : 'Add Question'}</span>
+              <span>{showAddQuestion ? 'Close form' : 'Add question'}</span>
             </button>
           </div>
 
           {/* Add / Edit Question Form Modal/Section */}
           {showAddQuestion && (
-            <div className="p-6 bg-[#11151D] border-2 border-[#A855F7]/40 shadow-xl space-y-4 font-mono text-xs">
-              <h4 className="text-sm font-bold uppercase text-white">
-                {editingQuestionId ? 'EDIT QUESTION' : 'ADD NEW MCQ QUESTION'}
+            <div className="p-6 bg-[#11151D] border-2 border-[#A855F7]/40 shadow-xl space-y-4 font-sans text-xs">
+              <h4 className="font-display text-sm font-bold text-white">
+                {editingQuestionId ? 'Edit question' : 'Add new MCQ question'}
               </h4>
 
               <form onSubmit={handleSaveQuestion} className="space-y-4">
                 <div>
-                  <label className="block text-text-secondary uppercase mb-1">Question Text *</label>
+                  <label className="block text-text-secondary font-medium mb-1">Question text *</label>
                   <textarea
                     value={questionForm.questionText}
                     onChange={(e) => setQuestionForm({ ...questionForm, questionText: e.target.value })}
@@ -485,8 +485,8 @@ export const AdminQuizEditor = () => {
 
                 {/* 4 Options */}
                 <div className="space-y-2">
-                  <label className="block text-text-secondary uppercase mb-1">
-                    Options & Correct Answer Selection *
+                  <label className="block text-text-secondary font-medium mb-1">
+                    Options & correct answer selection *
                   </label>
                   {questionForm.options.map((opt, optIdx) => (
                     <div key={optIdx} className="flex items-center gap-3">
@@ -518,15 +518,15 @@ export const AdminQuizEditor = () => {
                       />
                     </div>
                   ))}
-                  <p className="text-[11px] text-text-secondary">
+                  <p className="text-xs text-text-secondary">
                     Select the radio button next to the correct answer.
                   </p>
                 </div>
 
                 {/* Explanation */}
                 <div>
-                  <label className="block text-text-secondary uppercase mb-1">
-                    AWS Explanation / Architecture Rationale (Optional)
+                  <label className="block text-text-secondary font-medium mb-1">
+                    AWS explanation / architecture rationale (optional)
                   </label>
                   <textarea
                     value={questionForm.explanation}
@@ -541,16 +541,16 @@ export const AdminQuizEditor = () => {
                   <button
                     type="button"
                     onClick={resetQuestionForm}
-                    className="px-4 py-2 border border-white/20 uppercase text-text-secondary hover:text-white"
+                    className="px-4 py-2 border border-white/20 text-text-secondary hover:text-white"
                   >
                     Cancel
                   </button>
 
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-[#A855F7] hover:bg-[#9333EA] text-white font-bold uppercase transition-colors"
+                    className="px-5 py-2 bg-[#A855F7] hover:bg-[#9333EA] text-white font-semibold transition-colors"
                   >
-                    {editingQuestionId ? 'Update Question' : 'Save Question'}
+                    {editingQuestionId ? 'Update question' : 'Save question'}
                   </button>
                 </div>
               </form>
@@ -560,12 +560,12 @@ export const AdminQuizEditor = () => {
           {/* Questions Listing */}
           <div className="space-y-4">
             {(!quiz.questions || quiz.questions.length === 0) ? (
-              <div className="p-12 text-center bg-[#1B2230] border border-dashed border-white/15 text-text-secondary font-mono text-xs">
+              <div className="p-12 text-center bg-[#1B2230] border border-dashed border-white/15 text-text-secondary font-sans text-xs">
                 No questions added to this quiz yet. Add a question above or import from PDF.
               </div>
             ) : (
               quiz.questions.map((q, idx) => (
-                <div key={q._id || idx} className="p-5 bg-[#1B2230] border border-white/15 font-mono text-xs">
+                <div key={q._id || idx} className="p-5 bg-[#1B2230] border border-white/15 font-sans text-xs">
                   <div className="flex items-start justify-between gap-4 mb-3">
                     <div className="flex items-center gap-2">
                       <span className="px-2 py-0.5 bg-[#11151D] border border-white/10 text-[#A855F7] font-bold">
@@ -612,8 +612,8 @@ export const AdminQuizEditor = () => {
                             <span>{opt}</span>
                           </div>
                           {isCorrect && (
-                            <span className="text-emerald-400 font-bold text-[10px] uppercase">
-                              [KEY]
+                            <span className="text-emerald-400 font-bold text-xs">
+                              [Key]
                             </span>
                           )}
                         </div>
@@ -622,7 +622,7 @@ export const AdminQuizEditor = () => {
                   </div>
 
                   {q.explanation && (
-                    <div className="p-2.5 bg-[#11151D] border-l-2 border-[#A855F7] text-text-secondary text-[11px] leading-relaxed">
+                    <div className="p-2.5 bg-[#11151D] border-l-2 border-[#A855F7] text-text-secondary text-xs leading-relaxed">
                       <span className="text-[#A855F7] font-semibold">Explanation:</span> {q.explanation}
                     </div>
                   )}
@@ -635,12 +635,12 @@ export const AdminQuizEditor = () => {
 
       {/* 4. TAB 2: PDF IMPORT WORKFLOW */}
       {activeTab === 'pdf_import' && (
-        <div className="space-y-6 font-mono text-xs">
+        <div className="space-y-6 font-sans text-xs">
           {/* Upload Area */}
           <div className="p-8 bg-[#11151D] border-2 border-dashed border-white/20 text-center">
             <UploadCloud className="w-12 h-12 text-[#A855F7] mx-auto mb-3" />
-            <h4 className="text-sm font-bold uppercase text-white mb-1">
-              UPLOAD AWS QUESTIONS PDF
+            <h4 className="font-display text-sm font-bold text-white mb-1">
+              Upload AWS questions PDF
             </h4>
             <p className="text-text-secondary text-xs max-w-md mx-auto mb-4">
               Select an MCQ question paper in PDF format. Our parser extracts questions, options (A, B, C, D), and answers into a staging draft for your review.
@@ -659,22 +659,22 @@ export const AdminQuizEditor = () => {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-4 py-2 bg-[#1B2230] hover:bg-[#252E42] border border-white/20 text-white uppercase"
+                  className="px-4 py-2 bg-[#1B2230] hover:bg-[#252E42] border border-white/20 text-white"
                 >
-                  {pdfFile ? pdfFile.name : 'Choose PDF File'}
+                  {pdfFile ? pdfFile.name : 'Choose PDF file'}
                 </button>
 
                 <button
                   type="submit"
                   disabled={!pdfFile || extracting}
-                  className="px-5 py-2 bg-[#A855F7] hover:bg-[#9333EA] text-white font-bold uppercase transition-colors disabled:opacity-40"
+                  className="px-5 py-2 bg-[#A855F7] hover:bg-[#9333EA] text-white font-semibold transition-colors disabled:opacity-40"
                 >
-                  {extracting ? 'Parsing PDF...' : 'Extract Questions'}
+                  {extracting ? 'Parsing PDF...' : 'Extract questions'}
                 </button>
               </div>
 
               {pdfFile && (
-                <span className="text-emerald-400 text-[11px]">
+                <span className="text-emerald-400 text-xs">
                   Selected: {pdfFile.name} ({(pdfFile.size / 1024).toFixed(1)} KB)
                 </span>
               )}
@@ -686,20 +686,20 @@ export const AdminQuizEditor = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div>
-                  <h4 className="text-sm font-bold uppercase text-white">
-                    PARSED QUESTIONS DRAFT ({extractedDrafts.length})
+                  <h4 className="font-display text-sm font-bold text-white">
+                    Parsed questions draft ({extractedDrafts.length})
                   </h4>
-                  <p className="text-[11px] text-text-secondary">
+                  <p className="text-xs text-text-secondary">
                     Review and verify options and answers before committing into {quiz.title}.
                   </p>
                 </div>
 
                 <button
                   onClick={handleApproveDrafts}
-                  className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-90 text-white uppercase font-bold flex items-center gap-1.5"
+                  className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-90 text-white font-semibold flex items-center gap-1.5"
                 >
                   <CheckCircle className="w-4 h-4" />
-                  <span>Approve & Add to Quiz</span>
+                  <span>Approve & add to quiz</span>
                 </button>
               </div>
 
@@ -714,8 +714,8 @@ export const AdminQuizEditor = () => {
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-bold text-[#A855F7]">Draft #{dIdx + 1}</span>
                       {draft.needsReview && (
-                        <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/40">
-                          Needs Key Verification
+                        <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/40">
+                          Needs key verification
                         </span>
                       )}
                     </div>
@@ -773,15 +773,15 @@ export const AdminQuizEditor = () => {
 
       {/* 5. TAB 3: QUIZ SETTINGS & SCHEDULE */}
       {activeTab === 'settings' && (
-        <div className="p-6 bg-[#11151D] border border-white/15 font-mono text-xs">
-          <h4 className="text-sm font-bold uppercase text-white mb-4">
-            GENERAL QUIZ CONFIGURATION
+        <div className="p-6 bg-[#11151D] border border-white/15 font-sans text-xs">
+          <h4 className="font-display text-sm font-bold text-white mb-4">
+            General quiz configuration
           </h4>
 
           <form onSubmit={handleSaveSettings} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-text-secondary uppercase mb-1">Title *</label>
+                <label className="block text-text-secondary font-medium mb-1">Title *</label>
                 <input
                   type="text"
                   value={settingsForm.title}
@@ -792,7 +792,7 @@ export const AdminQuizEditor = () => {
               </div>
 
               <div>
-                <label className="block text-text-secondary uppercase mb-1">Week Number *</label>
+                <label className="block text-text-secondary font-medium mb-1">Week number *</label>
                 <input
                   type="number"
                   min="1"
@@ -806,7 +806,7 @@ export const AdminQuizEditor = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-text-secondary uppercase mb-1">AWS Category</label>
+                <label className="block text-text-secondary font-medium mb-1">AWS category</label>
                 <input
                   type="text"
                   value={settingsForm.category}
@@ -816,7 +816,7 @@ export const AdminQuizEditor = () => {
               </div>
 
               <div>
-                <label className="block text-text-secondary uppercase mb-1">Difficulty</label>
+                <label className="block text-text-secondary font-medium mb-1">Difficulty</label>
                 <select
                   value={settingsForm.difficulty}
                   onChange={(e) => setSettingsForm({ ...settingsForm, difficulty: e.target.value })}
@@ -829,7 +829,7 @@ export const AdminQuizEditor = () => {
               </div>
 
               <div>
-                <label className="block text-text-secondary uppercase mb-1">Duration (Minutes)</label>
+                <label className="block text-text-secondary font-medium mb-1">Duration (minutes)</label>
                 <input
                   type="number"
                   min="1"
@@ -842,7 +842,7 @@ export const AdminQuizEditor = () => {
             </div>
 
             <div>
-              <label className="block text-text-secondary uppercase mb-1">Description</label>
+              <label className="block text-text-secondary font-medium mb-1">Description</label>
               <textarea
                 value={settingsForm.description}
                 onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })}
@@ -863,8 +863,8 @@ export const AdminQuizEditor = () => {
                   className="accent-[#A855F7] w-4 h-4"
                 />
                 <div>
-                  <div className="text-white font-bold uppercase">Enable Answer Explanations</div>
-                  <div className="text-[11px] text-text-secondary">
+                  <div className="text-white font-semibold">Enable answer explanations</div>
+                  <div className="text-xs text-text-secondary">
                     Allow students to view full answers and explanations after submitting.
                   </div>
                 </div>
@@ -880,8 +880,8 @@ export const AdminQuizEditor = () => {
                   className="accent-[#A855F7] w-4 h-4"
                 />
                 <div>
-                  <div className="text-white font-bold uppercase">Public Leaderboard</div>
-                  <div className="text-[11px] text-text-secondary">
+                  <div className="text-white font-semibold">Public leaderboard</div>
+                  <div className="text-xs text-text-secondary">
                     Show rankings on public website /quizzes/:id/leaderboard.
                   </div>
                 </div>
@@ -891,10 +891,10 @@ export const AdminQuizEditor = () => {
             <div className="pt-4 border-t border-white/10 flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-[#A855F7] hover:bg-[#9333EA] text-white font-bold uppercase flex items-center gap-2 transition-colors"
+                className="px-6 py-2.5 bg-[#A855F7] hover:bg-[#9333EA] text-white font-semibold flex items-center gap-2 transition-colors"
               >
                 <Save className="w-4 h-4" />
-                <span>Save Quiz Settings</span>
+                <span>Save quiz settings</span>
               </button>
             </div>
           </form>
@@ -903,15 +903,15 @@ export const AdminQuizEditor = () => {
 
       {/* 6. TAB 4: PARTICIPANTS & LEADERBOARD CSV */}
       {activeTab === 'participants' && (
-        <div className="space-y-4 font-mono text-xs">
+        <div className="space-y-4 font-sans text-xs">
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
-            <h4 className="text-sm font-bold uppercase text-white">
-              STUDENT PARTICIPANTS ({participants.length})
+            <h4 className="font-display text-sm font-bold text-white">
+              Student participants ({participants.length})
             </h4>
 
             <button
               onClick={handleExportCsv}
-              className="px-4 py-2 bg-[#FF9800] hover:bg-[#F57C00] text-black font-bold uppercase flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 bg-[#FF9800] hover:bg-[#F57C00] text-black font-semibold flex items-center gap-1.5 transition-colors"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Export CSV</span>
@@ -928,16 +928,16 @@ export const AdminQuizEditor = () => {
             </div>
           ) : (
             <div className="bg-[#1B2230] border border-white/15 overflow-x-auto">
-              <table className="w-full text-left font-mono text-xs">
+              <table className="w-full text-left font-sans text-xs">
                 <thead>
-                  <tr className="bg-[#11151D] text-text-secondary border-b border-white/10 text-[11px] uppercase">
+                  <tr className="bg-[#11151D] text-text-secondary border-b border-white/10 text-xs font-semibold">
                     <th className="py-3 px-4">Rank</th>
                     <th className="py-3 px-4">Name</th>
-                    <th className="py-3 px-4">Roll Number</th>
+                    <th className="py-3 px-4">Roll number</th>
                     <th className="py-3 px-4">Email</th>
                     <th className="py-3 px-4 text-center">Score</th>
                     <th className="py-3 px-4 text-center">Accuracy</th>
-                    <th className="py-3 px-4 text-center">Time Taken</th>
+                    <th className="py-3 px-4 text-center">Time taken</th>
                     <th className="py-3 px-4 text-center">Status</th>
                   </tr>
                 </thead>
@@ -948,11 +948,11 @@ export const AdminQuizEditor = () => {
                       <td className="py-3 px-4 text-white font-medium">{p.participantName}</td>
                       <td className="py-3 px-4 text-text-secondary">{p.rollNumber}</td>
                       <td className="py-3 px-4 text-text-secondary">{p.email}</td>
-                      <td className="py-3 px-4 text-center text-emerald-400 font-bold">{p.score} PTS</td>
+                      <td className="py-3 px-4 text-center text-emerald-400 font-bold">{p.score} pts</td>
                       <td className="py-3 px-4 text-center text-text-secondary">{p.percentage}%</td>
                       <td className="py-3 px-4 text-center text-text-secondary">{p.timeTaken}s</td>
                       <td className="py-3 px-4 text-center">
-                        <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 font-bold text-[10px] uppercase">
+                        <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 font-semibold text-xs capitalize">
                           {p.status}
                         </span>
                       </td>

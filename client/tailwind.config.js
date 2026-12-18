@@ -35,8 +35,8 @@ export default {
         },
         text: {
           primary: '#FFFFFF',
-          secondary: '#B8C0CC',
-          muted: '#8E99A8',
+          secondary: '#CBD5E1',
+          muted: '#A3B0C2',
         },
         // Backwards compatibility mappings
         'bg-offwhite': '#171C26',
@@ -44,12 +44,12 @@ export default {
         'accent-yellow': '#FF9800',
         dark: {
           DEFAULT: '#FFFFFF',
-          muted: '#B8C0CC',
+          muted: '#CBD5E1',
         }
       },
       fontFamily: {
-        mono: ['"IBM Plex Mono"', 'monospace'],
-        display: ['"IBM Plex Mono"', 'monospace'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+        display: ['"Space Grotesk"', '"Inter"', 'system-ui', 'sans-serif'],
         sans: ['"Inter"', 'system-ui', 'sans-serif'],
       },
       borderColor: {

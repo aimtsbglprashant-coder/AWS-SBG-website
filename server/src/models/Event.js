@@ -45,6 +45,10 @@ const eventSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
+  innerPosterImage: {
+    type: String,
+    default: '',
+  },
   speakerName: {
     type: String,
     default: '',
@@ -126,5 +130,7 @@ eventSchema.pre('validate', function (next) {
   this.updatedAt = new Date();
   next();
 });
+
+eventSchema.index({ publicationStatus: 1, eventDate: -1 });
 
 export const Event = mongoose.model('Event', eventSchema);

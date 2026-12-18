@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -20,6 +21,7 @@ import contactRoutes from './routes/contactRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import quizRoutes from './routes/quizRoutes.js';
+import uploadRoutes from './routes/uploadRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,6 +65,68 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
+app.use(compression({ threshold: 1024 }));
+
+const isSensitiveApiPath = (reqPath) => {
+  if (
+    reqPath === '/admin' ||
+    reqPath.startsWith('/admin/') ||
+    reqPath.startsWith('/uploads/') ||
+    reqPath === '/attendance' ||
+    reqPath.startsWith('/attendance/') ||
+    reqPath === '/dashboard/stats' ||
+    reqPath === '/dashboard/recent-activity'
+  ) {
+    return true;
+  }
+
+  // Admin sub-routes across resource routers (e.g., /events/admin/..., /certificates/admin/..., /quizzes/admin/...)
+  if (/^\/[^/]+\/admin(?:\/|$)/.test(reqPath)) {
+    return true;
+  }
+
+  // Registration & QR pass endpoints under /events
+  if (
+    /^\/events\/registration(?:\/|$)/.test(reqPath) ||
+    /^\/events\/[^/]+\/register(?:\/|$)/.test(reqPath) ||
+    /^\/events\/[^/]+\/registration\/pass$/.test(reqPath)
+  ) {
+    return true;
+  }
+
+  // Student quiz registration and live attempt endpoints
+  if (
+    /^\/quizzes\/attempt(?:\/|$)/.test(reqPath) ||
+    /^\/quizzes\/[^/]+\/start$/.test(reqPath)
+  ) {
+    return true;
+  }
+
+  // Certificate lookup & streaming file endpoints
+  if (
+    reqPath === '/certificates/lookup' ||
+    /^\/certificates\/[^/]+\/(?:preview|download)$/.test(reqPath)
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
+// API response-time telemetry & strict no-store cache headers on sensitive endpoints
+app.use('/api/', (req, res, next) => {
+  const startNs = process.hrtime.bigint();
+  if (isSensitiveApiPath(req.path)) {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+  res.on('finish', () => {
+    const durationMs = Number(process.hrtime.bigint() - startNs) / 1e6;
+    if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && durationMs >= 400) {
+      console.warn(`[Perf] Slow API ${req.method} ${req.originalUrl} -> ${res.statusCode} in ${durationMs.toFixed(1)}ms`);
+    }
+  });
+  next();
+});
 
 app.use('/api/', generalLimiter);
 
@@ -88,6 +152,7 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/quizzes', quizRoutes);
+app.use('/api/uploads', uploadRoutes);
 
 // 404 for unmatched API
 app.use('/api/*', (req, res) => {

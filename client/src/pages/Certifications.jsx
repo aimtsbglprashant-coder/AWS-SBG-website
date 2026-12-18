@@ -1,30 +1,45 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Award, CheckCircle2, AlertCircle, Eye, Download, ExternalLink, FileText } from 'lucide-react';
+import { Search, Award, CheckCircle2, AlertCircle, Eye, Download, X, FileText, Sparkles, Terminal } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
+import { GridBlock } from '../components/common/grid/GridBlock';
 
 export const Certifications = () => {
   const [events, setEvents] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
 
   const [selectedEventId, setSelectedEventId] = useState('');
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
+  const [rollNumber, setRollNumber] = useState('');
 
   const [searching, setSearching] = useState(false);
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewBlobUrl, setPreviewBlobUrl] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const revokePreviewUrl = (url) => {
+    if (url && url.startsWith('blob:')) {
+      window.URL.revokeObjectURL(url);
+    }
+  };
+
+  useEffect(() => {
+    return () => revokePreviewUrl(previewBlobUrl);
+  }, [previewBlobUrl]);
 
   useEffect(() => {
     const fetchEvents = async () => {
       try {
         const res = await api.get('/api/events');
-        const evList = res.data?.events || res.data?.data || [];
-        if (evList.length > 0) {
-          setEvents(evList);
-          const cloudQuest = evList.find((e) => /cloud quest/i.test(e.title));
-          setSelectedEventId((cloudQuest || evList[0])._id);
+        if (res.data?.events) {
+          setEvents(res.data.events);
+          if (res.data.events.length > 0) {
+            setSelectedEventId(res.data.events[0]._id);
+          }
         }
       } catch (err) {
         console.error(err);
@@ -40,85 +55,150 @@ export const Certifications = () => {
     setErrorMsg('');
     setResult(null);
 
-    const raw = identifier.trim();
-
     if (!selectedEventId) {
       setErrorMsg('Please select an event.');
       return;
     }
-    if (!raw) {
-      setErrorMsg('Please enter either your registered email or your college roll number.');
+    if (!email.trim() || !email.includes('@')) {
+      setErrorMsg('Please enter a valid registered email address.');
       return;
     }
-
-    const isEmail = raw.includes('@');
-    if (isEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
-      setErrorMsg('Please enter a valid email address.');
+    if (!rollNumber.trim()) {
+      setErrorMsg('Please enter your college roll number.');
       return;
     }
 
     setSearching(true);
     try {
-      const payload = isEmail
-        ? { eventId: selectedEventId, email: raw }
-        : { eventId: selectedEventId, rollNumber: raw };
-
-      const res = await api.post('/api/certificates/lookup', payload);
+      const res = await api.post('/api/certificates/lookup', {
+        eventId: selectedEventId,
+        email: email.trim(),
+        rollNumber: rollNumber.trim()
+      });
 
       if (res.data?.success) {
         setResult(res.data);
         confetti({
           particleCount: 80,
           spread: 70,
-          origin: { y: 0.6 },
+          origin: { y: 0.6 }
         });
       }
     } catch (err) {
       setErrorMsg(
         err.response?.data?.message ||
-          'No verified certificate found matching this email or roll number.'
+        "No verified certificate found matching those credentials. Please check your details and try again."
       );
     } finally {
       setSearching(false);
     }
   };
 
-  const cert = result?.certificate;
-  const certId = cert?.id || cert?._id;
-  const token = result?.accessToken || cert?.previewToken || '';
-  const baseUrl = api.defaults.baseURL || '';
+  const certId = result?.certificate?.id || result?.certificate?._id;
+  const certToken = result?.accessToken || result?.certificate?.previewToken;
+  const certEventTitle =
+    result?.certificate?.event?.title || result?.certificate?.eventTitle || 'AWS SBG Event';
 
-  const handleDownload = () => {
-    if (!certId) return;
-    if (cert?.credentialUrl) {
-      window.open(cert.credentialUrl, '_blank', 'noopener,noreferrer');
-    } else {
-      window.location.href = `${baseUrl}/api/certificates/${certId}/download?token=${encodeURIComponent(token)}`;
+  const extractBlobErrorMessage = async (err, fallback) => {
+    try {
+      if (err.response?.data instanceof Blob) {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) return parsed.message;
+      }
+    } catch {
+      // Ignore parse errors
+    }
+    return err.response?.data?.message || err.message || fallback;
+  };
+
+  const handleOpenPreview = async () => {
+    if (!certId || !certToken) {
+      setErrorMsg('Certificate access token is missing. Please re-verify your details.');
+      return;
+    }
+
+    setErrorMsg('');
+    setShowPreviewModal(true);
+    setPreviewLoading(true);
+    revokePreviewUrl(previewBlobUrl);
+    setPreviewBlobUrl('');
+
+    try {
+      const res = await api.get(
+        `/api/certificates/${certId}/preview?token=${encodeURIComponent(certToken)}`,
+        { responseType: 'blob' }
+      );
+      const blobUrl = window.URL.createObjectURL(
+        new Blob([res.data], { type: 'application/pdf' })
+      );
+      setPreviewBlobUrl(blobUrl);
+    } catch (err) {
+      setShowPreviewModal(false);
+      const msg = await extractBlobErrorMessage(
+        err,
+        'Failed to load certificate PDF preview. Please try locating your certificate again.'
+      );
+      setErrorMsg(msg);
+    } finally {
+      setPreviewLoading(false);
     }
   };
 
-  const handlePreview = () => {
-    if (!certId) return;
-    if (cert?.credentialUrl) {
-      window.open(cert.credentialUrl, '_blank', 'noopener,noreferrer');
-    } else {
-      setShowPreviewModal(true);
-    }
+  const handleClosePreview = () => {
+    setShowPreviewModal(false);
+    revokePreviewUrl(previewBlobUrl);
+    setPreviewBlobUrl('');
   };
 
-  const credentialShortId = cert?.credentialUrl
-    ? cert.credentialUrl.split('/').filter(Boolean).pop()
-    : certId;
+  const handleDownload = async () => {
+    if (!certId || !certToken) {
+      setErrorMsg('Certificate access token is missing. Please re-verify your details.');
+      return;
+    }
+
+    setErrorMsg('');
+    setDownloading(true);
+    try {
+      const res = await api.get(
+        `/api/certificates/${certId}/download?token=${encodeURIComponent(certToken)}`,
+        { responseType: 'blob' }
+      );
+      const blobUrl = window.URL.createObjectURL(
+        new Blob([res.data], { type: 'application/pdf' })
+      );
+      const safeName = (result.certificate.participantName || 'Certificate').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeEvent = certEventTitle.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', `${safeName}_${safeEvent}_Certificate.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      const msg = await extractBlobErrorMessage(
+        err,
+        'Failed to download certificate PDF. Please retry.'
+      );
+      setErrorMsg(msg);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <div className="py-12 sm:py-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
+      
+      {/* Header */}
       <SectionHeading
         badge="CertifyHub Engine"
-        title="YOUR ACHIEVEMENTS. YOUR CERTIFICATES."
-        subtitle="Locate and download your AWS SBG event certificate using either your registered email or your college roll number."
+        title="Your achievements. Your certificates."
+        subtitle="Find and download your AWS SBG event certificates using your registered email and college roll number."
         tag="Cryptographically Verified"
       />
 
+      {/* Main Search Interface */}
       <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-10 space-y-6 relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
 
@@ -128,31 +208,33 @@ export const Certifications = () => {
               <Award className="w-5 h-5 text-[#A855F7]" />
             </div>
             <div>
-              <h3 className="font-mono font-bold text-lg text-white uppercase tracking-tight">
-                Participant Certificate Retrieval
+              <h3 className="font-display font-bold text-lg text-white tracking-tight">
+                Participant certificate retrieval
               </h3>
               <p className="text-xs text-text-secondary">
-                Enter your registered email OR college roll number to verify your credential.
+                Persistent PDF generation streamed directly from MongoDB GridFS.
               </p>
             </div>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#A855F7] px-2 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
-            <span>Verified Credentials</span>
+          <div className="hidden sm:flex items-center gap-1.5 font-sans text-xs font-medium text-[#A855F7] px-2.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
+            <span>Verified storage</span>
           </div>
         </div>
 
-        <form onSubmit={handleLookup} className="space-y-5 font-mono text-xs">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form onSubmit={handleLookup} className="space-y-5 font-sans text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            
+            {/* 1. Select Event */}
             <div>
-              <label className="block uppercase text-text-secondary mb-1.5 font-bold">
-                1. Select Event
+              <label className="block text-text-secondary mb-1.5 font-semibold">
+                1. Select event
               </label>
               <select
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
                 disabled={loadingEvents}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#A855F7]"
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#A855F7]"
               >
                 {loadingEvents ? (
                   <option>Loading active events...</option>
@@ -166,19 +248,36 @@ export const Certifications = () => {
               </select>
             </div>
 
+            {/* 2. Registered Email */}
             <div>
-              <label className="block uppercase text-text-secondary mb-1.5 font-bold">
-                2. Registered Email or Roll Number
+              <label className="block text-text-secondary mb-1.5 font-semibold">
+                2. Registered email
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="your.email@aimt.edu.in"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#A855F7]"
+              />
+            </div>
+
+            {/* 3. College Roll Number */}
+            <div>
+              <label className="block text-text-secondary mb-1.5 font-semibold">
+                3. College roll number
               </label>
               <input
                 type="text"
                 required
-                placeholder="e.g. your.email@gmail.com or 2503630100020"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                className="w-full bg-[#11151D] border border-white/15 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#A855F7]"
+                placeholder="e.g. 2101650100001"
+                value={rollNumber}
+                onChange={(e) => setRollNumber(e.target.value)}
+                className="w-full bg-[#11151D] border border-white/15 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#A855F7]"
               />
             </div>
+
           </div>
 
           {errorMsg && (
@@ -192,111 +291,138 @@ export const Certifications = () => {
             <button
               type="submit"
               disabled={searching}
-              className="btn-primary py-2.5 px-6 text-xs"
+              className="btn-primary py-2.5 px-6 text-sm"
             >
               <Search className="w-4 h-4" />
-              <span>{searching ? 'Verifying Credential...' : 'Locate Certificate'}</span>
+              <span>{searching ? 'Querying GridFS...' : 'Locate certificate'}</span>
             </button>
           </div>
         </form>
+
       </div>
 
-      {cert && (
+      {/* RESULT CARD */}
+      {result?.certificate && (
         <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6 animate-fade-in relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
-
+          
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-[#A855F7]/15 border border-[#A855F7]/40 flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6 text-[#A855F7]" />
               </div>
               <div>
-                <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-                  Verified Credential
+                <span className="font-sans text-xs text-[#A855F7] font-semibold">
+                  Verified credential
                 </span>
-                <h3 className="font-mono font-bold text-2xl text-white uppercase tracking-tight">
-                  {cert.participantName}
+                <h3 className="font-display font-bold text-2xl text-white tracking-tight">
+                  {result.certificate.participantName}
                 </h3>
               </div>
             </div>
 
-            <span className="font-mono text-xs text-text-muted self-start sm:self-auto">
-              ID: {credentialShortId}
+            <span className="font-sans text-xs text-text-muted self-start sm:self-auto">
+              ID: {result.certificate.certificateNumber || certId}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+          {/* Details Table */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-sans text-xs">
             <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
-              <span className="text-text-muted uppercase text-[10px]">Session Event</span>
-              <p className="text-white font-bold truncate">
-                {cert.event?.title || cert.eventTitle || 'AWS Cloud Quest Webinar'}
-              </p>
+              <span className="text-text-muted text-xs">Session event</span>
+              <p className="text-white font-semibold truncate text-sm">{certEventTitle}</p>
             </div>
             <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
-              <span className="text-text-muted uppercase text-[10px]">Roll Number</span>
-              <p className="text-white font-bold">{cert.rollNumber || 'Verified via Email'}</p>
+              <span className="text-text-muted text-xs">Roll number</span>
+              <p className="text-white font-semibold text-sm">{result.certificate.rollNumber}</p>
             </div>
             <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
-              <span className="text-text-muted uppercase text-[10px]">Issue Date</span>
-              <p className="text-white font-bold">
-                {cert.issueDate ? new Date(cert.issueDate).toLocaleDateString() : 'Verified'}
+              <span className="text-text-muted text-xs">Issue date</span>
+              <p className="text-white font-semibold text-sm">
+                {result.certificate.issueDate ? new Date(result.certificate.issueDate).toLocaleDateString() : 'Active'}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-white/10 font-mono text-xs">
-            <button onClick={handlePreview} className="btn-secondary py-2 px-4">
-              {cert.credentialUrl ? (
-                <ExternalLink className="w-4 h-4 text-[#A855F7]" />
-              ) : (
-                <Eye className="w-4 h-4 text-[#A855F7]" />
-              )}
-              <span>{cert.credentialUrl ? 'View Credential Page' : 'Preview Certificate'}</span>
+          {/* Actions */}
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-white/10 font-sans text-xs">
+            <button
+              type="button"
+              onClick={handleOpenPreview}
+              className="btn-secondary py-2 px-4"
+            >
+              <Eye className="w-4 h-4 text-[#A855F7]" />
+              <span>Preview certificate</span>
             </button>
 
-            <button onClick={handleDownload} className="btn-primary py-2 px-5">
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={downloading}
+              className="btn-primary py-2 px-5 disabled:opacity-50"
+            >
               <Download className="w-4 h-4" />
-              <span>{cert.credentialUrl ? 'Open & Download Certificate' : 'Download Official PDF'}</span>
+              <span>{downloading ? 'Preparing PDF...' : 'Download official PDF'}</span>
             </button>
           </div>
         </div>
       )}
 
-      {showPreviewModal && cert && !cert.credentialUrl && (
+      {/* PDF PREVIEW MODAL */}
+      {showPreviewModal && result?.certificate && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-[#1B2230] border border-white/20 p-6 max-w-4xl w-full h-[85vh] flex flex-col justify-between space-y-4">
+            
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#A855F7]" />
-                <h4 className="font-mono font-bold text-sm text-white uppercase">
-                  PDF Preview: {cert.participantName}
+                <h4 className="font-display font-bold text-sm text-white">
+                  PDF preview: {result.certificate.participantName}
                 </h4>
               </div>
               <button
-                onClick={() => setShowPreviewModal(false)}
-                className="font-mono text-xs text-text-secondary hover:text-white p-1"
+                type="button"
+                onClick={handleClosePreview}
+                className="font-sans text-xs text-text-secondary hover:text-white px-2 py-1"
               >
-                [CLOSE]
+                Close
               </button>
             </div>
 
-            <div className="flex-1 w-full bg-[#11151D] border border-white/15 overflow-hidden">
-              <iframe
-                src={`${baseUrl}/api/certificates/${certId}/preview?token=${encodeURIComponent(token)}`}
-                title="Certificate Preview"
-                className="w-full h-full border-0"
-              />
+            {/* iFrame for GridFS preview streaming */}
+            <div className="flex-1 w-full bg-[#11151D] border border-white/15 overflow-hidden flex items-center justify-center">
+              {previewLoading ? (
+                <div className="flex flex-col items-center gap-3 text-xs text-text-secondary">
+                  <div className="w-8 h-8 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
+                  <span>Loading official certificate PDF...</span>
+                </div>
+              ) : previewBlobUrl ? (
+                <iframe
+                  src={previewBlobUrl}
+                  title="Certificate Preview"
+                  className="w-full h-full border-0"
+                />
+              ) : (
+                <p className="text-xs text-text-muted">Unable to render PDF preview.</p>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2">
-              <button onClick={handleDownload} className="btn-primary py-2 px-5 text-xs">
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={downloading}
+                className="btn-primary py-2 px-5 text-xs disabled:opacity-50"
+              >
                 <Download className="w-4 h-4" />
-                <span>Save to Disk</span>
+                <span>{downloading ? 'Saving...' : 'Save to disk'}</span>
               </button>
             </div>
+
           </div>
         </div>
       )}
+
     </div>
   );
 };

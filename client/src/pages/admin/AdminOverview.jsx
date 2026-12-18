@@ -55,13 +55,13 @@ export const AdminOverview = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
         <div className="w-8 h-8 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
-        <p className="font-mono text-xs uppercase text-text-secondary">Loading Telemetry...</p>
+        <p className="font-sans text-xs text-text-secondary">Loading telemetry...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 font-mono">
+    <div className="space-y-8 font-sans">
       
       {/* Top Welcome Banner */}
       <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 relative overflow-hidden">
@@ -69,12 +69,12 @@ export const AdminOverview = () => {
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] text-[10px] uppercase font-bold">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] text-xs font-semibold">
               <Terminal className="w-3.5 h-3.5" />
-              <span>AWS SBG AIMT Node Dashboard</span>
+              <span>AWS SBG AIMT node dashboard</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold uppercase text-white tracking-tight">
-              Mission Control & Telemetry
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Mission control & telemetry
             </h1>
             <p className="text-text-secondary text-xs font-normal max-w-xl">
               Real-time monitoring across event pipelines, Meetup syncs, QR validations, and GridFS CertifyHub credentials.
@@ -87,7 +87,7 @@ export const AdminOverview = () => {
               className="btn-secondary py-2 px-3.5 text-xs flex items-center gap-2"
             >
               <RefreshCw className="w-3.5 h-3.5 text-[#A855F7]" />
-              <span>Refresh Telemetry</span>
+              <span>Refresh telemetry</span>
             </button>
           </div>
         </div>
@@ -106,49 +106,49 @@ export const AdminOverview = () => {
         {/* Total Events */}
         <div className="bg-[#1B2230] border border-white/15 p-6 relative">
           <div className="flex items-center justify-between mb-3 text-xs text-text-secondary">
-            <span className="uppercase text-[10px]">Total Events</span>
+            <span className="text-xs font-medium">Total events</span>
             <Calendar className="w-4 h-4 text-[#A855F7]" />
           </div>
-          <div className="text-3xl sm:text-4xl font-bold text-white">
+          <div className="font-display text-3xl sm:text-4xl font-bold text-white">
             {stats?.totalEvents ?? 0}
           </div>
-          <p className="text-[11px] text-text-muted mt-2">Active & Completed Sessions</p>
+          <p className="text-xs text-text-muted mt-2">Active & completed sessions</p>
         </div>
 
         {/* Total Registrations */}
         <div className="bg-[#1B2230] border border-white/15 p-6 relative">
           <div className="flex items-center justify-between mb-3 text-xs text-text-secondary">
-            <span className="uppercase text-[10px]">Registrations</span>
+            <span className="text-xs font-medium">Registrations</span>
             <Users className="w-4 h-4 text-[#EC45E8]" />
           </div>
-          <div className="text-3xl sm:text-4xl font-bold text-white">
+          <div className="font-display text-3xl sm:text-4xl font-bold text-white">
             {stats?.totalRegistrations ?? 0}
           </div>
-          <p className="text-[11px] text-text-muted mt-2">Confirmed Meetup RSVPs</p>
+          <p className="text-xs text-text-muted mt-2">Confirmed Meetup RSVPs</p>
         </div>
 
         {/* Total Attendance */}
         <div className="bg-[#1B2230] border border-white/15 p-6 relative">
           <div className="flex items-center justify-between mb-3 text-xs text-text-secondary">
-            <span className="uppercase text-[10px]">Attendance</span>
+            <span className="text-xs font-medium">Attendance</span>
             <CheckSquare className="w-4 h-4 text-[#FF9800]" />
           </div>
-          <div className="text-3xl sm:text-4xl font-bold text-white">
+          <div className="font-display text-3xl sm:text-4xl font-bold text-white">
             {stats?.totalAttendance ?? 0}
           </div>
-          <p className="text-[11px] text-text-muted mt-2">QR Validated Attendees</p>
+          <p className="text-xs text-text-muted mt-2">QR validated attendees</p>
         </div>
 
         {/* Total Certificates */}
         <div className="bg-[#1B2230] border border-white/15 p-6 relative">
           <div className="flex items-center justify-between mb-3 text-xs text-text-secondary">
-            <span className="uppercase text-[10px]">Certificates</span>
+            <span className="text-xs font-medium">Certificates</span>
             <Award className="w-4 h-4 text-[#A855F7]" />
           </div>
-          <div className="text-3xl sm:text-4xl font-bold text-white">
+          <div className="font-display text-3xl sm:text-4xl font-bold text-white">
             {stats?.totalCertificates ?? 0}
           </div>
-          <p className="text-[11px] text-text-muted mt-2">Stored on MongoDB GridFS</p>
+          <p className="text-xs text-text-muted mt-2">Stored on MongoDB GridFS</p>
         </div>
 
       </div>
@@ -158,9 +158,9 @@ export const AdminOverview = () => {
         
         {/* Quick Launch Actions */}
         <div className="bg-[#1B2230] border border-white/15 p-6 space-y-4">
-          <h3 className="text-sm uppercase font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
             <Activity className="w-4 h-4 text-[#A855F7]" />
-            <span>Fast Navigation Actions</span>
+            <span>Fast navigation actions</span>
           </h3>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
@@ -168,7 +168,7 @@ export const AdminOverview = () => {
               to="/admin/events"
               className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
             >
-              <span>Manage Events</span>
+              <span>Manage events</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
             </Link>
 
@@ -176,7 +176,7 @@ export const AdminOverview = () => {
               to="/admin/registrations"
               className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
             >
-              <span>RSVP Pipeline</span>
+              <span>RSVP pipeline</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
             </Link>
 
@@ -184,7 +184,7 @@ export const AdminOverview = () => {
               to="/admin/certifications"
               className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
             >
-              <span>Issue Certificates</span>
+              <span>Issue certificates</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
             </Link>
 
@@ -192,7 +192,7 @@ export const AdminOverview = () => {
               to="/admin/team"
               className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
             >
-              <span>Team & Photos</span>
+              <span>Team & photos</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
             </Link>
           </div>
@@ -200,9 +200,9 @@ export const AdminOverview = () => {
 
         {/* Data Exports (Preserving Test 8 requirement) */}
         <div className="bg-[#1B2230] border border-white/15 p-6 space-y-4">
-          <h3 className="text-sm uppercase font-bold text-white flex items-center gap-2">
+          <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
             <FileSpreadsheet className="w-4 h-4 text-[#FF9800]" />
-            <span>Export Community Records</span>
+            <span>Export community records</span>
           </h3>
 
           <div className="space-y-2.5 text-xs">
@@ -217,9 +217,9 @@ export const AdminOverview = () => {
             >
               <div className="flex items-center gap-2">
                 <Download className="w-4 h-4 text-[#FF9800]" />
-                <span>Export Registrations (CSV)</span>
+                <span>Export registrations (CSV)</span>
               </div>
-              <span className="text-[10px] text-text-muted">Direct Download</span>
+              <span className="text-xs text-text-muted">Direct download</span>
             </button>
 
             <button
@@ -233,9 +233,9 @@ export const AdminOverview = () => {
             >
               <div className="flex items-center gap-2">
                 <Download className="w-4 h-4 text-[#FF9800]" />
-                <span>Export Attendance Scans (CSV)</span>
+                <span>Export attendance scans (CSV)</span>
               </div>
-              <span className="text-[10px] text-text-muted">Direct Download</span>
+              <span className="text-xs text-text-muted">Direct download</span>
             </button>
           </div>
         </div>
@@ -244,9 +244,9 @@ export const AdminOverview = () => {
 
       {/* Recent Activity Audit Table */}
       <div className="bg-[#1B2230] border border-white/15 p-6 space-y-4">
-        <h3 className="text-sm uppercase font-bold text-white flex items-center gap-2">
-          <Clock className="w-4 h-4 text-white/50" />
-          <span>Recent Activity & Audit Log</span>
+        <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
+          <Clock className="w-4 h-4 text-text-muted" />
+          <span>Recent activity & audit log</span>
         </h3>
 
         {activityLogs.length === 0 ? (
@@ -255,7 +255,7 @@ export const AdminOverview = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-text-muted uppercase text-[10px]">
+                <tr className="border-b border-white/10 text-text-muted text-xs font-semibold">
                   <th className="py-2.5 px-3">Timestamp</th>
                   <th className="py-2.5 px-3">Action</th>
                   <th className="py-2.5 px-3">Entity</th>
@@ -268,9 +268,9 @@ export const AdminOverview = () => {
                     <td className="py-2.5 px-3 whitespace-nowrap text-text-muted">
                       {log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : 'Recent'}
                     </td>
-                    <td className="py-2.5 px-3 font-bold text-white uppercase">{log.action || 'Activity'}</td>
+                    <td className="py-2.5 px-3 font-semibold text-white">{log.action || 'Activity'}</td>
                     <td className="py-2.5 px-3 truncate max-w-xs">{log.entityType || 'Record'}</td>
-                    <td className="py-2.5 px-3 text-[#A855F7] uppercase text-[10px]">{log.status || 'Success'}</td>
+                    <td className="py-2.5 px-3 text-[#A855F7] text-xs font-medium capitalize">{log.status || 'Success'}</td>
                   </tr>
                 ))}
               </tbody>

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Shield, Terminal } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { Menu, X } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 
 // Official AWS Logo Mark
@@ -20,7 +19,6 @@ const AwsLogo = ({ className = 'h-5 w-auto' }) => (
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
-  const { admin } = useAuth();
 
   const isActive = (path) => {
     if (path === '/') return location.pathname === '/';
@@ -46,71 +44,62 @@ export const Navbar = () => {
           
           {/* Logo & Brand Identity */}
           <Link to="/" className="flex items-center gap-3 group select-none">
-            {/* Logo without background */}
-            <img
-              src="/aws-builder-group-logo.png"
-              alt="AWS Builder Group at AIMT"
-              className="w-10 h-10 sm:w-11 sm:h-11 object-contain group-hover:scale-105 transition-transform shrink-0"
-            />
+            {/* Optimized WebP logo with PNG fallback */}
+            <picture>
+              <source srcSet="/aws-builder-group-logo.webp" type="image/webp" />
+              <img
+                src="/aws-builder-group-logo.png"
+                alt="AWS Builder Group at AIMT"
+                width="44"
+                height="44"
+                decoding="async"
+                className="w-10 h-10 sm:w-11 sm:h-11 object-contain group-hover:scale-105 transition-transform shrink-0"
+              />
+            </picture>
 
             <div>
-              <span className="font-mono font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-[#A855F7] transition-colors block">
+              <span className="font-display font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-[#A855F7] transition-colors block">
                 AWS SBG
               </span>
-              <p className="font-mono text-[10px] text-text-secondary tracking-wider uppercase -mt-0.5">
+              <p className="font-sans text-xs text-text-secondary -mt-0.5">
                 Student Builder Group
               </p>
             </div>
           </Link>
 
-          {/* Desktop Nav Items */}
-          <div className="hidden lg:flex items-center gap-0.5 xl:gap-1">
-            {navLinks.map((item) => {
-              const active = isActive(item.path);
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`font-mono text-[11px] xl:text-xs uppercase px-2.5 xl:px-3 py-2 transition-all relative group tracking-wider ${
-                    active
-                      ? 'text-white font-bold'
-                      : 'text-text-secondary hover:text-white'
-                  }`}
-                >
-                  <span>{item.label}</span>
-
-                  {/* Minimalist Bottom Indicator Line */}
-                  <span
-                    className={`absolute bottom-0 left-2.5 right-2.5 xl:left-3 xl:right-3 h-[2px] bg-[#A855F7] transition-all duration-200 ${
-                      active ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
+          {/* Desktop Nav Items & Theme Toggle (Shifted Right) */}
+          <div className="hidden lg:flex items-center gap-4 xl:gap-5 ml-auto">
+            <div className="flex items-center gap-0.5 xl:gap-1">
+              {navLinks.map((item) => {
+                const active = isActive(item.path);
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`font-sans text-xs xl:text-sm px-2.5 xl:px-3 py-2 transition-all relative group ${
+                      active
+                        ? 'text-white font-semibold'
+                        : 'text-text-secondary hover:text-white font-medium'
                     }`}
-                  />
-                </Link>
-              );
-            })}
-          </div>
+                  >
+                    <span>{item.label}</span>
 
-          {/* Right Action: Admin / Organizer Portal & Theme Toggle */}
-          <div className="hidden lg:flex items-center gap-2.5">
-            <ThemeToggle showLabel={true} />
+                    {/* Minimalist Bottom Indicator Line */}
+                    <span
+                      className={`absolute bottom-0 left-2.5 right-2.5 xl:left-3 xl:right-3 h-[2px] bg-[#A855F7] transition-all duration-200 ${
+                        active ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
+                      }`}
+                    />
+                  </Link>
+                );
+              })}
+            </div>
 
-            {admin ? (
-              <Link
-                to="/admin"
-                className="font-mono text-xs uppercase font-semibold px-3.5 py-1.5 bg-[#A855F7]/15 hover:bg-[#A855F7]/25 text-[#C084FC] border border-[#A855F7]/40 transition-all flex items-center gap-1.5 tracking-wider"
-              >
-                <Shield className="w-3.5 h-3.5 text-[#A855F7]" />
-                <span>Admin CMS</span>
-              </Link>
-            ) : (
-              <Link
-                to="/admin/login"
-                className="font-mono text-xs uppercase font-semibold px-3.5 py-1.5 bg-[#1B2230] hover:bg-[#242D40] text-text-secondary hover:text-white border border-white/15 hover:border-[#A855F7]/50 transition-all flex items-center gap-1.5 tracking-wider"
-              >
-                <Terminal className="w-3.5 h-3.5 text-[#A855F7]" />
-                <span>Organizer</span>
-              </Link>
-            )}
+            <div className="h-4 w-px bg-white/15" />
+
+            <div className="flex items-center gap-2.5">
+              <ThemeToggle showLabel={true} />
+            </div>
           </div>
 
           {/* Mobile Right: Theme Toggle & Hamburger */}
@@ -136,37 +125,15 @@ export const Navbar = () => {
               key={item.path}
               to={item.path}
               onClick={() => setIsOpen(false)}
-              className={`block font-mono text-xs uppercase px-3 py-2.5 transition-colors border-l-2 ${
+              className={`block font-sans text-sm px-3 py-2.5 transition-colors border-l-2 ${
                 isActive(item.path)
-                  ? 'border-[#A855F7] bg-white/[0.04] text-white font-bold'
-                  : 'border-transparent text-text-secondary hover:text-white hover:bg-white/[0.02]'
+                  ? 'border-[#A855F7] bg-white/[0.04] text-white font-semibold'
+                  : 'border-transparent text-text-secondary hover:text-white hover:bg-white/[0.02] font-medium'
               }`}
             >
               <span>{item.label}</span>
             </Link>
           ))}
-
-          <div className="pt-4 border-t border-white/10">
-            {admin ? (
-              <Link
-                to="/admin"
-                onClick={() => setIsOpen(false)}
-                className="w-full font-mono text-xs uppercase font-semibold px-4 py-2.5 bg-[#A855F7] text-white flex items-center justify-center gap-2"
-              >
-                <Shield className="w-4 h-4" />
-                <span>Admin CMS</span>
-              </Link>
-            ) : (
-              <Link
-                to="/admin/login"
-                onClick={() => setIsOpen(false)}
-                className="w-full font-mono text-xs uppercase font-semibold px-4 py-2.5 bg-[#1B2230] border border-white/15 text-white flex items-center justify-center gap-2"
-              >
-                <Terminal className="w-4 h-4 text-[#A855F7]" />
-                <span>Organizer Portal</span>
-              </Link>
-            )}
-          </div>
         </div>
       )}
     </nav>

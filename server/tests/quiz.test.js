@@ -5,10 +5,12 @@ import { app } from '../src/app.js';
 import { connectDB } from '../src/config/db.js';
 import { Quiz } from '../src/models/Quiz.js';
 import { QuizAttempt } from '../src/models/QuizAttempt.js';
+import { createAndLoginTestAdmin, cleanupTestAdmin } from './testAuthHelper.js';
 
 let server;
 let baseUrl;
 let adminToken = '';
+let testAdminId = null;
 let testQuizId = '';
 let testAttemptId = '';
 
@@ -23,22 +25,16 @@ test.before(async () => {
   });
 
   // Obtain admin auth token
-  const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: 'admin@awssbg-aimt.org',
-      password: 'AwsSbg@Aimt2026!',
-    }),
-  });
-  const loginData = await loginRes.json();
-  adminToken = loginData.token;
+  const session = await createAndLoginTestAdmin(baseUrl);
+  adminToken = session.token;
+  testAdminId = session.adminId;
 
   // Clean up any test quiz from previous runs
   await Quiz.deleteMany({ weekNumber: 999 });
 });
 
 test.after(async () => {
+  await cleanupTestAdmin(testAdminId);
   if (testQuizId) {
     await Quiz.findByIdAndDelete(testQuizId);
     await QuizAttempt.deleteMany({ quiz: testQuizId });

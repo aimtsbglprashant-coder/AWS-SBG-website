@@ -2,15 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, Users, Award, CheckCircle2 } from 'lucide-react';
 import api from '../../api/axios';
 
-export const StatsSection = () => {
-  const [stats, setStats] = useState({
-    totalEvents: 0,
-    totalRegistrations: 0,
-    totalCertificates: 0,
-    totalAttendance: 0
-  });
+export const StatsSection = ({ initialStats }) => {
+  const [stats, setStats] = useState(
+    initialStats || {
+      totalEvents: 0,
+      totalRegistrations: 0,
+      totalCertificates: 0,
+      totalAttendance: 0
+    }
+  );
 
   useEffect(() => {
+    if (initialStats !== undefined) {
+      setStats(initialStats);
+      return;
+    }
+
     const fetchStats = async () => {
       try {
         const res = await api.get('/api/dashboard/public-stats');
@@ -22,7 +29,7 @@ export const StatsSection = () => {
       }
     };
     fetchStats();
-  }, []);
+  }, [initialStats]);
 
   const statItems = [
     {
@@ -63,12 +70,12 @@ export const StatsSection = () => {
         <div className="flex items-center justify-between pb-6 mb-8 border-b border-slate-200 dark:border-white/10">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 bg-[#A855F7]" />
-            <span className="font-mono text-xs uppercase tracking-widest text-slate-900 dark:text-white font-bold">
-              Community Metrics
+            <span className="font-sans text-xs text-slate-900 dark:text-white font-semibold">
+              Community metrics
             </span>
           </div>
-          <span className="font-mono text-[11px] text-slate-500 dark:text-text-secondary uppercase font-medium">
-            Live Database Telemetry
+          <span className="font-sans text-xs text-slate-600 dark:text-text-secondary font-medium">
+            Live database telemetry
           </span>
         </div>
 
@@ -86,8 +93,8 @@ export const StatsSection = () => {
               />
 
               <div className="flex items-start justify-between mb-4">
-                <span className="font-mono text-[10px] text-slate-500 dark:text-text-secondary tracking-widest uppercase font-semibold">
-                  METRIC {item.code}
+                <span className="font-sans text-xs text-slate-500 dark:text-text-muted font-medium">
+                  Metric {item.code}
                 </span>
                 <span
                   className="w-2 h-2 rounded-full"
@@ -95,14 +102,14 @@ export const StatsSection = () => {
                 />
               </div>
 
-              {/* Monospace Value */}
-              <div className="font-mono font-bold text-4xl sm:text-5xl text-slate-900 dark:text-white tracking-tight">
+              {/* Display Value */}
+              <div className="font-display font-bold text-4xl sm:text-5xl text-slate-900 dark:text-white tracking-tight">
                 {item.value}
               </div>
 
               {/* Title & Desc */}
               <div className="mt-3 space-y-1">
-                <h4 className="font-mono text-xs uppercase font-bold text-slate-900 dark:text-white tracking-wider">
+                <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                   {item.label}
                 </h4>
                 <p className="text-xs text-slate-600 dark:text-text-secondary font-normal">

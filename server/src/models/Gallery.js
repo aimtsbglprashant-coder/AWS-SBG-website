@@ -69,5 +69,8 @@ const galleryImageSchema = new mongoose.Schema({
   }
 });
 
+galleryAlbumSchema.index({ isPublished: 1, createdAt: -1 });
+galleryImageSchema.index({ albumId: 1, uploadedAt: -1 });
+
 export const GalleryAlbum = mongoose.model('GalleryAlbum', galleryAlbumSchema);
 export const GalleryImage = mongoose.model('GalleryImage', galleryImageSchema);

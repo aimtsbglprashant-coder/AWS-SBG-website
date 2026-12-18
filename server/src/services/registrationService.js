@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { Event } from '../models/Event.js';
 import { EventRegistration } from '../models/EventRegistration.js';
+import { qrAttendanceService } from './qrAttendanceService.js';
 import {
   normalizeEmail,
   normalizeRollNumber,
@@ -105,7 +106,7 @@ export const registrationService = {
       throw new Error('You must confirm that you completed registration on the AWS Meetup event page.');
     }
 
-    const registration = await EventRegistration.findById(registrationId).populate('eventId', 'title eventDate venue');
+    const registration = await EventRegistration.findById(registrationId).populate('eventId', 'title eventDate startTime venue');
     if (!registration) {
       throw new Error('Pending registration session not found.');
     }
@@ -116,22 +117,24 @@ export const registrationService = {
       throw new Error('Security Error: Invalid or tampered continuation token.');
     }
 
-    // Check expiry
+    // Check if already confirmed (idempotent pass return without regenerating token)
+    if (registration.registrationStatus === 'PARTICIPANT_CONFIRMED') {
+      await qrAttendanceService.ensureRegistrationPass(registration);
+      return {
+        alreadyConfirmed: true,
+        registration,
+        pass: qrAttendanceService.formatParticipantPass(registration, registration.eventId)
+      };
+    }
+
+    // Check expiry only for unconfirmed pending registrations
     if (new Date() > registration.continuationExpiresAt) {
       throw new Error('Registration session has expired. Please initiate registration again.');
     }
 
-    // Check if already confirmed
-    if (registration.registrationStatus === 'PARTICIPANT_CONFIRMED') {
-      return {
-        alreadyConfirmed: true,
-        registration
-      };
-    }
-
     registration.registrationStatus = 'PARTICIPANT_CONFIRMED';
     registration.confirmedAt = new Date();
-    await registration.save();
+    await qrAttendanceService.ensureRegistrationPass(registration);
 
     // Increment event registration count
     const totalCount = await EventRegistration.countDocuments({
@@ -142,7 +145,8 @@ export const registrationService = {
 
     return {
       success: true,
-      registration
+      registration,
+      pass: qrAttendanceService.formatParticipantPass(registration, registration.eventId)
     };
   }
 };

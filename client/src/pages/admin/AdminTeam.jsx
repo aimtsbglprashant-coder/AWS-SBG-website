@@ -18,6 +18,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import api from '../../api/axios';
+import { ImageUploadField } from '../../components/common/ImageUploadField';
 
 const TEAMS_LIST = [
   { id: 'events-management', name: 'Events & Management Team' },
@@ -25,7 +26,8 @@ const TEAMS_LIST = [
   { id: 'content-design', name: 'Content & Design Team' },
   { id: 'marketing-sponsorship', name: 'Marketing & Sponsorship Team' },
   { id: 'community-outreach', name: 'Community & Outreach Team' },
-  { id: 'social-media', name: 'Social Media Team' }
+  { id: 'social-media', name: 'Social Media Team' },
+  { id: 'event-logistics', name: 'Event & Logistics Team' }
 ];
 
 export const AdminTeam = () => {
@@ -223,16 +225,16 @@ export const AdminTeam = () => {
   });
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <div className="space-y-6 font-sans text-xs">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <span className="text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-            Roster Governance
+          <span className="text-xs text-[#A855F7] font-semibold">
+            Roster governance
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-tight mt-1">
-            Team & Leadership CMS
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+            Team & leadership CMS
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Manage governing faculty advisors, chapter leader, department heads, co-heads, and builder portraits.
@@ -244,7 +246,7 @@ export const AdminTeam = () => {
           className="btn-primary py-2.5 px-4"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Team Member</span>
+          <span>Add team member</span>
         </button>
       </div>
 
@@ -271,7 +273,7 @@ export const AdminTeam = () => {
       {/* Filter and Search Bar */}
       <div className="bg-[#1B2230] border border-white/15 p-4 space-y-3">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search by person name, designation, department, branch..."
@@ -366,7 +368,7 @@ export const AdminTeam = () => {
                 <div>
                   <div className="flex items-start justify-between mb-3">
                     <span
-                      className="text-[9px] uppercase font-bold px-2 py-0.5 border"
+                      className="text-xs font-semibold px-2 py-0.5 border"
                       style={{ color: roleColor, borderColor: `${roleColor}40`, backgroundColor: `${roleColor}10` }}
                     >
                       {roleTag}
@@ -413,17 +415,17 @@ export const AdminTeam = () => {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-sm text-white uppercase truncate">
+                      <h3 className="font-display font-bold text-sm text-white truncate">
                         {member.name}
                       </h3>
-                      <div className="text-[11px] text-[#A855F7] truncate">
+                      <div className="text-xs text-[#A855F7] truncate">
                         {member.designation}
                       </div>
-                      <div className="text-[10px] text-text-muted truncate mt-0.5">
+                      <div className="text-xs text-text-muted truncate mt-0.5">
                         {member.department}
                       </div>
                       {(member.year || member.branch) && (
-                        <div className="text-[10px] text-text-secondary mt-1">
+                        <div className="text-xs text-text-secondary mt-1">
                           {member.year} {member.branch && `• ${member.branch}`}
                         </div>
                       )}
@@ -431,7 +433,7 @@ export const AdminTeam = () => {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-white/10 mt-3 flex items-center justify-between text-[10px] text-text-muted">
+                <div className="pt-3 border-t border-white/10 mt-3 flex items-center justify-between text-xs text-text-muted">
                   <span className="truncate">{member.teamId || 'Core'}</span>
                   {member.linkedIn && (
                     <a href={member.linkedIn} target="_blank" rel="noreferrer" className="text-[#A855F7] hover:underline flex items-center gap-1">
@@ -451,8 +453,8 @@ export const AdminTeam = () => {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-xl w-full max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h2 className="font-bold text-sm text-white uppercase">
-                {editingMember ? `Edit ${editingMember.name}` : 'Add Member to Roster'}
+              <h2 className="font-display font-bold text-base text-white">
+                {editingMember ? `Edit ${editingMember.name}` : 'Add member to roster'}
               </h2>
               <button onClick={() => setIsModalOpen(false)}><X className="w-4 h-4 text-text-muted" /></button>
             </div>
@@ -460,40 +462,40 @@ export const AdminTeam = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Category */}
               <div>
-                <label className="block uppercase text-text-secondary mb-1">Roster Category</label>
+                <label className="block font-medium text-text-secondary mb-1">Roster category</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => handleCategoryChange('student_team')}
-                    className={`py-1.5 px-2 border uppercase text-[11px] ${
+                    className={`py-1.5 px-2 border text-xs ${
                       formData.category === 'student_team'
                         ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
                         : 'bg-[#11151D] border-white/15 text-text-secondary'
                     }`}
                   >
-                    Department Team
+                    Department team
                   </button>
                   <button
                     type="button"
                     onClick={() => handleCategoryChange('student_leader')}
-                    className={`py-1.5 px-2 border uppercase text-[11px] ${
+                    className={`py-1.5 px-2 border text-xs ${
                       formData.category === 'student_leader'
                         ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
                         : 'bg-[#11151D] border-white/15 text-text-secondary'
                     }`}
                   >
-                    Student Leader
+                    Student leader
                   </button>
                   <button
                     type="button"
                     onClick={() => handleCategoryChange('institutional')}
-                    className={`py-1.5 px-2 border uppercase text-[11px] ${
+                    className={`py-1.5 px-2 border text-xs ${
                       formData.category === 'institutional'
                         ? 'bg-[#A855F7] border-[#A855F7] text-white font-bold'
                         : 'bg-[#11151D] border-white/15 text-text-secondary'
                     }`}
                   >
-                    Faculty Mentor
+                    Faculty mentor
                   </button>
                 </div>
               </div>
@@ -501,7 +503,7 @@ export const AdminTeam = () => {
               {formData.category === 'student_team' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block uppercase text-text-secondary mb-1">Department Team</label>
+                    <label className="block font-medium text-text-secondary mb-1">Department team</label>
                     <select
                       value={formData.teamId}
                       onChange={(e) => handleTeamChange(e.target.value)}
@@ -513,7 +515,7 @@ export const AdminTeam = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block uppercase text-text-secondary mb-1">Role Position</label>
+                    <label className="block font-medium text-text-secondary mb-1">Role position</label>
                     <select
                       value={formData.roleType}
                       onChange={(e) => setFormData({ ...formData, roleType: e.target.value })}
@@ -529,7 +531,7 @@ export const AdminTeam = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Full Name *</label>
+                  <label className="block font-medium text-text-secondary mb-1">Full name *</label>
                   <input
                     type="text"
                     required
@@ -539,7 +541,7 @@ export const AdminTeam = () => {
                   />
                 </div>
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Designation / Role Title *</label>
+                  <label className="block font-medium text-text-secondary mb-1">Designation / role title *</label>
                   <input
                     type="text"
                     required
@@ -552,7 +554,7 @@ export const AdminTeam = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Academic Year</label>
+                  <label className="block font-medium text-text-secondary mb-1">Academic year</label>
                   <input
                     type="text"
                     value={formData.year}
@@ -562,7 +564,7 @@ export const AdminTeam = () => {
                   />
                 </div>
                 <div>
-                  <label className="block uppercase text-text-secondary mb-1">Branch</label>
+                  <label className="block font-medium text-text-secondary mb-1">Branch</label>
                   <input
                     type="text"
                     value={formData.branch}
@@ -573,37 +575,19 @@ export const AdminTeam = () => {
                 </div>
               </div>
 
-              {/* Photo Preview Box */}
-              <div className="p-3 bg-[#11151D] border border-white/15 space-y-2">
-                <label className="block uppercase text-text-secondary text-[11px] flex items-center justify-between">
-                  <span>Photo URL & Live Preview</span>
-                  <span className="text-text-muted">Direct Image Link</span>
-                </label>
-                <div className="flex items-center gap-3">
-                  <div className="w-14 h-14 bg-[#171C26] border border-white/15 overflow-hidden shrink-0 flex items-center justify-center">
-                    {formData.profileImage ? (
-                      <img
-                        src={formData.profileImage}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      />
-                    ) : (
-                      <span className="text-text-muted font-bold">?</span>
-                    )}
-                  </div>
-                  <input
-                    type="url"
-                    value={formData.profileImage}
-                    onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full px-3 py-2 bg-[#171C26] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                  />
-                </div>
-              </div>
+              {/* Photo Upload & Live Preview */}
+              <ImageUploadField
+                label="Photo URL & live preview"
+                hint="JPEG, PNG, WebP, GIF (max 5 MB)"
+                folderKey={formData.category === 'institutional' ? 'faculty' : 'team'}
+                value={formData.profileImage}
+                onChange={(url) => setFormData((prev) => ({ ...prev, profileImage: url }))}
+                placeholder="https://res.cloudinary.com/... or https://..."
+                previewLayout="square"
+              />
 
               <div>
-                <label className="block uppercase text-text-secondary mb-1">LinkedIn Profile</label>
+                <label className="block font-medium text-text-secondary mb-1">LinkedIn profile</label>
                 <input
                   type="url"
                   value={formData.linkedIn}
@@ -626,7 +610,7 @@ export const AdminTeam = () => {
                   disabled={submitting}
                   className="btn-primary py-2 px-5 text-xs"
                 >
-                  {submitting ? 'Saving...' : 'Save Profile'}
+                  {submitting ? 'Saving...' : 'Save profile'}
                 </button>
               </div>
             </form>

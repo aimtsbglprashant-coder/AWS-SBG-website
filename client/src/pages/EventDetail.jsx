@@ -11,10 +11,13 @@ import {
   AlertCircle,
   Award,
   ShieldCheck,
-  Check
+  Check,
+  QrCode
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import api from '../api/axios';
+import { EventQrPassCard } from '../components/events/EventQrPassCard';
+import { optimizeImageUrl } from '../utils/imageOptimize';
 
 export const EventDetail = () => {
   const { slug } = useParams();
@@ -32,6 +35,12 @@ export const EventDetail = () => {
   const [submitting, setSubmitting] = useState(false);
   const [regSession, setRegSession] = useState(null);
   const [regError, setRegError] = useState('');
+  const [regPass, setRegPass] = useState(null);
+  const [showPassLookup, setShowPassLookup] = useState(false);
+  const [passLookupEmail, setPassLookupEmail] = useState('');
+  const [passLookupRoll, setPassLookupRoll] = useState('');
+  const [passLookupLoading, setPassLookupLoading] = useState(false);
+  const [passLookupError, setPassLookupError] = useState('');
 
   useEffect(() => {
     const fetchEvent = async () => {
@@ -47,6 +56,21 @@ export const EventDetail = () => {
               setRegSession(parsed);
               if (parsed.status === 'PARTICIPANT_CONFIRMED') {
                 setRegStep(3);
+                if (parsed.registrationId && (parsed.continuationToken || (parsed.email && parsed.rollNumber))) {
+                  api
+                    .post(`/api/events/${res.data.event._id}/registration/pass`, {
+                      registrationId: parsed.registrationId,
+                      continuationToken: parsed.continuationToken,
+                      email: parsed.email,
+                      rollNumber: parsed.rollNumber
+                    })
+                    .then((passRes) => {
+                      if (passRes.data?.success && passRes.data.pass) {
+                        setRegPass(passRes.data.pass);
+                      }
+                    })
+                    .catch(() => {});
+                }
               } else {
                 setRegStep(2);
               }
@@ -124,6 +148,9 @@ export const EventDetail = () => {
           status: 'PARTICIPANT_CONFIRMED'
         };
         setRegSession(updated);
+        if (res.data.pass) {
+          setRegPass(res.data.pass);
+        }
         sessionStorage.setItem(`aws_sbg_reg_${event._id}`, JSON.stringify(updated));
         setRegStep(3);
 
@@ -140,11 +167,52 @@ export const EventDetail = () => {
     }
   };
 
+  // Retrieve an already-confirmed participant's QR attendance pass without creating a duplicate record
+  const handlePassLookup = async (e, overrideEmail, overrideRoll) => {
+    if (e) e.preventDefault();
+    const targetEmail = (overrideEmail ?? passLookupEmail).trim();
+    const targetRoll = (overrideRoll ?? passLookupRoll).trim();
+    if (!targetEmail || !targetRoll) {
+      setPassLookupError('Enter both registered email and college roll number.');
+      return;
+    }
+
+    setPassLookupLoading(true);
+    setPassLookupError('');
+    setRegError('');
+    try {
+      const res = await api.post(`/api/events/${event._id}/registration/pass`, {
+        email: targetEmail,
+        rollNumber: targetRoll
+      });
+      if (res.data?.success && res.data.pass) {
+        setRegPass(res.data.pass);
+        const restored = {
+          registrationId: res.data.pass.registrationId,
+          participantName: res.data.pass.participantName,
+          email: res.data.pass.email,
+          rollNumber: res.data.pass.rollNumber,
+          status: 'PARTICIPANT_CONFIRMED'
+        };
+        setRegSession(restored);
+        sessionStorage.setItem(`aws_sbg_reg_${event._id}`, JSON.stringify(restored));
+        setRegStep(3);
+        setShowPassLookup(false);
+      }
+    } catch (err) {
+      setPassLookupError(
+        err.response?.data?.message || 'No confirmed registration matched those details.'
+      );
+    } finally {
+      setPassLookupLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="py-20 max-w-7xl mx-auto px-4 flex flex-col items-center justify-center space-y-4">
         <div className="w-10 h-10 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
-        <p className="font-mono text-xs uppercase text-text-secondary">Loading Session Dossier...</p>
+        <p className="font-sans text-xs text-text-secondary">Loading session overview...</p>
       </div>
     );
   }
@@ -152,11 +220,11 @@ export const EventDetail = () => {
   if (errorMsg || !event) {
     return (
       <div className="py-20 max-w-xl mx-auto px-4 text-center space-y-6">
-        <div className="p-8 bg-[#1B2230] border border-white/15 space-y-3 font-mono">
-          <p className="text-red-400 font-bold uppercase">{errorMsg || 'Event Dossier Not Located'}</p>
+        <div className="p-8 bg-[#1B2230] border border-white/15 space-y-3 font-sans">
+          <p className="text-red-400 font-semibold">{errorMsg || 'Event dossier not located'}</p>
           <Link to="/events" className="btn-secondary text-xs inline-flex items-center gap-2">
             <ArrowLeft className="w-4 h-4" />
-            <span>Return to Events Directory</span>
+            <span>Return to events directory</span>
           </Link>
         </div>
       </div>
@@ -172,6 +240,9 @@ export const EventDetail = () => {
       })
     : 'Date TBD';
 
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const isFinished = event.eventDate ? new Date(event.eventDate) < startOfToday : false;
   const isClosed = event.registrationStatus === 'closed';
 
   return (
@@ -180,10 +251,10 @@ export const EventDetail = () => {
       {/* Top Back Link */}
       <Link
         to="/events"
-        className="inline-flex items-center gap-2 font-mono text-xs uppercase text-text-secondary hover:text-white transition-colors"
+        className="inline-flex items-center gap-2 font-sans text-xs font-medium text-text-secondary hover:text-white transition-colors"
       >
         <ArrowLeft className="w-4 h-4 text-[#A855F7]" />
-        <span>Return to Session Directory</span>
+        <span>Return to session directory</span>
       </Link>
 
       {/* Main Dossier Grid */}
@@ -196,21 +267,25 @@ export const EventDetail = () => {
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-10 space-y-6 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
             
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-              <span className="px-2.5 py-1 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] uppercase font-bold">
+            <div className="flex flex-wrap items-center gap-2 font-sans text-xs">
+              <span className="px-2.5 py-1 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] font-semibold">
                 {event.eventMode || 'Masterclass'}
               </span>
-              <span className="px-2.5 py-1 bg-white/[0.04] border border-white/15 text-text-secondary uppercase">
-                {event.registrationStatus === 'open' ? '🟢 Registration Active' : '🔴 Registrations Closed'}
+              <span className="px-2.5 py-1 bg-white/[0.04] border border-white/15 text-text-secondary font-medium">
+                {isFinished
+                  ? 'Event finished'
+                  : event.registrationStatus === 'open'
+                    ? '🟢 Registration active'
+                    : '🔴 Registrations closed'}
               </span>
             </div>
 
-            <h1 className="font-mono font-bold text-3xl sm:text-4xl lg:text-5xl text-white uppercase tracking-tight leading-tight">
+            <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight leading-tight">
               {event.title}
             </h1>
 
             {/* Quick Metadata Matrix */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/10 font-mono text-xs text-text-secondary">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/10 font-sans text-xs text-text-secondary">
               <div className="flex items-center gap-2.5">
                 <Calendar className="w-4 h-4 text-[#A855F7]" />
                 <span className="text-white">{dateStr}</span>
@@ -221,23 +296,28 @@ export const EventDetail = () => {
               </div>
               <div className="flex items-center gap-2.5">
                 <MapPin className="w-4 h-4 text-[#FF9800]" />
-                <span>{event.venue || 'Virtual Lab'}</span>
+                <span>{event.venue || 'Virtual lab'}</span>
               </div>
               {event.speakerName && (
                 <div className="flex items-center gap-2.5">
                   <User className="w-4 h-4 text-white" />
-                  <span className="text-white font-bold">{event.speakerName}</span>
+                  <span className="text-white font-semibold">{event.speakerName}</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Banner Photo if available */}
-          {event.coverImage && (
-            <div className="h-80 sm:h-[28rem] bg-[#11151D] border border-white/15 overflow-hidden">
+          {/* Inner Poster (falls back to outer coverImage if no separate inner poster is set) */}
+          {(event.innerPosterImage || event.coverImage) && (
+            <div className="aspect-[2/1] bg-[#11151D] border border-white/15 overflow-hidden">
               <img
-                src={event.coverImage}
+                src={optimizeImageUrl(event.innerPosterImage || event.coverImage, {
+                  width: 1200,
+                  height: 600,
+                  crop: 'limit'
+                })}
                 alt={event.title}
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -245,9 +325,9 @@ export const EventDetail = () => {
 
           {/* Description Block */}
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-4">
-            <h2 className="font-mono font-bold text-lg text-white uppercase tracking-wider flex items-center gap-2">
+            <h2 className="font-display font-bold text-lg text-white flex items-center gap-2">
               <span className="w-2 h-2 bg-[#A855F7]" />
-              <span>Session Overview</span>
+              <span>Session overview</span>
             </h2>
             <p className="text-text-secondary text-sm leading-relaxed whitespace-pre-line font-normal">
               {event.description}
@@ -258,10 +338,10 @@ export const EventDetail = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {event.topics && event.topics.length > 0 && (
               <div className="bg-[#1B2230] border border-white/15 p-6 space-y-3">
-                <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#A855F7]">
-                  Architecture Syllabus
+                <h3 className="font-display text-sm font-bold text-[#A855F7]">
+                  Architecture syllabus
                 </h3>
-                <ul className="space-y-2 text-xs font-mono text-text-secondary">
+                <ul className="space-y-2 text-xs font-sans text-text-secondary">
                   {event.topics.map((t, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <span className="text-[#A855F7] font-bold">&gt;</span>
@@ -274,10 +354,10 @@ export const EventDetail = () => {
 
             {event.learningOutcomes && event.learningOutcomes.length > 0 && (
               <div className="bg-[#1B2230] border border-white/15 p-6 space-y-3">
-                <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-[#EC45E8]">
-                  Learning Outcomes
+                <h3 className="font-display text-sm font-bold text-[#EC45E8]">
+                  Learning outcomes
                 </h3>
-                <ul className="space-y-2 text-xs font-mono text-text-secondary">
+                <ul className="space-y-2 text-xs font-sans text-text-secondary">
                   {event.learningOutcomes.map((o, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <Check className="w-3.5 h-3.5 text-[#EC45E8] shrink-0 mt-0.5" />
@@ -297,82 +377,154 @@ export const EventDetail = () => {
           {/* Registration Action Card */}
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-7 space-y-5 sticky top-24">
             <div className="border-b border-white/10 pb-4">
-              <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
-                Builder Enrollment
+              <span className="font-sans text-xs text-[#A855F7] font-semibold">
+                {isFinished ? 'Session archive' : 'Builder enrollment'}
               </span>
-              <h3 className="font-mono font-bold text-xl text-white uppercase mt-1">
-                Secure Your Spot
+              <h3 className="font-display font-bold text-xl text-white mt-1">
+                {isFinished ? 'Event finished' : 'Secure your spot'}
               </h3>
               <p className="text-xs text-text-secondary mt-1">
-                Official Two-Step Registration Workflow via AIMT Meetup Group.
+                {isFinished
+                  ? 'This session has concluded. Attendees can verify and download their certificates.'
+                  : 'Official two-step registration workflow via AIMT Meetup group.'}
               </p>
             </div>
 
-            {/* Registration Status Button */}
-            {isClosed ? (
-              <div className="p-4 bg-red-950/30 border border-red-500/30 text-red-300 font-mono text-xs text-center">
+            {/* Registration Status Button & Pass */}
+            {regPass ? (
+              <div className="space-y-3">
+                <EventQrPassCard pass={regPass} compact />
+                {isFinished && (
+                  <Link
+                    to="/certifications"
+                    className="w-full btn-primary justify-center py-2.5 text-xs"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Claim certificate</span>
+                  </Link>
+                )}
+              </div>
+            ) : isFinished ? (
+              <div className="space-y-3">
+                <div className="p-4 bg-[#A855F7]/10 border border-[#A855F7]/30 text-white font-sans text-xs text-center">
+                  This event has finished. Thank you for joining us!
+                </div>
+                <Link
+                  to="/certifications"
+                  className="w-full btn-primary justify-center py-3 text-sm"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Claim certificate</span>
+                </Link>
+              </div>
+            ) : isClosed ? (
+              <div className="p-4 bg-red-950/30 border border-red-500/30 text-red-300 font-sans text-xs text-center">
                 Registrations are currently closed for this session.
               </div>
             ) : regStep === 3 ? (
-              <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-mono text-xs space-y-2 text-center">
+              <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-sans text-xs space-y-2 text-center">
                 <CheckCircle2 className="w-6 h-6 text-[#A855F7] mx-auto" />
-                <p className="font-bold uppercase">Registration Confirmed</p>
-                <p className="text-[11px] text-text-secondary">Attendee verified. Scan your QR code at the hall to claim your e-certificate.</p>
+                <p className="font-bold">Registration confirmed</p>
+                <p className="text-xs text-text-secondary">
+                  Look up your registration below to display and download your QR pass.
+                </p>
               </div>
             ) : (
               <button
                 onClick={() => setShowRegModal(true)}
-                className="w-full btn-primary justify-center py-3 text-xs"
+                className="w-full btn-primary justify-center py-3 text-sm"
               >
-                <span>Initiate Registration</span>
+                <span>Initiate registration</span>
                 <ExternalLink className="w-4 h-4" />
               </button>
             )}
 
+            {/* Existing Participant Pass Lookup */}
+            {!regPass && (
+              <div className="pt-3 border-t border-white/10 space-y-3 font-sans">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPassLookup((prev) => !prev);
+                    setPassLookupError('');
+                  }}
+                  className="w-full flex items-center justify-center gap-2 py-2 px-3 border border-white/15 bg-[#11151D] text-xs font-medium text-text-secondary hover:text-white hover:border-[#A855F7] transition-colors"
+                >
+                  <QrCode className="w-3.5 h-3.5 text-[#A855F7]" />
+                  <span>{showPassLookup ? 'Hide QR pass lookup' : 'Already registered? View QR pass'}</span>
+                </button>
+
+                {showPassLookup && (
+                  <form onSubmit={handlePassLookup} className="p-3 bg-[#11151D] border border-white/15 space-y-2.5 text-xs">
+                    <p className="text-text-secondary">
+                      Enter the email and roll number you used to register for this event.
+                    </p>
+                    {passLookupError && (
+                      <div className="p-2 bg-red-950/40 border border-red-500/30 text-red-300">
+                        {passLookupError}
+                      </div>
+                    )}
+                    <input
+                      type="email"
+                      required
+                      value={passLookupEmail}
+                      onChange={(e) => setPassLookupEmail(e.target.value)}
+                      placeholder="Registered email address"
+                      className="w-full px-3 py-2 bg-[#171C26] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={passLookupRoll}
+                      onChange={(e) => setPassLookupRoll(e.target.value)}
+                      placeholder="College roll number"
+                      className="w-full px-3 py-2 bg-[#171C26] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={passLookupLoading}
+                      className="w-full btn-primary justify-center py-2 text-xs disabled:opacity-50"
+                    >
+                      {passLookupLoading ? 'Retrieving pass...' : 'Retrieve QR pass'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+
             {/* Workflow Explainer */}
-            <div className="space-y-2.5 pt-4 border-t border-white/10 font-mono text-[11px] text-text-secondary">
-              <div className="flex items-start gap-2">
-                <span className="text-[#A855F7] font-bold">01.</span>
-                <span>Enter AIMT Roll Number & details</span>
+            {!isFinished && (
+              <div className="space-y-2.5 pt-4 border-t border-white/10 font-sans text-xs text-text-secondary">
+                <div className="flex items-start gap-2">
+                  <span className="text-[#A855F7] font-bold">01.</span>
+                  <span>Enter AIMT roll number & details</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-[#EC45E8] font-bold">02.</span>
+                  <span>Confirm RSVP on official Meetup</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-[#FF9800] font-bold">03.</span>
+                  <span>Receive QR code for verified attendance</span>
+                </div>
               </div>
-              <div className="flex items-start gap-2">
-                <span className="text-[#EC45E8] font-bold">02.</span>
-                <span>Confirm RSVP on official Meetup</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <span className="text-[#FF9800] font-bold">03.</span>
-                <span>Receive QR code for verified attendance</span>
-              </div>
-            </div>
+            )}
 
             {/* Speaker Card */}
             {event.speakerName && (
-              <div className="mt-6 pt-6 border-t border-white/10 space-y-3">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-text-muted">
-                  Featured Instructor
+              <div className="mt-6 pt-6 border-t border-white/10 space-y-2">
+                <span className="font-sans text-xs text-text-muted font-medium">
+                  Featured instructor
                 </span>
                 <div className="flex items-center gap-3">
-                  {event.speakerImage ? (
-                    <img
-                      src={event.speakerImage}
-                      alt={event.speakerName}
-                      className="w-12 h-12 object-cover object-top bg-[#11151D] border border-white/15 shrink-0"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 bg-[#11151D] border border-white/15 flex items-center justify-center font-mono font-bold text-white text-sm shrink-0">
-                      {event.speakerName.charAt(0)}
-                    </div>
-                  )}
+                  <div className="w-10 h-10 bg-[#11151D] border border-white/15 flex items-center justify-center font-display font-bold text-white text-sm">
+                    {event.speakerName.charAt(0)}
+                  </div>
                   <div>
-                    <h4 className="font-mono font-bold text-sm text-white uppercase">{event.speakerName}</h4>
-                    <p className="text-[11px] text-text-secondary">{event.speakerDesignation || 'Cloud Specialist'}</p>
+                    <h4 className="font-display font-bold text-sm text-white">{event.speakerName}</h4>
+                    <p className="text-xs text-text-secondary">{event.speakerDesignation || 'Cloud specialist'}</p>
                   </div>
                 </div>
-                {event.speakerBio && (
-                  <p className="text-xs text-text-secondary leading-relaxed whitespace-pre-line pt-1">
-                    {event.speakerBio}
-                  </p>
-                )}
               </div>
             )}
           </div>
@@ -389,34 +541,51 @@ export const EventDetail = () => {
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div>
-                <span className="font-mono text-[10px] text-[#A855F7] uppercase tracking-widest font-bold">
+                <span className="font-sans text-xs text-[#A855F7] font-semibold">
                   Step {regStep} of 2
                 </span>
-                <h3 className="font-mono font-bold text-xl text-white uppercase mt-0.5">
-                  {regStep === 1 ? 'Attendee Verification' : regStep === 2 ? 'Meetup Synchronization' : 'Registration Complete'}
+                <h3 className="font-display font-bold text-xl text-white mt-0.5">
+                  {regStep === 1 ? 'Attendee verification' : regStep === 2 ? 'Meetup synchronization' : 'Registration complete'}
                 </h3>
               </div>
               <button
                 onClick={() => setShowRegModal(false)}
-                className="font-mono text-xs text-text-secondary hover:text-white p-1"
+                className="font-sans text-xs text-text-secondary hover:text-white px-2 py-1"
               >
-                [CLOSE]
+                Close
               </button>
             </div>
 
             {regError && (
-              <div className="p-3 bg-red-950/40 border border-red-500/30 text-red-300 font-mono text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{regError}</span>
+              <div className="p-3 bg-red-950/40 border border-red-500/30 text-red-300 font-sans text-xs space-y-2">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{regError}</span>
+                </div>
+                {regError.toLowerCase().includes('already') && email.trim() && rollNumber.trim() && (
+                  <button
+                    type="button"
+                    disabled={passLookupLoading}
+                    onClick={() => {
+                      setPassLookupEmail(email.trim());
+                      setPassLookupRoll(rollNumber.trim());
+                      handlePassLookup(null, email.trim(), rollNumber.trim());
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A855F7] hover:underline"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>{passLookupLoading ? 'Loading pass...' : 'View my existing QR pass'}</span>
+                  </button>
+                )}
               </div>
             )}
 
             {/* STEP 1: Candidate Information */}
             {regStep === 1 && (
-              <form onSubmit={handleInitiateRegistration} className="space-y-4 font-mono">
+              <form onSubmit={handleInitiateRegistration} className="space-y-4 font-sans">
                 <div>
-                  <label className="block text-xs uppercase text-text-secondary mb-1">
-                    Full Name <span className="text-[#A855F7]">*</span>
+                  <label className="block text-xs font-medium text-text-secondary mb-1">
+                    Full name <span className="text-[#A855F7]">*</span>
                   </label>
                   <input
                     type="text"
@@ -424,13 +593,13 @@ export const EventDetail = () => {
                     value={participantName}
                     onChange={(e) => setParticipantName(e.target.value)}
                     placeholder="e.g. Rahul Sharma"
-                    className="w-full px-3 py-2 text-xs bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs uppercase text-text-secondary mb-1">
-                    Email Address <span className="text-[#A855F7]">*</span>
+                  <label className="block text-xs font-medium text-text-secondary mb-1">
+                    Email address <span className="text-[#A855F7]">*</span>
                   </label>
                   <input
                     type="email"
@@ -438,13 +607,13 @@ export const EventDetail = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="rahul@aimt.edu.in"
-                    className="w-full px-3 py-2 text-xs bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs uppercase text-text-secondary mb-1">
-                    College Roll Number <span className="text-[#A855F7]">*</span>
+                  <label className="block text-xs font-medium text-text-secondary mb-1">
+                    College roll number <span className="text-[#A855F7]">*</span>
                   </label>
                   <input
                     type="text"
@@ -452,9 +621,9 @@ export const EventDetail = () => {
                     value={rollNumber}
                     onChange={(e) => setRollNumber(e.target.value)}
                     placeholder="e.g. 210123010001"
-                    className="w-full px-3 py-2 text-xs bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                    className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
-                  <p className="text-[10px] text-text-muted mt-1">Used to verify and issue your CertifyHub e-certificate.</p>
+                  <p className="text-xs text-text-muted mt-1">Used to verify and issue your CertifyHub e-certificate.</p>
                 </div>
 
                 <div className="pt-2 flex justify-end gap-3">
@@ -470,7 +639,7 @@ export const EventDetail = () => {
                     disabled={submitting}
                     className="btn-primary py-2 px-5 text-xs"
                   >
-                    {submitting ? 'Validating...' : 'Continue to Step 2'}
+                    {submitting ? 'Validating...' : 'Continue to step 2'}
                   </button>
                 </div>
               </form>
@@ -478,9 +647,9 @@ export const EventDetail = () => {
 
             {/* STEP 2: External Meetup Sync */}
             {regStep === 2 && (
-              <div className="space-y-5 font-mono text-xs">
+              <div className="space-y-5 font-sans text-xs">
                 <div className="p-4 bg-[#11151D] border border-white/10 space-y-2">
-                  <p className="text-white font-bold uppercase">Official Meetup Confirmation Required</p>
+                  <p className="text-white font-bold">Official Meetup confirmation required</p>
                   <p className="text-text-secondary leading-relaxed">
                     To maintain AWS Student Builder Group community compliance, please RSVP on our official Meetup session page:
                   </p>
@@ -490,7 +659,7 @@ export const EventDetail = () => {
                     rel="noreferrer"
                     className="btn-primary py-2 px-4 inline-flex items-center gap-2 mt-2"
                   >
-                    <span>Open Official Meetup Page</span>
+                    <span>Open official Meetup page</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
@@ -514,7 +683,7 @@ export const EventDetail = () => {
                     onClick={() => setRegStep(1)}
                     className="text-text-muted hover:text-white"
                   >
-                    &lt; Back to Step 1
+                    &lt; Back to step 1
                   </button>
 
                   <button
@@ -523,34 +692,40 @@ export const EventDetail = () => {
                     onClick={handleConfirmMeetup}
                     className="btn-primary py-2 px-5 text-xs disabled:opacity-50"
                   >
-                    {submitting ? 'Confirming...' : 'Finalize Registration'}
+                    {submitting ? 'Confirming...' : 'Finalize registration'}
                   </button>
                 </div>
               </div>
             )}
 
-            {/* STEP 3: Success Confirmation */}
+            {/* STEP 3: Success Confirmation + QR Attendance Pass */}
             {regStep === 3 && (
-              <div className="space-y-4 font-mono text-center">
+              <div className="space-y-4 font-sans text-center">
                 <div className="w-12 h-12 bg-[#A855F7]/20 border border-[#A855F7] flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-6 h-6 text-[#A855F7]" />
                 </div>
 
-                <h4 className="text-lg font-bold text-white uppercase">You're Registered!</h4>
+                <h4 className="font-display text-lg font-bold text-white">You're registered!</h4>
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Your seat for <strong>{event.title}</strong> is locked in. Attend the session and scan the hall QR code to mark verified attendance and unlock your e-certificate on CertifyHub.
+                  Your seat for <strong>{event.title}</strong> is confirmed. Show this unique event QR pass at check-in so organizers can mark your verified attendance.
                 </p>
 
-                <div className="p-3 bg-[#11151D] border border-white/15 text-left text-xs space-y-1">
-                  <div><span className="text-text-muted">Attendee:</span> {participantName || regSession?.participantName}</div>
-                  <div><span className="text-text-muted">Roll No:</span> {rollNumber || regSession?.rollNumber}</div>
-                  <div><span className="text-text-muted">Format:</span> {event.eventMode}</div>
-                </div>
+                {regPass ? (
+                  <div className="text-left">
+                    <EventQrPassCard pass={regPass} />
+                  </div>
+                ) : (
+                  <div className="p-3 bg-[#11151D] border border-white/15 text-left text-xs space-y-1">
+                    <div><span className="text-text-muted">Attendee:</span> {participantName || regSession?.participantName}</div>
+                    <div><span className="text-text-muted">Roll no:</span> {rollNumber || regSession?.rollNumber}</div>
+                    <div><span className="text-text-muted">Format:</span> {event.eventMode}</div>
+                  </div>
+                )}
 
                 <button
                   type="button"
                   onClick={() => setShowRegModal(false)}
-                  className="btn-primary w-full justify-center py-2.5 text-xs"
+                  className="btn-primary w-full justify-center py-2.5 text-sm"
                 >
                   Done
                 </button>

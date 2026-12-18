@@ -4,12 +4,19 @@ import { Calendar, User, ArrowRight, ExternalLink, MapPin } from 'lucide-react';
 import api from '../../api/axios';
 import { SectionHeading } from '../common/grid/SectionHeading';
 
-export const UpcomingEventsSection = () => {
-  const [upcoming, setUpcoming] = useState([]);
-  const [past, setPast] = useState([]);
-  const [loading, setLoading] = useState(true);
+export const UpcomingEventsSection = ({ initialUpcoming, initialPast, initialLoading }) => {
+  const [upcoming, setUpcoming] = useState(initialUpcoming || []);
+  const [past, setPast] = useState(initialPast || []);
+  const [loading, setLoading] = useState(initialLoading !== undefined ? initialLoading : true);
 
   useEffect(() => {
+    if (initialUpcoming !== undefined || initialPast !== undefined) {
+      setUpcoming(initialUpcoming || []);
+      setPast(initialPast || []);
+      setLoading(Boolean(initialLoading));
+      return;
+    }
+
     const fetchEvents = async () => {
       try {
         const res = await api.get('/api/events');
@@ -24,7 +31,7 @@ export const UpcomingEventsSection = () => {
       }
     };
     fetchEvents();
-  }, []);
+  }, [initialUpcoming, initialPast, initialLoading]);
 
   return (
     <section className="py-20 lg:py-24 bg-[#F1F5F9] dark:bg-[#11151D] border-b border-slate-200 dark:border-white/15 transition-colors">
@@ -34,7 +41,7 @@ export const UpcomingEventsSection = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <SectionHeading
             badge="Technical Calendar"
-            title="UPCOMING & PAST SESSIONS."
+            title="Upcoming & past sessions."
             subtitle="Hands-on cloud workshops, architectural demonstrations, and community meetups at AIMT Lucknow."
             tag="2026 Season"
             className="mb-0"
@@ -44,7 +51,7 @@ export const UpcomingEventsSection = () => {
             to="/events"
             className="btn-secondary self-start md:self-auto shrink-0"
           >
-            <span>All Events Roster</span>
+            <span>All events roster</span>
             <ArrowRight className="w-4 h-4 text-[#A855F7]" />
           </Link>
         </div>
@@ -58,8 +65,8 @@ export const UpcomingEventsSection = () => {
           </div>
         ) : upcoming.length === 0 ? (
           <div className="p-8 bg-white dark:bg-[#1B2230] border border-slate-200 dark:border-white/15 text-center space-y-2 shadow-xs">
-            <p className="font-mono text-base text-slate-900 dark:text-white font-bold">New masterclasses are currently being scheduled.</p>
-            <p className="text-xs text-slate-600 dark:text-text-secondary">Check back soon or explore past event recordings.</p>
+            <p className="font-display text-base text-slate-900 dark:text-white font-bold">New masterclasses are currently being scheduled.</p>
+            <p className="text-sm text-slate-600 dark:text-text-secondary">Check back soon or explore past event recordings.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -78,28 +85,28 @@ export const UpcomingEventsSection = () => {
                     <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 bg-[#A855F7] rounded-full animate-ping" />
-                        <span className="font-mono text-[10px] uppercase font-bold text-[#A855F7] tracking-widest">
-                          {event.eventMode || 'Hybrid Lab'}
+                        <span className="font-sans text-xs font-semibold text-[#A855F7]">
+                          {event.eventMode || 'Hybrid lab'}
                         </span>
                       </div>
-                      <div className="font-mono text-xs text-slate-500 dark:text-text-secondary flex items-center gap-1.5 font-medium">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-white/50" />
+                      <div className="font-sans text-xs text-slate-600 dark:text-text-secondary flex items-center gap-1.5 font-medium">
+                        <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-text-muted" />
                         <span>{eventDateStr} • {event.startTime || 'TBD'}</span>
                       </div>
                     </div>
 
                     {/* Title */}
-                    <h3 className="font-mono font-bold text-xl sm:text-2xl text-slate-900 dark:text-white uppercase tracking-tight group-hover:text-[#A855F7] transition-colors">
+                    <h3 className="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight group-hover:text-[#A855F7] transition-colors">
                       {event.title}
                     </h3>
 
                     {/* Description */}
-                    <p className="text-slate-600 dark:text-text-secondary text-xs sm:text-sm line-clamp-2 leading-relaxed">
+                    <p className="text-slate-600 dark:text-text-secondary text-sm line-clamp-2 leading-relaxed">
                       {event.description}
                     </p>
 
                     {/* Metadata: Speaker & Topics */}
-                    <div className="pt-2 flex flex-wrap items-center gap-3 text-xs font-mono text-slate-600 dark:text-text-secondary font-medium">
+                    <div className="pt-2 flex flex-wrap items-center gap-3 text-xs font-sans text-slate-600 dark:text-text-secondary font-medium">
                       {event.speakerName && (
                         <div className="flex items-center gap-1.5 text-slate-900 dark:text-white">
                           <User className="w-3.5 h-3.5 text-[#EC45E8]" />
@@ -119,9 +126,9 @@ export const UpcomingEventsSection = () => {
                   <div className="pt-6 mt-6 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
                     <Link
                       to={`/events/${event.slug}`}
-                      className="font-mono text-xs uppercase font-bold text-slate-900 dark:text-white hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
+                      className="font-sans text-xs font-semibold text-slate-900 dark:text-white hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
                     >
-                      <span>Session Brief</span>
+                      <span>Session brief</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
 
@@ -132,7 +139,7 @@ export const UpcomingEventsSection = () => {
                         rel="noreferrer"
                         className="btn-primary py-2 px-3.5 text-xs"
                       >
-                        <span>Meetup Register</span>
+                        <span>Meetup register</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     ) : (
@@ -140,7 +147,7 @@ export const UpcomingEventsSection = () => {
                         to={`/events/${event.slug}`}
                         className="btn-primary py-2 px-3.5 text-xs"
                       >
-                        <span>Register Now</span>
+                        <span>Register now</span>
                       </Link>
                     )}
                   </div>
