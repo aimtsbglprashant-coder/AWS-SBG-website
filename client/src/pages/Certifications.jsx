@@ -55,26 +55,29 @@ export const Certifications = () => {
     setErrorMsg('');
     setResult(null);
 
+    const trimmedEmail = email.trim();
+    const trimmedRoll = rollNumber.trim();
+
     if (!selectedEventId) {
       setErrorMsg('Please select an event.');
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
+    if (!trimmedEmail && !trimmedRoll) {
+      setErrorMsg('Please enter either your registered email or your college roll number.');
+      return;
+    }
+    if (trimmedEmail && !trimmedEmail.includes('@')) {
       setErrorMsg('Please enter a valid registered email address.');
       return;
     }
-    if (!rollNumber.trim()) {
-      setErrorMsg('Please enter your college roll number.');
-      return;
-    }
+
+    const payload = { eventId: selectedEventId };
+    if (trimmedEmail) payload.email = trimmedEmail;
+    if (trimmedRoll) payload.rollNumber = trimmedRoll;
 
     setSearching(true);
     try {
-      const res = await api.post('/api/certificates/lookup', {
-        eventId: selectedEventId,
-        email: email.trim(),
-        rollNumber: rollNumber.trim()
-      });
+      const res = await api.post('/api/certificates/lookup', payload);
 
       if (res.data?.success) {
         setResult(res.data);
@@ -98,6 +101,7 @@ export const Certifications = () => {
   const certToken = result?.accessToken || result?.certificate?.previewToken;
   const certEventTitle =
     result?.certificate?.event?.title || result?.certificate?.eventTitle || 'AWS SBG Event';
+  const externalCertUrl = result?.certificate?.externalUrl || '';
 
   const extractBlobErrorMessage = async (err, fallback) => {
     try {
@@ -194,7 +198,7 @@ export const Certifications = () => {
       <SectionHeading
         badge="CertifyHub Engine"
         title="Your achievements. Your certificates."
-        subtitle="Find and download your AWS SBG event certificates using your registered email and college roll number."
+        subtitle="Find and download your AWS SBG event certificates using your registered email or college roll number."
         tag="Cryptographically Verified"
       />
 
@@ -222,7 +226,7 @@ export const Certifications = () => {
           </div>
         </div>
 
-        <form onSubmit={handleLookup} className="space-y-5 font-sans text-xs">
+        <form onSubmit={handleLookup} noValidate className="space-y-5 font-sans text-xs">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             
             {/* 1. Select Event */}
@@ -251,11 +255,10 @@ export const Certifications = () => {
             {/* 2. Registered Email */}
             <div>
               <label className="block text-text-secondary mb-1.5 font-semibold">
-                2. Registered email
+                2. Registered email (optional)
               </label>
               <input
                 type="email"
-                required
                 placeholder="your.email@aimt.edu.in"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -266,11 +269,10 @@ export const Certifications = () => {
             {/* 3. College Roll Number */}
             <div>
               <label className="block text-text-secondary mb-1.5 font-semibold">
-                3. College roll number
+                3. College roll number (optional)
               </label>
               <input
                 type="text"
-                required
                 placeholder="e.g. 2101650100001"
                 value={rollNumber}
                 onChange={(e) => setRollNumber(e.target.value)}
@@ -279,6 +281,10 @@ export const Certifications = () => {
             </div>
 
           </div>
+
+          <p className="text-[11px] text-text-muted">
+            Enter either your registered email OR your college roll number — you don&apos;t need to fill both.
+          </p>
 
           {errorMsg && (
             <div className="p-4 bg-red-950/40 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
@@ -334,7 +340,7 @@ export const Certifications = () => {
             </div>
             <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
               <span className="text-text-muted text-xs">Roll number</span>
-              <p className="text-white font-semibold text-sm">{result.certificate.rollNumber}</p>
+              <p className="text-white font-semibold text-sm">{result.certificate.rollNumber || 'Not available'}</p>
             </div>
             <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
               <span className="text-text-muted text-xs">Issue date</span>
@@ -346,24 +352,48 @@ export const Certifications = () => {
 
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-white/10 font-sans text-xs">
-            <button
-              type="button"
-              onClick={handleOpenPreview}
-              className="btn-secondary py-2 px-4"
-            >
-              <Eye className="w-4 h-4 text-[#A855F7]" />
-              <span>Preview certificate</span>
-            </button>
+            {externalCertUrl ? (
+              <a
+                href={externalCertUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary py-2 px-4 inline-flex items-center gap-2"
+              >
+                <Eye className="w-4 h-4 text-[#A855F7]" />
+                <span>Open certificate</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={handleOpenPreview}
+                className="btn-secondary py-2 px-4"
+              >
+                <Eye className="w-4 h-4 text-[#A855F7]" />
+                <span>Preview certificate</span>
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={downloading}
-              className="btn-primary py-2 px-5 disabled:opacity-50"
-            >
-              <Download className="w-4 h-4" />
-              <span>{downloading ? 'Preparing PDF...' : 'Download official PDF'}</span>
-            </button>
+            {externalCertUrl && !result.certificate.hasGridFsFile ? (
+              <a
+                href={externalCertUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary py-2 px-5 inline-flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download / View PDF</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={downloading}
+                className="btn-primary py-2 px-5 disabled:opacity-50"
+              >
+                <Download className="w-4 h-4" />
+                <span>{downloading ? 'Preparing PDF...' : 'Download official PDF'}</span>
+              </button>
+            )}
           </div>
         </div>
       )}
