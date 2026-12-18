@@ -339,11 +339,11 @@ async function runSeed() {
     console.log('[Seed] Initializing 3 Institutional Leadership Profiles...');
     await TeamMember.create([
       {
-        name: 'Dr. Priya Verma',
-        designation: 'Faculty Advisor',
+        name: 'Prof. (Dr.) Rajesh Pathak',
+        designation: 'HOD – CSE Department',
         department: 'Department of Computer Science & Engineering, AIMT',
-        biography: 'Guiding student builders at AIMT Lucknow in exploring cloud computing, serverless architectures, and AWS industry certifications.',
-        profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+        biography: 'Leading the Computer Science & Engineering department towards innovation, institutional industry tie-ups, and cloud enablement.',
+        profileImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80',
         linkedIn: 'https://www.linkedin.com/school/ambalika-institute-of-management-and-technology/',
         displayOrder: 1,
         isPublished: true
@@ -359,11 +359,11 @@ async function runSeed() {
         isPublished: true
       },
       {
-        name: 'Prof. (Dr.) Rajesh Pathak',
-        designation: 'HOD – CSE Department',
+        name: 'Dr. Priya Verma',
+        designation: 'Faculty Advisor',
         department: 'Department of Computer Science & Engineering, AIMT',
-        biography: 'Leading the Computer Science & Engineering department towards innovation, institutional industry tie-ups, and cloud enablement.',
-        profileImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80',
+        biography: 'Guiding student builders at AIMT Lucknow in exploring cloud computing, serverless architectures, and AWS industry certifications.',
+        profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
         linkedIn: 'https://www.linkedin.com/school/ambalika-institute-of-management-and-technology/',
         displayOrder: 3,
         isPublished: true

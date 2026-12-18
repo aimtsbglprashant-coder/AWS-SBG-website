@@ -5,6 +5,7 @@ import { Certificate } from '../models/Certificate.js';
 import { ContactMessage } from '../models/ContactMessage.js';
 import { ActivityLog } from '../models/ActivityLog.js';
 import { TeamMember } from '../models/TeamMember.js';
+import { sortInstitutionalLeadership } from './teamController.js';
 import { GalleryAlbum } from '../models/Gallery.js';
 import { responseCache } from '../utils/responseCache.js';
 
@@ -123,7 +124,7 @@ export const dashboardController = {
         totalCertificates,
         totalAttendance,
         events,
-        team,
+        rawTeam,
         galleryAlbums
       ] = await Promise.all([
         Event.countDocuments({ publicationStatus: 'published' }),
@@ -150,6 +151,8 @@ export const dashboardController = {
           .limit(3)
           .lean()
       ]);
+
+      const team = sortInstitutionalLeadership(rawTeam);
 
       const upcoming = [];
       const past = [];

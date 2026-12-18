@@ -12,7 +12,77 @@ import {
   isValidEmail
 } from '../validators/index.js';
 
-const CERT_TOKEN_SECRET = process.env.CERT_TOKEN_SECRET || 'aws_sbg_aimt_certificate_access_token_secret_9988';
+const getCertTokenSecret = () =>
+  process.env.CERT_TOKEN_SECRET || 'aws_sbg_aimt_certificate_access_token_secret_9988';
+
+const CREDSVERSE_CREDENTIAL_REGEX = /credsverse\.com\/credentials\/([a-zA-Z0-9-]+)/i;
+
+const resolveExternalPdfUrl = async (cert) => {
+  if (cert.cachedPdfUrl) {
+    return cert.cachedPdfUrl;
+  }
+
+  const cacheKey = `cert:pdfurl:${cert._id}`;
+  const cached = responseCache.get(cacheKey);
+  if (cached) return cached;
+
+  const sourceUrl = (cert.credentialUrl || cert.s3Key || '').trim();
+  if (!sourceUrl) return null;
+
+  let resolvedUrl = null;
+  const credsMatch = sourceUrl.match(CREDSVERSE_CREDENTIAL_REGEX);
+
+  if (credsMatch && credsMatch[1]) {
+    const credentialUuid = credsMatch[1];
+    const designsRes = await fetch(
+      `https://credsverse.com/api/credentials/${credentialUuid}/designs`,
+      {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(10000)
+      }
+    );
+
+    if (designsRes.ok) {
+      const designs = await designsRes.json();
+      if (Array.isArray(designs)) {
+        for (const design of designs) {
+          const pdfEntry = design?.previews?.find(
+            (p) => p?.format === 'pdf' && typeof p?.url === 'string' && p.url.startsWith('https://')
+          );
+          if (pdfEntry?.url) {
+            resolvedUrl = pdfEntry.url;
+            break;
+          }
+        }
+      }
+    }
+  } else if (/^https?:\/\/.+\.pdf(\?.*)?$/i.test(sourceUrl)) {
+    resolvedUrl = sourceUrl;
+  }
+
+  if (resolvedUrl) {
+    responseCache.set(cacheKey, resolvedUrl, 6 * 60 * 60 * 1000);
+    // Persist resolved CDN URL asynchronously for faster subsequent previews/downloads
+    Certificate.updateOne({ _id: cert._id }, { $set: { cachedPdfUrl: resolvedUrl } }).catch(() => {});
+  }
+
+  return resolvedUrl;
+};
+
+const fetchExternalPdfBuffer = async (pdfUrl) => {
+  const pdfRes = await fetch(pdfUrl, {
+    headers: { Accept: 'application/pdf' },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!pdfRes.ok) {
+    throw new Error(`Upstream certificate storage returned status ${pdfRes.status}`);
+  }
+  const buffer = Buffer.from(await pdfRes.arrayBuffer());
+  if (buffer.length === 0) {
+    throw new Error('Upstream certificate PDF was empty');
+  }
+  return buffer;
+};
 
 export const certificateController = {
   /**
@@ -76,7 +146,7 @@ export const certificateController = {
           email: certificate.normalizedEmail,
           rollNumber: certificate.normalizedRollNumber
         },
-        CERT_TOKEN_SECRET,
+        getCertTokenSecret(),
         { expiresIn: '30m' }
       );
 
@@ -122,11 +192,45 @@ export const certificateController = {
     if (!token) return false;
 
     try {
-      const decoded = jwt.verify(token, CERT_TOKEN_SECRET);
+      const decoded = jwt.verify(token, getCertTokenSecret());
       return decoded.certificateId === certificateId.toString();
     } catch (err) {
       return false;
     }
+  },
+
+  async streamCertificatePdf(cert, res, { disposition, fileSizeFallback = 0, onBeforeSend = null }) {
+    // 1. Primary: MongoDB GridFS binary storage
+    if (cert.gridFsFileId) {
+      const exists = await storageService.fileExists(cert.gridFsFileId);
+      if (exists) {
+        if (onBeforeSend) await onBeforeSend();
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', disposition);
+        if (fileSizeFallback > 0) {
+          res.setHeader('Content-Length', fileSizeFallback);
+        }
+        res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+        const stream = storageService.createDownloadStream(cert.gridFsFileId);
+        stream.pipe(res);
+        return true;
+      }
+    }
+
+    // 2. External credential portal fallback (e.g. Credsverse / Certifier CDN PDF)
+    const externalPdfUrl = await resolveExternalPdfUrl(cert);
+    if (!externalPdfUrl) {
+      return false;
+    }
+
+    const pdfBuffer = await fetchExternalPdfBuffer(externalPdfUrl);
+    if (onBeforeSend) await onBeforeSend();
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', disposition);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+    res.send(pdfBuffer);
+    return true;
   },
 
   async preview(req, res) {
@@ -134,24 +238,26 @@ export const certificateController = {
       const { id } = req.params;
       if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ success: false, message: 'Invalid ID' });
 
-      const cert = await Certificate.findById(id);
+      const cert = await Certificate.findById(id).lean();
       if (!cert) return res.status(404).json({ success: false, message: 'Certificate not found' });
 
       if (!certificateController.verifyAccess(req, cert._id)) {
         return res.status(403).json({ success: false, message: 'Unauthorized access. Valid token required.' });
       }
 
-      const exists = await storageService.fileExists(cert.gridFsFileId);
-      if (!exists) return res.status(404).json({ success: false, message: 'PDF binary not found in storage' });
+      // Allow cross-origin preview modal framing (e.g. Vercel -> Render) using signed single-cert token
+      res.removeHeader('X-Frame-Options');
 
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', 'inline; filename="certificate_preview.pdf"');
-      res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
-
-      const stream = storageService.createDownloadStream(cert.gridFsFileId);
-      stream.pipe(res);
+      const served = await certificateController.streamCertificatePdf(cert, res, {
+        disposition: 'inline; filename="certificate_preview.pdf"'
+      });
+      if (!served) {
+        return res.status(404).json({ success: false, message: 'PDF binary not found in storage' });
+      }
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      if (!res.headersSent) {
+        return res.status(500).json({ success: false, message: error.message });
+      }
     }
   },
 
@@ -160,38 +266,38 @@ export const certificateController = {
       const { id } = req.params;
       if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ success: false, message: 'Invalid ID' });
 
-      const cert = await Certificate.findById(id).populate('eventId', 'title');
+      const cert = await Certificate.findById(id).populate('eventId', 'title').lean();
       if (!cert) return res.status(404).json({ success: false, message: 'Certificate not found' });
 
       if (!certificateController.verifyAccess(req, cert._id)) {
         return res.status(403).json({ success: false, message: 'Unauthorized access. Valid token required.' });
       }
 
-      const exists = await storageService.fileExists(cert.gridFsFileId);
-      if (!exists) return res.status(404).json({ success: false, message: 'PDF binary not found in storage' });
-
-      await Certificate.findByIdAndUpdate(id, { $inc: { downloadCount: 1 } });
-
-      const safeParticipant = cert.participantName.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeParticipant = (cert.participantName || 'Participant').replace(/[^a-zA-Z0-9_-]/g, '_');
       const safeEvent = (cert.eventId?.title || 'AWS_SBG_Event').replace(/[^a-zA-Z0-9_-]/g, '_');
       const filename = `${safeParticipant}_${safeEvent}_Certificate.pdf`;
 
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      res.setHeader('Content-Length', cert.fileSize);
-      res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
-
-      await logActivity({
-        action: 'CERTIFICATE_DOWNLOAD',
-        details: { certificateId: cert._id, filename },
-        ipAddress: req.ip,
-        userAgent: req.get('User-Agent')
+      const served = await certificateController.streamCertificatePdf(cert, res, {
+        disposition: `attachment; filename="${filename}"`,
+        fileSizeFallback: cert.fileSize || 0,
+        onBeforeSend: async () => {
+          await Certificate.findByIdAndUpdate(id, { $inc: { downloadCount: 1 } });
+          await logActivity({
+            action: 'CERTIFICATE_DOWNLOAD',
+            details: { certificateId: cert._id, filename },
+            ipAddress: req.ip,
+            userAgent: req.get('User-Agent')
+          });
+        }
       });
 
-      const stream = storageService.createDownloadStream(cert.gridFsFileId);
-      stream.pipe(res);
+      if (!served) {
+        return res.status(404).json({ success: false, message: 'PDF binary not found in storage' });
+      }
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      if (!res.headersSent) {
+        return res.status(500).json({ success: false, message: error.message });
+      }
     }
   },
 

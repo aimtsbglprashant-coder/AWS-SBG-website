@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Award, CheckCircle2, AlertCircle, Eye, Download, X, FileText, Sparkles, Terminal } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import api, { buildApiUrl } from '../api/axios';
+import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
 import { GridBlock } from '../components/common/grid/GridBlock';
 
@@ -17,6 +17,19 @@ export const Certifications = () => {
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewBlobUrl, setPreviewBlobUrl] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const revokePreviewUrl = (url) => {
+    if (url && url.startsWith('blob:')) {
+      window.URL.revokeObjectURL(url);
+    }
+  };
+
+  useEffect(() => {
+    return () => revokePreviewUrl(previewBlobUrl);
+  }, [previewBlobUrl]);
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -81,8 +94,97 @@ export const Certifications = () => {
     }
   };
 
-  const handleDownload = (certId, token) => {
-    window.location.href = buildApiUrl(`/api/certificates/${certId}/download?token=${encodeURIComponent(token)}`);
+  const certId = result?.certificate?.id || result?.certificate?._id;
+  const certToken = result?.accessToken || result?.certificate?.previewToken;
+  const certEventTitle =
+    result?.certificate?.event?.title || result?.certificate?.eventTitle || 'AWS SBG Event';
+
+  const extractBlobErrorMessage = async (err, fallback) => {
+    try {
+      if (err.response?.data instanceof Blob) {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) return parsed.message;
+      }
+    } catch {
+      // Ignore parse errors
+    }
+    return err.response?.data?.message || err.message || fallback;
+  };
+
+  const handleOpenPreview = async () => {
+    if (!certId || !certToken) {
+      setErrorMsg('Certificate access token is missing. Please re-verify your details.');
+      return;
+    }
+
+    setErrorMsg('');
+    setShowPreviewModal(true);
+    setPreviewLoading(true);
+    revokePreviewUrl(previewBlobUrl);
+    setPreviewBlobUrl('');
+
+    try {
+      const res = await api.get(
+        `/api/certificates/${certId}/preview?token=${encodeURIComponent(certToken)}`,
+        { responseType: 'blob' }
+      );
+      const blobUrl = window.URL.createObjectURL(
+        new Blob([res.data], { type: 'application/pdf' })
+      );
+      setPreviewBlobUrl(blobUrl);
+    } catch (err) {
+      setShowPreviewModal(false);
+      const msg = await extractBlobErrorMessage(
+        err,
+        'Failed to load certificate PDF preview. Please try locating your certificate again.'
+      );
+      setErrorMsg(msg);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleClosePreview = () => {
+    setShowPreviewModal(false);
+    revokePreviewUrl(previewBlobUrl);
+    setPreviewBlobUrl('');
+  };
+
+  const handleDownload = async () => {
+    if (!certId || !certToken) {
+      setErrorMsg('Certificate access token is missing. Please re-verify your details.');
+      return;
+    }
+
+    setErrorMsg('');
+    setDownloading(true);
+    try {
+      const res = await api.get(
+        `/api/certificates/${certId}/download?token=${encodeURIComponent(certToken)}`,
+        { responseType: 'blob' }
+      );
+      const blobUrl = window.URL.createObjectURL(
+        new Blob([res.data], { type: 'application/pdf' })
+      );
+      const safeName = (result.certificate.participantName || 'Certificate').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeEvent = certEventTitle.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', `${safeName}_${safeEvent}_Certificate.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      const msg = await extractBlobErrorMessage(
+        err,
+        'Failed to download certificate PDF. Please retry.'
+      );
+      setErrorMsg(msg);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (
@@ -220,7 +322,7 @@ export const Certifications = () => {
             </div>
 
             <span className="font-sans text-xs text-text-muted self-start sm:self-auto">
-              ID: {result.certificate.certificateNumber || result.certificate._id}
+              ID: {result.certificate.certificateNumber || certId}
             </span>
           </div>
 
@@ -228,7 +330,7 @@ export const Certifications = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-sans text-xs">
             <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
               <span className="text-text-muted text-xs">Session event</span>
-              <p className="text-white font-semibold truncate text-sm">{result.certificate.eventTitle}</p>
+              <p className="text-white font-semibold truncate text-sm">{certEventTitle}</p>
             </div>
             <div className="p-3 bg-[#11151D] border border-white/10 space-y-1">
               <span className="text-text-muted text-xs">Roll number</span>
@@ -245,7 +347,8 @@ export const Certifications = () => {
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-white/10 font-sans text-xs">
             <button
-              onClick={() => setShowPreviewModal(true)}
+              type="button"
+              onClick={handleOpenPreview}
               className="btn-secondary py-2 px-4"
             >
               <Eye className="w-4 h-4 text-[#A855F7]" />
@@ -253,11 +356,13 @@ export const Certifications = () => {
             </button>
 
             <button
-              onClick={() => handleDownload(result.certificate._id, result.certificate.previewToken)}
-              className="btn-primary py-2 px-5"
+              type="button"
+              onClick={handleDownload}
+              disabled={downloading}
+              className="btn-primary py-2 px-5 disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
-              <span>Download official PDF</span>
+              <span>{downloading ? 'Preparing PDF...' : 'Download official PDF'}</span>
             </button>
           </div>
         </div>
@@ -276,7 +381,8 @@ export const Certifications = () => {
                 </h4>
               </div>
               <button
-                onClick={() => setShowPreviewModal(false)}
+                type="button"
+                onClick={handleClosePreview}
                 className="font-sans text-xs text-text-secondary hover:text-white px-2 py-1"
               >
                 Close
@@ -284,21 +390,32 @@ export const Certifications = () => {
             </div>
 
             {/* iFrame for GridFS preview streaming */}
-            <div className="flex-1 w-full bg-[#11151D] border border-white/15 overflow-hidden">
-              <iframe
-                src={buildApiUrl(`/api/certificates/${result.certificate._id}/preview?token=${encodeURIComponent(result.certificate.previewToken)}`)}
-                title="Certificate Preview"
-                className="w-full h-full border-0"
-              />
+            <div className="flex-1 w-full bg-[#11151D] border border-white/15 overflow-hidden flex items-center justify-center">
+              {previewLoading ? (
+                <div className="flex flex-col items-center gap-3 text-xs text-text-secondary">
+                  <div className="w-8 h-8 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
+                  <span>Loading official certificate PDF...</span>
+                </div>
+              ) : previewBlobUrl ? (
+                <iframe
+                  src={previewBlobUrl}
+                  title="Certificate Preview"
+                  className="w-full h-full border-0"
+                />
+              ) : (
+                <p className="text-xs text-text-muted">Unable to render PDF preview.</p>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
-                onClick={() => handleDownload(result.certificate._id, result.certificate.previewToken)}
-                className="btn-primary py-2 px-5 text-xs"
+                type="button"
+                onClick={handleDownload}
+                disabled={downloading}
+                className="btn-primary py-2 px-5 text-xs disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
-                <span>Save to disk</span>
+                <span>{downloading ? 'Saving...' : 'Save to disk'}</span>
               </button>
             </div>
 
