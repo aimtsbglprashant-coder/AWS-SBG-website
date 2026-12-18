@@ -163,9 +163,24 @@ async function ensureStudentTeamsSeeded() {
   return bootstrapPromise;
 }
 
+export const sortInstitutionalLeadership = (members = []) => {
+  const getRank = (designation = '') => {
+    const d = designation.toLowerCase();
+    if (d.includes('deputy')) return 2;
+    if (d.includes('hod')) return 1;
+    if (d.includes('advisor') || d.includes('faculty')) return 3;
+    return 4;
+  };
+  return [...members].sort((a, b) => {
+    const rankDiff = getRank(a.designation) - getRank(b.designation);
+    if (rankDiff !== 0) return rankDiff;
+    return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+  });
+};
+
 export const teamController = {
   /**
-   * Public: List Leadership Profiles (STRICT REQUIREMENT: ONLY 3: Faculty Advisor, Deputy HOD, HOD)
+   * Public: List Leadership Profiles (STRICT REQUIREMENT: ONLY 3: HOD, Deputy HOD, Faculty Advisor)
    */
   async getTeam(req, res) {
     try {
@@ -175,7 +190,7 @@ export const teamController = {
         return res.status(200).json(cached);
       }
 
-      const team = await TeamMember.find({
+      const rawTeam = await TeamMember.find({
         isPublished: true,
         $or: [
           { category: 'institutional' },
@@ -185,6 +200,8 @@ export const teamController = {
         .select('name designation department biography profileImage linkedIn displayOrder')
         .sort({ displayOrder: 1 })
         .lean();
+
+      const team = sortInstitutionalLeadership(rawTeam);
 
       const payload = { success: true, count: team.length, team };
       responseCache.set('team:leadership', payload, 60000);

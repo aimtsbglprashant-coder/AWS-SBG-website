@@ -46,7 +46,22 @@ const certificateSchema = new mongoose.Schema({
   },
   gridFsFileId: {
     type: mongoose.Schema.Types.ObjectId,
-    required: [true, 'GridFS file ID is required'],
+    required: false,
+  },
+  credentialUrl: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  s3Key: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  cachedPdfUrl: {
+    type: String,
+    default: '',
+    trim: true,
   },
   originalFileName: {
     type: String,

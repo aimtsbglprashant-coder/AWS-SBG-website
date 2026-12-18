@@ -103,35 +103,35 @@ export const Quizzes = () => {
               </p>
 
               {/* Community Metrics Banner */}
-              <div className="grid grid-cols-3 gap-3 sm:gap-4 mt-8 max-w-xl">
-                <div className="p-4 bg-[#11151D]/90 border border-white/15">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-8 max-w-xl">
+                <div className="p-3.5 sm:p-4 bg-[#11151D]/90 border border-white/15 min-w-0">
                   <div className="flex items-center gap-2 text-text-secondary font-sans text-xs font-medium mb-1">
-                    <Award className="w-3.5 h-3.5 text-[#A855F7]" />
-                    <span>Total quizzes</span>
+                    <Award className="w-3.5 h-3.5 text-[#A855F7] shrink-0" />
+                    <span className="truncate">Total quizzes</span>
                   </div>
                   <div className="text-2xl sm:text-3xl font-display font-bold text-white">
                     {stats.totalQuizzes || quizzes.length}
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#11151D]/90 border border-white/15">
+                <div className="p-3.5 sm:p-4 bg-[#11151D]/90 border border-white/15 min-w-0">
                   <div className="flex items-center gap-2 text-text-secondary font-sans text-xs font-medium mb-1">
-                    <Users className="w-3.5 h-3.5 text-[#EC45E8]" />
-                    <span>Attempts</span>
+                    <Users className="w-3.5 h-3.5 text-[#EC45E8] shrink-0" />
+                    <span className="truncate">Attempts</span>
                   </div>
                   <div className="text-2xl sm:text-3xl font-display font-bold text-white">
                     {stats.totalParticipants}
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#11151D]/90 border border-white/15 flex flex-col justify-between">
-                  <div className="flex items-center gap-2 text-text-secondary font-sans text-xs font-medium mb-1">
-                    <Trophy className="w-3.5 h-3.5 text-[#FF9800]" />
-                    <span>Active now</span>
+                <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-4 bg-[#11151D]/90 border border-white/15 flex sm:flex-col items-center sm:items-start justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2 text-text-secondary font-sans text-xs font-medium sm:mb-1">
+                    <Trophy className="w-3.5 h-3.5 text-[#FF9800] shrink-0" />
+                    <span className="whitespace-nowrap">Active now</span>
                   </div>
                   <div
                     className={`font-display font-bold text-[#FF9800] ${
-                      activeQuiz ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl whitespace-nowrap'
+                      activeQuiz ? 'text-xl sm:text-3xl' : 'text-base sm:text-xl whitespace-nowrap'
                     }`}
                   >
                     {activeQuiz ? `Week 0${activeQuiz.weekNumber}` : 'Coming soon'}
