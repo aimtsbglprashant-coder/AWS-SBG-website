@@ -92,22 +92,32 @@ export const certificateController = {
     try {
       const { eventId, email, rollNumber } = req.body;
 
-      if (!eventId || !email || !rollNumber) {
+      const rawEmail = typeof email === 'string' ? email.trim() : '';
+      const rawRoll =
+        typeof rollNumber === 'string' || typeof rollNumber === 'number'
+          ? String(rollNumber).trim()
+          : '';
+
+      if (!eventId || !mongoose.Types.ObjectId.isValid(eventId)) {
         return res.status(400).json({
           success: false,
-          message: 'Event selection, registered email, and roll number are mandatory.'
+          message: 'Please select a valid event.'
         });
       }
 
-      if (!isValidEmail(email)) {
+      if (!rawEmail && !rawRoll) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter either your registered email or college roll number.'
+        });
+      }
+
+      if (rawEmail && !isValidEmail(rawEmail)) {
         return res.status(400).json({
           success: false,
           message: 'Please enter a valid email address.'
         });
       }
-
-      const normEmail = normalizeEmail(email);
-      const normRoll = normalizeRollNumber(rollNumber);
 
       const event = await Event.findById(eventId);
       if (!event) {
@@ -117,10 +127,17 @@ export const certificateController = {
         });
       }
 
+      const orConditions = [];
+      if (rawEmail) {
+        orConditions.push({ normalizedEmail: normalizeEmail(rawEmail) });
+      }
+      if (rawRoll) {
+        orConditions.push({ normalizedRollNumber: normalizeRollNumber(rawRoll) });
+      }
+
       const certificate = await Certificate.findOne({
         eventId: event._id,
-        normalizedEmail: normEmail,
-        normalizedRollNumber: normRoll
+        $or: orConditions
       });
 
       if (!certificate) {
@@ -157,6 +174,15 @@ export const certificateController = {
         userAgent: req.get('User-Agent')
       });
 
+      const rawExternalUrl = (
+        certificate.credentialUrl ||
+        certificate.s3Key ||
+        certificate.cachedPdfUrl ||
+        ''
+      ).trim();
+
+      const externalUrl = /^https?:\/\//i.test(rawExternalUrl) ? rawExternalUrl : '';
+
       return res.status(200).json({
         success: true,
         message: 'Certificate verified and retrieved successfully',
@@ -170,6 +196,8 @@ export const certificateController = {
           originalFileName: certificate.originalFileName,
           fileSize: certificate.fileSize,
           issueDate: certificate.issueDate,
+          externalUrl,
+          hasGridFsFile: Boolean(certificate.gridFsFileId),
           event: {
             id: event._id,
             title: event.title,
@@ -182,7 +210,6 @@ export const certificateController = {
       return res.status(500).json({ success: false, message: 'An error occurred while verifying certificate.' });
     }
   },
-
   verifyAccess(req, certificateId) {
     if (req.admin) return true;
     let token = req.query.token;
