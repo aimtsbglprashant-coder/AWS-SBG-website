@@ -104,28 +104,28 @@ export const Quizzes = () => {
 
               {/* Community Metrics Banner */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-8 max-w-xl">
-                <div className="p-3.5 sm:p-4 bg-[#11151D]/90 border border-white/15 min-w-0">
-                  <div className="flex items-center gap-2 text-text-secondary font-sans text-xs font-medium mb-1">
+                <div className="p-3.5 sm:p-4 bg-white dark:bg-[#11151D]/90 border border-slate-200 dark:border-white/15 shadow-xs min-w-0">
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-text-secondary font-sans text-xs font-medium mb-1">
                     <Award className="w-3.5 h-3.5 text-[#A855F7] shrink-0" />
                     <span className="truncate">Total quizzes</span>
                   </div>
-                  <div className="text-2xl sm:text-3xl font-display font-bold text-white">
+                  <div className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white">
                     {stats.totalQuizzes || quizzes.length}
                   </div>
                 </div>
 
-                <div className="p-3.5 sm:p-4 bg-[#11151D]/90 border border-white/15 min-w-0">
-                  <div className="flex items-center gap-2 text-text-secondary font-sans text-xs font-medium mb-1">
+                <div className="p-3.5 sm:p-4 bg-white dark:bg-[#11151D]/90 border border-slate-200 dark:border-white/15 shadow-xs min-w-0">
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-text-secondary font-sans text-xs font-medium mb-1">
                     <Users className="w-3.5 h-3.5 text-[#EC45E8] shrink-0" />
                     <span className="truncate">Attempts</span>
                   </div>
-                  <div className="text-2xl sm:text-3xl font-display font-bold text-white">
+                  <div className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white">
                     {stats.totalParticipants}
                   </div>
                 </div>
 
-                <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-4 bg-[#11151D]/90 border border-white/15 flex sm:flex-col items-center sm:items-start justify-between gap-2 min-w-0">
-                  <div className="flex items-center gap-2 text-text-secondary font-sans text-xs font-medium sm:mb-1">
+                <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-4 bg-white dark:bg-[#11151D]/90 border border-slate-200 dark:border-white/15 shadow-xs flex sm:flex-col items-center sm:items-start justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-text-secondary font-sans text-xs font-medium sm:mb-1">
                     <Trophy className="w-3.5 h-3.5 text-[#FF9800] shrink-0" />
                     <span className="whitespace-nowrap">Active now</span>
                   </div>
@@ -274,7 +274,7 @@ export const Quizzes = () => {
         {!loading && !error && (
           <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredQuizzes.length === 0 ? (
-              <div className="col-span-full py-16 text-center border border-dashed border-white/15 bg-[#11151D]/50 p-8 space-y-3">
+              <div className="col-span-full py-16 text-center border border-dashed border-slate-300 dark:border-white/15 bg-white dark:bg-[#11151D]/50 shadow-xs p-8 space-y-3">
                 <Clock className="w-10 h-10 text-[#A855F7] mx-auto" />
                 {quizzes.length === 0 ? (
                   <>

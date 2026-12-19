@@ -45,6 +45,7 @@ export const AdminEvents = () => {
     mode: 'Offline',
     meetupUrl: '',
     capacity: 100,
+    registrationMode: 'open',
     publicationStatus: 'published',
     coverImage: '',
     innerPosterImage: '',
@@ -97,6 +98,7 @@ export const AdminEvents = () => {
       mode: ev.eventMode || ev.mode || 'Offline',
       meetupUrl: ev.meetupRegistrationUrl || ev.meetupUrl || '',
       capacity: ev.capacity || 100,
+      registrationMode: ev.registrationMode || 'open',
       publicationStatus: ev.publicationStatus || 'published',
       coverImage: ev.coverImage || ev.bannerUrl || '',
       innerPosterImage: ev.innerPosterImage || '',
@@ -268,6 +270,15 @@ export const AdminEvents = () => {
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-xs text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
                           {ev.category}
+                        </span>
+                        <span
+                          className={`text-xs px-1.5 py-0.5 border ${
+                            ev.registrationMode === 'approval_required'
+                              ? 'border-amber-500/40 text-amber-300 bg-amber-950/30'
+                              : 'border-emerald-500/30 text-emerald-300 bg-emerald-950/20'
+                          }`}
+                        >
+                          {ev.registrationMode === 'approval_required' ? 'Subject to approval' : 'Open for all'}
                         </span>
                         {(ev.meetupRegistrationUrl || ev.meetupUrl) && (
                           <a
@@ -454,6 +465,44 @@ export const AdminEvents = () => {
                   placeholder="https://www.meetup.com/aws-student-builder-group-aimt/..."
                   className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                 />
+              </div>
+
+              {/* Registration Access Policy */}
+              <div className="space-y-2">
+                <label className="block font-medium text-text-secondary">
+                  Registration access option
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, registrationMode: 'open' })}
+                    className={`p-3 border text-left transition-colors ${
+                      formData.registrationMode !== 'approval_required'
+                        ? 'bg-[#A855F7]/15 border-[#A855F7] text-white'
+                        : 'bg-[#11151D] border-white/15 text-text-secondary hover:border-white/30'
+                    }`}
+                  >
+                    <div className="font-semibold text-xs text-white">Option A: Open for all</div>
+                    <p className="text-xs text-text-muted mt-1">
+                      Standard 2-step registration. Auto-confirmed with instant QR pass after Meetup check.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, registrationMode: 'approval_required' })}
+                    className={`p-3 border text-left transition-colors ${
+                      formData.registrationMode === 'approval_required'
+                        ? 'bg-[#A855F7]/15 border-[#A855F7] text-white'
+                        : 'bg-[#11151D] border-white/15 text-text-secondary hover:border-white/30'
+                    }`}
+                  >
+                    <div className="font-semibold text-xs text-white">Option B: Subject to approval</div>
+                    <p className="text-xs text-text-muted mt-1">
+                      Collects Department, Branch, Year &amp; Section. Admin approves before QR pass is issued.
+                    </p>
+                  </button>
+                </div>
               </div>
 
               {/* Event Posters (Outer & Inner) */}

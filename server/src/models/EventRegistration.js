@@ -39,11 +39,46 @@ const eventRegistrationSchema = new mongoose.Schema({
     trim: true,
     index: true,
   },
+  department: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  branch: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  year: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  section: {
+    type: String,
+    default: '',
+    trim: true,
+  },
   registrationStatus: {
     type: String,
-    enum: ['PENDING_MEETUP_CONFIRMATION', 'PARTICIPANT_CONFIRMED', 'CANCELLED'],
+    enum: [
+      'PENDING_MEETUP_CONFIRMATION',
+      'PENDING_ADMIN_APPROVAL',
+      'PARTICIPANT_CONFIRMED',
+      'REJECTED',
+      'CANCELLED'
+    ],
     default: 'PENDING_MEETUP_CONFIRMATION',
     index: true,
+  },
+  reviewedAt: {
+    type: Date,
+    default: null,
+  },
+  reviewedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Admin',
+    default: null,
   },
   continuationTokenHash: {
     type: String,

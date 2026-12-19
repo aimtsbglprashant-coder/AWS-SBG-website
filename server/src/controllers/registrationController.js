@@ -5,26 +5,54 @@ import { Event } from '../models/Event.js';
 import { logActivity } from '../services/activityLogger.js';
 import { responseCache } from '../utils/responseCache.js';
 
+const VALID_REGISTRATION_STATUSES = new Set([
+  'PENDING_MEETUP_CONFIRMATION',
+  'PENDING_ADMIN_APPROVAL',
+  'PARTICIPANT_CONFIRMED',
+  'REJECTED',
+  'CANCELLED'
+]);
+
+const escapeCsvCell = (value) => {
+  let str = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+};
+
+const sanitizeAdminRegistration = (doc) => {
+  const obj = doc?.toObject ? doc.toObject() : { ...doc };
+  delete obj.continuationTokenHash;
+  delete obj.attendanceTokenHash;
+  delete obj.attendanceQrDataUrl;
+  return obj;
+};
+
 export const registrationController = {
   /**
-   * STEP 1: Preliminary Registration (Name, Email, Roll Number)
+   * STEP 1: Preliminary Registration (Standard or Extended Academic Details)
    * Returns continuationToken & Meetup URL
    */
   async initiate(req, res) {
     try {
       const { id: eventId } = req.params;
-      const { participantName, email, rollNumber } = req.body;
+      const { participantName, email, rollNumber, department, branch, year, section } = req.body;
 
       const result = await registrationService.initiateRegistration({
         eventId,
         participantName,
         email,
-        rollNumber
+        rollNumber,
+        department,
+        branch,
+        year,
+        section
       });
 
       await logActivity({
         action: 'REGISTRATION_INITIATE',
-        details: { eventId, participantName, email },
+        details: { eventId, participantName, email, department, branch, year, section },
         ipAddress: req.ip,
         userAgent: req.get('User-Agent')
       });
@@ -60,7 +88,8 @@ export const registrationController = {
         details: {
           registrationId,
           participantName: result.registration.participantName,
-          email: result.registration.email
+          email: result.registration.email,
+          registrationStatus: result.registration.registrationStatus
         },
         ipAddress: req.ip,
         userAgent: req.get('User-Agent')
@@ -68,15 +97,24 @@ export const registrationController = {
 
       responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
 
+      const isPendingApproval = result.registration.registrationStatus === 'PENDING_ADMIN_APPROVAL';
+
       return res.status(200).json({
         success: true,
-        message: "You're all set! Your registration has been submitted successfully.",
+        pendingApproval: isPendingApproval,
+        message: isPendingApproval
+          ? 'Your registration has been submitted and is currently pending approval.'
+          : "You're all set! Your registration has been submitted successfully.",
         registration: {
           _id: result.registration._id,
           eventId: result.registration.eventId?._id || result.registration.eventId,
           participantName: result.registration.participantName,
           email: result.registration.email,
           rollNumber: result.registration.rollNumber,
+          department: result.registration.department || '',
+          branch: result.registration.branch || '',
+          year: result.registration.year || '',
+          section: result.registration.section || '',
           registrationStatus: result.registration.registrationStatus,
           confirmedAt: result.registration.confirmedAt
         },
@@ -100,7 +138,7 @@ export const registrationController = {
 
       const registration = await EventRegistration.findById(registrationId)
         .select('-continuationTokenHash -attendanceTokenHash -attendanceQrDataUrl')
-        .populate('eventId', 'title eventDate venue');
+        .populate('eventId', 'title eventDate venue registrationMode');
       if (!registration) return res.status(404).json({ success: false, message: 'Registration not found' });
 
       return res.status(200).json({
@@ -136,6 +174,7 @@ export const registrationController = {
     } catch (error) {
       return res.status(error.statusCode || 400).json({
         success: false,
+        registrationStatus: error.registrationStatus || null,
         message: error.message
       });
     }
@@ -146,15 +185,21 @@ export const registrationController = {
    */
   async adminListRegistrations(req, res) {
     try {
-      const { eventId, search, status, page = 1, limit = 50 } = req.query;
+      const { eventId, search, status, page = 1, limit = 100 } = req.query;
       const query = {};
 
-      if (eventId) query.eventId = eventId;
-      if (status && status !== 'ALL') query.registrationStatus = status;
+      if (eventId && eventId !== 'all') query.eventId = eventId;
+      if (status && status !== 'ALL' && status !== 'all') query.registrationStatus = status;
 
       if (search && search.trim() !== '') {
         const regex = new RegExp(search.trim(), 'i');
-        query.$or = [{ participantName: regex }, { email: regex }, { rollNumber: regex }];
+        query.$or = [
+          { participantName: regex },
+          { email: regex },
+          { rollNumber: regex },
+          { department: regex },
+          { branch: regex }
+        ];
       }
 
       const pageNum = parseInt(page, 10);
@@ -164,7 +209,7 @@ export const registrationController = {
       const [registrations, total] = await Promise.all([
         EventRegistration.find(query)
           .select('-continuationTokenHash -attendanceTokenHash -attendanceQrDataUrl')
-          .populate('eventId', 'title eventDate venue')
+          .populate('eventId', 'title eventDate venue registrationMode')
           .sort({ createdAt: -1 })
           .skip(skip)
           .limit(limitNum)
@@ -193,21 +238,26 @@ export const registrationController = {
   async adminExportCSV(req, res) {
     try {
       const { eventId } = req.query;
-      const query = eventId ? { eventId } : {};
+      const query = eventId && eventId !== 'all' ? { eventId } : {};
 
       const registrations = await EventRegistration.find(query)
         .populate('eventId', 'title eventDate')
         .sort({ createdAt: -1 })
         .lean();
 
-      let csv = 'Participant Name,Email,Roll Number,Event,Status,Registration Timestamp,Confirmation Timestamp\n';
+      let csv =
+        'Participant Name,Email,Roll Number,Department,Branch,Year,Section,Event,Status,Registration Timestamp,Confirmation Timestamp\n';
       for (const r of registrations) {
         const row = [
-          `"${(r.participantName || '').replace(/"/g, '""')}"`,
-          `"${(r.email || '').replace(/"/g, '""')}"`,
-          `"${(r.rollNumber || '').replace(/"/g, '""')}"`,
-          `"${(r.eventId?.title || '').replace(/"/g, '""')}"`,
-          r.registrationStatus,
+          escapeCsvCell(r.participantName),
+          escapeCsvCell(r.email),
+          escapeCsvCell(r.rollNumber),
+          escapeCsvCell(r.department),
+          escapeCsvCell(r.branch),
+          escapeCsvCell(r.year),
+          escapeCsvCell(r.section),
+          escapeCsvCell(r.eventId?.title),
+          escapeCsvCell(r.registrationStatus),
           r.createdAt ? new Date(r.createdAt).toISOString() : '',
           r.confirmedAt ? new Date(r.confirmedAt).toISOString() : ''
         ];
@@ -223,6 +273,79 @@ export const registrationController = {
   },
 
   /**
+   * Admin: Approve registration application & issue unique QR pass
+   */
+  async adminApprove(req, res) {
+    try {
+      const { id } = req.params;
+      const reg = await registrationService.approveRegistration({
+        registrationId: id,
+        adminId: req.admin._id
+      });
+
+      await logActivity({
+        action: 'REGISTRATION_APPROVED',
+        details: {
+          registrationId: reg._id,
+          participantName: reg.participantName,
+          email: reg.email,
+          rollNumber: reg.rollNumber
+        },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent'),
+        performedBy: req.admin._id
+      });
+
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
+
+      return res.status(200).json({
+        success: true,
+        message: `Application approved and unique QR pass issued for ${reg.participantName}.`,
+        registration: sanitizeAdminRegistration(reg),
+        passIssued: true
+      });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
+   * Admin: Reject registration application
+   */
+  async adminReject(req, res) {
+    try {
+      const { id } = req.params;
+      const reg = await registrationService.rejectRegistration({
+        registrationId: id,
+        adminId: req.admin._id
+      });
+
+      await logActivity({
+        action: 'REGISTRATION_REJECTED',
+        details: {
+          registrationId: reg._id,
+          participantName: reg.participantName,
+          email: reg.email,
+          rollNumber: reg.rollNumber
+        },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent'),
+        performedBy: req.admin._id
+      });
+
+      responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
+
+      return res.status(200).json({
+        success: true,
+        message: `Registration application rejected for ${reg.participantName}.`,
+        registration: sanitizeAdminRegistration(reg)
+      });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
    * Admin: Update registration status manually
    */
   async adminUpdateStatus(req, res) {
@@ -230,18 +353,58 @@ export const registrationController = {
       const { id } = req.params;
       const { status } = req.body;
 
+      if (!VALID_REGISTRATION_STATUSES.has(status)) {
+        return res.status(400).json({ success: false, message: 'Invalid registration status.' });
+      }
+
+      if (status === 'PARTICIPANT_CONFIRMED') {
+        const reg = await registrationService.approveRegistration({
+          registrationId: id,
+          adminId: req.admin._id
+        });
+        responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
+        return res.status(200).json({
+          success: true,
+          message: 'Registration confirmed and QR pass active.',
+          registration: sanitizeAdminRegistration(reg)
+        });
+      }
+
+      if (status === 'REJECTED') {
+        const reg = await registrationService.rejectRegistration({
+          registrationId: id,
+          adminId: req.admin._id
+        });
+        responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
+        return res.status(200).json({
+          success: true,
+          message: 'Registration rejected.',
+          registration: sanitizeAdminRegistration(reg)
+        });
+      }
+
       const reg = await EventRegistration.findById(id);
       if (!reg) return res.status(404).json({ success: false, message: 'Registration not found' });
 
       reg.registrationStatus = status;
-      if (status === 'PARTICIPANT_CONFIRMED' && !reg.confirmedAt) {
-        reg.confirmedAt = new Date();
+      if (status === 'CANCELLED' && reg.attendanceTokenHash) {
+        reg.qrTokenRevoked = true;
       }
       await reg.save();
 
+      const totalCount = await EventRegistration.countDocuments({
+        eventId: reg.eventId,
+        registrationStatus: 'PARTICIPANT_CONFIRMED'
+      });
+      await Event.findByIdAndUpdate(reg.eventId, { registrationCount: totalCount });
+
       responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
 
-      return res.status(200).json({ success: true, message: 'Status updated', registration: reg });
+      return res.status(200).json({
+        success: true,
+        message: 'Status updated',
+        registration: sanitizeAdminRegistration(reg)
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }

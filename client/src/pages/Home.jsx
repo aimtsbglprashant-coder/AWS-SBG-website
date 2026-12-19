@@ -5,7 +5,7 @@ import { WhatWeDoSection } from '../components/home/WhatWeDoSection';
 import { UpcomingEventsSection } from '../components/home/UpcomingEventsSection';
 import { StatsSection } from '../components/home/StatsSection';
 import { TeamPreviewSection } from '../components/home/TeamPreviewSection';
-import { GalleryPreviewSection } from '../components/home/GalleryPreviewSection';
+import { CoreLeadershipSection } from '../components/home/CoreLeadershipSection';
 import { CommunitySection } from '../components/home/CommunitySection';
 
 export const Home = () => {
@@ -20,23 +20,40 @@ export const Home = () => {
     upcoming: [],
     past: [],
     team: [],
-    galleryAlbums: []
+    studentLeader: null,
+    coreTeams: null,
+    studentSummary: null
   });
 
   useEffect(() => {
     let active = true;
     const loadHomeBootstrap = async () => {
       try {
-        const res = await api.get('/api/dashboard/home');
-        if (active && res.data?.success) {
-          setHomeData({
-            stats: res.data.stats || homeData.stats,
-            upcoming: res.data.upcoming || [],
-            past: res.data.past || [],
-            team: res.data.team || [],
-            galleryAlbums: res.data.galleryAlbums || []
-          });
-        }
+        const [homeRes, studentRes] = await Promise.allSettled([
+          api.get('/api/dashboard/home'),
+          api.get('/api/team/student-teams')
+        ]);
+
+        if (!active) return;
+
+        const homePayload =
+          homeRes.status === 'fulfilled' && homeRes.value?.data?.success
+            ? homeRes.value.data
+            : {};
+        const studentPayload =
+          studentRes.status === 'fulfilled' && studentRes.value?.data?.success
+            ? studentRes.value.data
+            : {};
+
+        setHomeData((prev) => ({
+          stats: homePayload.stats || prev.stats,
+          upcoming: homePayload.upcoming || [],
+          past: homePayload.past || [],
+          team: homePayload.team || [],
+          studentLeader: studentPayload.leader || null,
+          coreTeams: studentPayload.teams || null,
+          studentSummary: studentPayload.summary || null
+        }));
       } catch (err) {
         console.error('Failed to load homepage data:', err);
       } finally {
@@ -63,9 +80,10 @@ export const Home = () => {
         initialTeam={homeData.team}
         initialLoading={homeLoading}
       />
-      <GalleryPreviewSection
-        initialAlbums={homeData.galleryAlbums}
-        initialLoading={homeLoading}
+      <CoreLeadershipSection
+        initialLeader={homeData.studentLeader}
+        initialTeams={homeData.coreTeams}
+        initialSummary={homeData.studentSummary}
       />
       <CommunitySection />
     </div>

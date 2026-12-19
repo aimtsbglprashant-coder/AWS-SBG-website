@@ -5,7 +5,7 @@ import { responseCache } from '../utils/responseCache.js';
 
 // Exclude heavy base64 speakerImage & qrCodeDataUrl blobs from public list responses
 const PUBLIC_EVENT_LIST_SELECT =
-  'title slug description eventDate startTime endTime eventMode venue coverImage innerPosterImage speakerName speakerDesignation topics learningOutcomes meetupRegistrationUrl registrationStatus publicationStatus qrSecretToken certificateCount attendanceCount registrationCount createdAt';
+  'title slug description eventDate startTime endTime eventMode venue coverImage innerPosterImage speakerName speakerDesignation topics learningOutcomes meetupRegistrationUrl registrationStatus registrationMode publicationStatus qrSecretToken certificateCount attendanceCount registrationCount createdAt';
 
 const invalidateEventCaches = () => {
   responseCache.invalidateByPrefix('events:', 'home:', 'stats:');
@@ -150,6 +150,7 @@ export const eventController = {
         meetupRegistrationUrl,
         meetupUrl,
         registrationStatus,
+        registrationMode,
         publicationStatus
       } = req.body;
 
@@ -177,6 +178,7 @@ export const eventController = {
         learningOutcomes: Array.isArray(learningOutcomes) ? learningOutcomes : (learningOutcomes ? learningOutcomes.split(',').map(l => l.trim()) : []),
         meetupRegistrationUrl: meetupRegistrationUrl || meetupUrl || '',
         registrationStatus: registrationStatus || 'open',
+        registrationMode: registrationMode === 'approval_required' ? 'approval_required' : 'open',
         publicationStatus: publicationStatus || 'published',
         createdBy: req.admin._id
       });
@@ -241,6 +243,9 @@ export const eventController = {
       if (updates.meetupRegistrationUrl !== undefined) event.meetupRegistrationUrl = updates.meetupRegistrationUrl;
       else if (updates.meetupUrl !== undefined) event.meetupRegistrationUrl = updates.meetupUrl;
       if (updates.registrationStatus) event.registrationStatus = updates.registrationStatus;
+      if (updates.registrationMode === 'open' || updates.registrationMode === 'approval_required') {
+        event.registrationMode = updates.registrationMode;
+      }
       if (updates.publicationStatus) event.publicationStatus = updates.publicationStatus;
       event.updatedAt = new Date();
 

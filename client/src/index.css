@@ -203,20 +203,39 @@ html.light .bg-\[\#171C26\]\/95:not([data-theme-keep="dark"]):not([data-theme-ke
   background-color: rgba(255, 255, 255, 0.95) !important;
 }
 
-html.light .bg-\[\#171C26\]\/50:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
-  background-color: rgba(241, 245, 249, 0.75) !important;
+html.light .bg-\[\#171C26\]\/90:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
+html.light .bg-\[\#171C26\]\/80:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
+  background-color: rgba(248, 250, 252, 0.92) !important;
+}
+
+html.light .bg-\[\#171C26\]\/50:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
+html.light .bg-\[\#171C26\]\/60:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
+  background-color: rgba(241, 245, 249, 0.85) !important;
 }
 
 html.light .bg-\[\#11151D\]:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
   background-color: #F1F5F9 !important;
 }
 
-html.light .bg-\[\#11151D\]\/60:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
-  background-color: rgba(241, 245, 249, 0.6) !important;
+html.light .bg-\[\#11151D\]\/90:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
+html.light .bg-\[\#11151D\]\/80:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
+  background-color: #FFFFFF !important;
+}
+
+html.light .bg-\[\#11151D\]\/60:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
+html.light .bg-\[\#11151D\]\/50:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
+  background-color: #F8FAFC !important;
 }
 
 html.light .bg-\[\#1B2230\]:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
   background-color: #FFFFFF !important;
+}
+
+html.light .bg-\[\#1B2230\]\/90:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
+html.light .bg-\[\#1B2230\]\/80:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
+html.light .bg-\[\#1B2230\]\/60:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),
+html.light .bg-\[\#1B2230\]\/50:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
+  background-color: rgba(255, 255, 255, 0.92) !important;
 }
 
 html.light .bg-\[\#242D40\]:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
@@ -249,6 +268,10 @@ html.light .text-text-secondary:not([data-theme-keep="dark"]):not([data-theme-ke
 
 html.light .text-text-muted:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
   color: #475569 !important;
+}
+
+html.light .text-\[\#C084FC\]:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *) {
+  color: #7E22CE !important;
 }
 
 html.light .text-zinc-100:not([data-theme-keep="dark"]):not([data-theme-keep="dark"] *),

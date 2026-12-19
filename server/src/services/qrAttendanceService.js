@@ -166,8 +166,15 @@ export const qrAttendanceService = {
     }
 
     if (registration.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
-      const err = new Error('Meetup registration confirmation is still pending for this account.');
+      let msg = 'Meetup registration confirmation is still pending for this account.';
+      if (registration.registrationStatus === 'PENDING_ADMIN_APPROVAL') {
+        msg = 'Your registration has been submitted and is currently pending admin approval. Your QR pass will appear once approved.';
+      } else if (registration.registrationStatus === 'REJECTED') {
+        msg = 'Your registration application for this event was declined.';
+      }
+      const err = new Error(msg);
       err.statusCode = 403;
+      err.registrationStatus = registration.registrationStatus;
       throw err;
     }
 

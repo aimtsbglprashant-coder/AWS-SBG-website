@@ -17,6 +17,7 @@ const QRVerifyAttendance = lazy(() => import('../pages/QRVerifyAttendance'));
 const Team = lazy(() => import('../pages/Team'));
 const Achievements = lazy(() => import('../pages/Achievements'));
 const Gallery = lazy(() => import('../pages/Gallery'));
+const GalleryDetail = lazy(() => import('../pages/GalleryDetail'));
 const Certifications = lazy(() => import('../pages/Certifications'));
 const Quizzes = lazy(() => import('../pages/Quizzes'));
 const QuizAttempt = lazy(() => import('../pages/QuizAttempt'));
@@ -46,12 +47,14 @@ const RouteLoader = () => (
   </div>
 );
 
-// Scroll to top helper
+// Scroll to top helper (preserve hash anchor scrolling when navigating to a specific section)
 export const ScrollToTop = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (!hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash]);
   return null;
 };
 
@@ -127,6 +130,7 @@ export const AppRoutes = () => {
             <Route path="/team" element={<Team />} />
             <Route path="/achievements" element={<Achievements />} />
             <Route path="/gallery" element={<Gallery />} />
+            <Route path="/gallery/:albumId" element={<GalleryDetail />} />
             <Route path="/certifications" element={<Certifications />} />
             <Route path="/quizzes" element={<Quizzes />} />
             <Route path="/quizzes/:quizId/result/:attemptId" element={<QuizResult />} />

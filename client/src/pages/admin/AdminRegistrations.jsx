@@ -1,19 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Users,
   Search,
-  Filter,
   Download,
   CheckCircle2,
-  Clock,
   XCircle,
-  FileSpreadsheet,
   AlertCircle,
-  ExternalLink,
   RefreshCw,
+  QrCode,
+  Clock,
   X
 } from 'lucide-react';
 import api, { downloadAuthenticatedCsv } from '../../api/axios';
+
+const STATUS_BADGE = {
+  PARTICIPANT_CONFIRMED: {
+    label: 'Approved / Confirmed',
+    classes: 'border-emerald-500/40 text-emerald-300 bg-emerald-950/30'
+  },
+  PENDING_ADMIN_APPROVAL: {
+    label: 'Pending Approval',
+    classes: 'border-amber-500/40 text-amber-300 bg-amber-950/30'
+  },
+  PENDING_MEETUP_CONFIRMATION: {
+    label: 'Pending Meetup',
+    classes: 'border-white/20 text-text-secondary bg-[#11151D]'
+  },
+  REJECTED: {
+    label: 'Rejected',
+    classes: 'border-red-500/40 text-red-300 bg-red-950/30'
+  },
+  CANCELLED: {
+    label: 'Cancelled',
+    classes: 'border-zinc-500/40 text-zinc-400 bg-zinc-900/40'
+  }
+};
 
 export const AdminRegistrations = () => {
   const [registrations, setRegistrations] = useState([]);
@@ -22,6 +42,7 @@ export const AdminRegistrations = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
 
@@ -51,53 +72,111 @@ export const AdminRegistrations = () => {
     fetchData();
   }, []);
 
+  const handleApprove = async (id) => {
+    try {
+      setBusyId(id);
+      setError('');
+      const res = await api.post(`/api/events/admin/registrations/${id}/approve`);
+      if (res.data?.success) {
+        setActionSuccess(res.data.message || 'Application approved and QR code issued.');
+        setRegistrations((prev) =>
+          prev.map((r) => (r._id === id ? { ...r, ...(res.data.registration || {}), registrationStatus: 'PARTICIPANT_CONFIRMED' } : r))
+        );
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to approve registration');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const handleReject = async (id) => {
+    try {
+      setBusyId(id);
+      setError('');
+      const res = await api.post(`/api/events/admin/registrations/${id}/reject`);
+      if (res.data?.success) {
+        setActionSuccess(res.data.message || 'Application rejected.');
+        setRegistrations((prev) =>
+          prev.map((r) => (r._id === id ? { ...r, ...(res.data.registration || {}), registrationStatus: 'REJECTED' } : r))
+        );
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to reject registration');
+    } finally {
+      setBusyId('');
+    }
+  };
+
   const handleStatusChange = async (id, newStatus) => {
     try {
+      setBusyId(id);
+      setError('');
       const res = await api.patch(`/api/events/admin/registrations/${id}/status`, {
         status: newStatus
       });
       if (res.data?.success) {
-        setActionSuccess(`Registration updated to ${newStatus}`);
+        setActionSuccess(res.data.message || `Registration updated to ${newStatus}`);
         setRegistrations((prev) =>
-          prev.map((r) => (r._id === id ? { ...r, status: newStatus } : r))
+          prev.map((r) => (r._id === id ? { ...r, ...(res.data.registration || {}), registrationStatus: newStatus } : r))
         );
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update registration status');
+    } finally {
+      setBusyId('');
     }
   };
+
+  const pendingApprovalCount = registrations.filter(
+    (r) => r.registrationStatus === 'PENDING_ADMIN_APPROVAL'
+  ).length;
 
   const filteredRegistrations = registrations.filter((reg) => {
     const matchesEvent =
       selectedEventId === 'all' ||
       (reg.eventId && (reg.eventId._id === selectedEventId || reg.eventId === selectedEventId));
-    const matchesStatus =
-      statusFilter === 'all' || reg.status === statusFilter;
+    const matchesStatus = statusFilter === 'all' || reg.registrationStatus === statusFilter;
+    const q = search.trim().toLowerCase();
     const matchesSearch =
-      (reg.participantName && reg.participantName.toLowerCase().includes(search.toLowerCase())) ||
-      (reg.email && reg.email.toLowerCase().includes(search.toLowerCase())) ||
-      (reg.rollNumber && reg.rollNumber.toLowerCase().includes(search.toLowerCase()));
+      !q ||
+      (reg.participantName && reg.participantName.toLowerCase().includes(q)) ||
+      (reg.email && reg.email.toLowerCase().includes(q)) ||
+      (reg.rollNumber && reg.rollNumber.toLowerCase().includes(q)) ||
+      (reg.department && reg.department.toLowerCase().includes(q)) ||
+      (reg.branch && reg.branch.toLowerCase().includes(q));
     return matchesEvent && matchesStatus && matchesSearch;
   });
 
   return (
     <div className="space-y-6 font-sans text-xs">
-      
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
-          <span className="text-xs text-[#A855F7] font-semibold">
-            RSVP operations
-          </span>
+          <span className="text-xs text-[#A855F7] font-semibold">RSVP &amp; approval operations</span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
             Attendee registrations
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
-            Manage two-step verified student registrations and Meetup confirmations.
+            Review event applications, approve participants to generate unique QR passes, and export rosters.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
+          {pendingApprovalCount > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setStatusFilter((prev) =>
+                  prev === 'PENDING_ADMIN_APPROVAL' ? 'all' : 'PENDING_ADMIN_APPROVAL'
+                )
+              }
+              className="py-2 px-3 text-xs border border-amber-500/40 bg-amber-950/30 text-amber-300 font-semibold flex items-center gap-1.5"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>{pendingApprovalCount} pending approval</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() =>
@@ -148,7 +227,7 @@ export const AdminRegistrations = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by candidate name, roll number, or email..."
+            placeholder="Search by name, roll number, email, department, or branch..."
             className="w-full pl-9 pr-4 py-2 bg-[#11151D] border border-white/15 text-white placeholder-text-muted focus:outline-none focus:border-[#A855F7]"
           />
         </div>
@@ -173,9 +252,11 @@ export const AdminRegistrations = () => {
             className="bg-[#11151D] border border-white/15 px-3 py-2 text-white focus:outline-none focus:border-[#A855F7] w-full md:w-auto"
           >
             <option value="all">All Statuses</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="pending">Pending Meetup</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="PENDING_ADMIN_APPROVAL">Pending Approval ({pendingApprovalCount})</option>
+            <option value="PARTICIPANT_CONFIRMED">Approved / Confirmed</option>
+            <option value="PENDING_MEETUP_CONFIRMATION">Pending Meetup</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="CANCELLED">Cancelled</option>
           </select>
         </div>
       </div>
@@ -183,79 +264,127 @@ export const AdminRegistrations = () => {
       {/* Registrations Table */}
       <div className="bg-[#1B2230] border border-white/15 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-text-secondary">
-            Querying Registrations Database...
-          </div>
+          <div className="p-8 text-center text-text-secondary">Querying Registrations Database...</div>
         ) : filteredRegistrations.length === 0 ? (
-          <div className="p-8 text-center text-text-muted">
-            No registrations found matching the filters.
-          </div>
+          <div className="p-8 text-center text-text-muted">No registrations found matching the filters.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#11151D] border-b border-white/10 text-xs font-semibold text-text-muted">
                   <th className="py-3 px-4">Participant details</th>
+                  <th className="py-3 px-4">Roll &amp; academic info</th>
                   <th className="py-3 px-4">Event</th>
-                  <th className="py-3 px-4">Roll number</th>
-                  <th className="py-3 px-4">Meetup confirmed</th>
-                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Status &amp; QR pass</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-text-secondary">
-                {filteredRegistrations.map((reg) => (
-                  <tr key={reg._id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-white text-sm">{reg.participantName}</div>
-                      <div className="text-xs text-text-muted">{reg.email}</div>
-                    </td>
+                {filteredRegistrations.map((reg) => {
+                  const statusMeta = STATUS_BADGE[reg.registrationStatus] || {
+                    label: reg.registrationStatus || 'Unknown',
+                    classes: 'border-white/15 text-text-secondary bg-[#11151D]'
+                  };
+                  const hasAcademic = reg.department || reg.branch || reg.year || reg.section;
+                  const academicSummary = [
+                    reg.department,
+                    reg.branch,
+                    reg.year,
+                    reg.section ? `Sec ${reg.section}` : ''
+                  ]
+                    .filter(Boolean)
+                    .join(' • ');
 
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="text-white font-bold truncate max-w-xs">
-                        {reg.eventId?.title || 'Unknown Event'}
-                      </div>
-                    </td>
+                  const isPendingApproval = reg.registrationStatus === 'PENDING_ADMIN_APPROVAL';
+                  const isBusy = busyId === reg._id;
 
-                    <td className="py-3 px-4 whitespace-nowrap font-bold text-white">
-                      {reg.rollNumber}
-                    </td>
+                  return (
+                    <tr key={reg._id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-white text-sm">{reg.participantName}</div>
+                        <div className="text-xs text-text-muted">{reg.email}</div>
+                      </td>
 
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 text-xs font-semibold border ${
-                        reg.meetupConfirmed
-                          ? 'border-green-500/40 text-green-400 bg-green-950/20'
-                          : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
-                      }`}>
-                        {reg.meetupConfirmed ? 'Confirmed' : 'Pending'}
-                      </span>
-                    </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-white">{reg.rollNumber}</div>
+                        {hasAcademic && (
+                          <div className="text-xs text-text-muted mt-0.5">{academicSummary}</div>
+                        )}
+                      </td>
 
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="text-xs text-[#A855F7] font-semibold capitalize">
-                        {reg.status || 'Active'}
-                      </span>
-                    </td>
+                      <td className="py-3 px-4">
+                        <div className="text-white font-semibold truncate max-w-xs">
+                          {reg.eventId?.title || 'Unknown Event'}
+                        </div>
+                        {reg.eventId?.registrationMode === 'approval_required' && (
+                          <span className="text-xs text-amber-300">Approval required</span>
+                        )}
+                      </td>
 
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <select
-                        value={reg.status || 'confirmed'}
-                        onChange={(e) => handleStatusChange(reg._id, e.target.value)}
-                        className="bg-[#11151D] border border-white/15 px-2 py-1 text-white text-xs focus:outline-none focus:border-[#A855F7]"
-                      >
-                        <option value="confirmed">Confirmed</option>
-                        <option value="pending">Pending</option>
-                        <option value="cancelled">Cancelled</option>
-                      </select>
-                    </td>
-                  </tr>
-                ))}
+                      <td className="py-3 px-4 whitespace-nowrap space-y-1">
+                        <div>
+                          <span className={`px-2 py-0.5 text-xs font-semibold border inline-block ${statusMeta.classes}`}>
+                            {statusMeta.label}
+                          </span>
+                        </div>
+                        {reg.registrationStatus === 'PARTICIPANT_CONFIRMED' && reg.qrTokenIssuedAt && (
+                          <div className="flex items-center gap-1 text-xs text-[#A855F7]">
+                            <QrCode className="w-3 h-3" />
+                            <span>QR issued</span>
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {isPendingApproval && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleApprove(reg._id)}
+                                className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                                title="Approve application and generate QR code"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Approve</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleReject(reg._id)}
+                                className="px-2.5 py-1 bg-red-600/90 hover:bg-red-500 text-white text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                                title="Reject application"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Reject</span>
+                              </button>
+                            </>
+                          )}
+
+                          <select
+                            disabled={isBusy}
+                            value={reg.registrationStatus || 'PENDING_MEETUP_CONFIRMATION'}
+                            onChange={(e) => handleStatusChange(reg._id, e.target.value)}
+                            aria-label={`Change status for ${reg.participantName}`}
+                            className="bg-[#11151D] border border-white/15 px-2 py-1 text-white text-xs focus:outline-none focus:border-[#A855F7] disabled:opacity-50"
+                          >
+                            <option value="PENDING_ADMIN_APPROVAL">Pending Approval</option>
+                            <option value="PARTICIPANT_CONFIRMED">Approved / Confirmed</option>
+                            <option value="PENDING_MEETUP_CONFIRMATION">Pending Meetup</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="CANCELLED">Cancelled</option>
+                          </select>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
-
     </div>
   );
 };

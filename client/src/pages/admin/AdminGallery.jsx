@@ -11,7 +11,9 @@ import {
   FolderPlus,
   Calendar,
   Link2,
-  Loader2
+  Loader2,
+  Edit2,
+  Star
 } from 'lucide-react';
 import api from '../../api/axios';
 import { ImageUploadField } from '../../components/common/ImageUploadField';
@@ -43,8 +45,9 @@ export const AdminGallery = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // New Album Modal
+  // Create / Edit Album Modal
   const [isAlbumModalOpen, setIsAlbumModalOpen] = useState(false);
+  const [editingAlbumId, setEditingAlbumId] = useState(null);
   const [albumForm, setAlbumForm] = useState({
     title: '',
     description: '',
@@ -161,34 +164,81 @@ export const AdminGallery = () => {
     }));
   };
 
-  const handleCreateAlbum = async (e) => {
+  const openCreateAlbumModal = () => {
+    setEditingAlbumId(null);
+    setAlbumForm({ title: '', description: '', eventId: '', coverImage: '', category: 'Workshop' });
+    setIsAlbumModalOpen(true);
+  };
+
+  const openEditAlbumModal = (alb) => {
+    if (!alb) return;
+    setEditingAlbumId(alb._id);
+    setAlbumForm({
+      title: alb.title || '',
+      description: alb.description || '',
+      eventId: alb.eventId?._id || alb.eventId || '',
+      coverImage: alb.coverImage || '',
+      category: alb.category || 'Workshop'
+    });
+    setIsAlbumModalOpen(true);
+  };
+
+  const handleSaveAlbum = async (e) => {
     e.preventDefault();
     if (!albumForm.title.trim()) {
       setError('Album title is required');
       return;
     }
 
+    const payload = {
+      title: albumForm.title.trim(),
+      description: albumForm.description.trim(),
+      eventId: albumForm.eventId || null,
+      coverImage: albumForm.coverImage.trim(),
+      category: albumForm.category || 'Workshop'
+    };
+
     try {
       setSubmitting(true);
       setError('');
-      const res = await api.post('/api/gallery/admin/albums', {
-        title: albumForm.title.trim(),
-        description: albumForm.description.trim(),
-        eventId: albumForm.eventId || null,
-        coverImage: albumForm.coverImage.trim(),
-        category: albumForm.category || 'Workshop'
-      });
-      if (res.data?.success) {
-        const createdId = res.data.album?._id;
-        setSuccess(`Album "${albumForm.title.trim()}" created successfully.`);
-        setIsAlbumModalOpen(false);
-        setAlbumForm({ title: '', description: '', eventId: '', coverImage: '', category: 'Workshop' });
-        await fetchAlbums(createdId);
+      if (editingAlbumId) {
+        const res = await api.put(`/api/gallery/admin/albums/${editingAlbumId}`, payload);
+        if (res.data?.success) {
+          setSuccess(`Updated album & cover image for "${payload.title}".`);
+          setIsAlbumModalOpen(false);
+          setEditingAlbumId(null);
+          await fetchAlbums(editingAlbumId);
+        }
+      } else {
+        const res = await api.post('/api/gallery/admin/albums', payload);
+        if (res.data?.success) {
+          const createdId = res.data.album?._id;
+          setSuccess(`Album "${payload.title}" created successfully.`);
+          setIsAlbumModalOpen(false);
+          setAlbumForm({ title: '', description: '', eventId: '', coverImage: '', category: 'Workshop' });
+          await fetchAlbums(createdId);
+        }
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create album');
+      setError(err.response?.data?.message || 'Failed to save album');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSetPhotoAsCover = async (imageUrl) => {
+    if (!selectedAlbum || !imageUrl) return;
+    try {
+      setError('');
+      const res = await api.put(`/api/gallery/admin/albums/${selectedAlbum._id}`, {
+        coverImage: imageUrl
+      });
+      if (res.data?.success) {
+        setSuccess(`Updated cover image for "${selectedAlbum.title}".`);
+        await fetchAlbums(selectedAlbum._id);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update album cover image');
     }
   };
 
@@ -481,7 +531,7 @@ export const AdminGallery = () => {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setIsAlbumModalOpen(true)}
+            onClick={openCreateAlbumModal}
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
           >
             <FolderPlus className="w-3.5 h-3.5 text-[#FF9800]" />
@@ -551,16 +601,30 @@ export const AdminGallery = () => {
                       )}
                     </div>
                   </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteAlbum(alb._id, alb.title);
-                    }}
-                    className="p-1 hover:text-red-400 ml-2 shrink-0"
-                    title="Delete album"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1 ml-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditAlbumModal(alb);
+                      }}
+                      className="p-1 hover:text-[#A855F7]"
+                      title="Edit album & cover image"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteAlbum(alb._id, alb.title);
+                      }}
+                      className="p-1 hover:text-red-400"
+                      title="Delete album"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -572,27 +636,50 @@ export const AdminGallery = () => {
           {selectedAlbum ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display font-bold text-base text-white">{selectedAlbum.title}</h3>
-                    {selectedAlbum.eventId?.title && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#A855F7] text-xs font-medium">
-                        <Calendar className="w-3 h-3" />
-                        <span>{selectedAlbum.eventId.title}</span>
-                      </span>
-                    )}
+                <div className="flex items-center gap-3 min-w-0">
+                  {selectedAlbum.coverImage && (
+                    <div className="w-20 h-12 bg-[#11151D] border border-white/15 overflow-hidden shrink-0">
+                      <img
+                        src={selectedAlbum.coverImage}
+                        alt={`${selectedAlbum.title} cover`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display font-bold text-base text-white truncate">
+                        {selectedAlbum.title}
+                      </h3>
+                      {selectedAlbum.eventId?.title && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#A855F7] text-xs font-medium">
+                          <Calendar className="w-3 h-3" />
+                          <span>{selectedAlbum.eventId.title}</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-text-secondary">
+                      {selectedAlbum.description || 'Archive collection'} • {selectedAlbum.images?.length || 0} photographs
+                    </p>
                   </div>
-                  <p className="text-xs text-text-secondary">
-                    {selectedAlbum.description || 'Archive collection'} • {selectedAlbum.images?.length || 0} photographs
-                  </p>
                 </div>
-                <button
-                  onClick={openPhotoModal}
-                  className="btn-primary py-1.5 px-3 text-xs flex items-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Upload photos</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditAlbumModal(selectedAlbum)}
+                    className="btn-secondary py-1.5 px-3 text-xs flex items-center gap-1.5"
+                  >
+                    <Edit2 className="w-3.5 h-3.5 text-[#FF9800]" />
+                    <span>{selectedAlbum.coverImage ? 'Change cover' : 'Add cover'}</span>
+                  </button>
+                  <button
+                    onClick={openPhotoModal}
+                    className="btn-primary py-1.5 px-3 text-xs flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Upload photos</span>
+                  </button>
+                </div>
               </div>
 
               {!selectedAlbum.images || selectedAlbum.images.length === 0 ? (
@@ -628,6 +715,23 @@ export const AdminGallery = () => {
                       )}
                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
                         <button
+                          type="button"
+                          onClick={() => handleSetPhotoAsCover(img.imageUrl)}
+                          className={`p-1.5 text-white transition-colors ${
+                            selectedAlbum.coverImage === img.imageUrl
+                              ? 'bg-[#A855F7]'
+                              : 'bg-[#1B2230] hover:bg-[#A855F7]'
+                          }`}
+                          title={
+                            selectedAlbum.coverImage === img.imageUrl
+                              ? 'Current album cover'
+                              : 'Set as album cover image'
+                          }
+                        >
+                          <Star className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleDeletePhoto(img._id)}
                           className="p-1.5 bg-red-600 text-white hover:bg-red-500 transition-colors"
                           title="Delete photo"
@@ -648,16 +752,26 @@ export const AdminGallery = () => {
         </div>
       </div>
 
-      {/* CREATE ALBUM MODAL */}
+      {/* CREATE / EDIT ALBUM MODAL */}
       {isAlbumModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-md w-full space-y-4 my-auto">
+          <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-md w-full space-y-4 my-auto max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h2 className="font-display font-bold text-base text-white">Create event album</h2>
-              <button onClick={() => setIsAlbumModalOpen(false)}><X className="w-4 h-4 text-text-muted" /></button>
+              <h2 className="font-display font-bold text-base text-white">
+                {editingAlbumId ? 'Edit event album & cover' : 'Create event album'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAlbumModalOpen(false);
+                  setEditingAlbumId(null);
+                }}
+              >
+                <X className="w-4 h-4 text-text-muted" />
+              </button>
             </div>
 
-            <form onSubmit={handleCreateAlbum} className="space-y-4">
+            <form onSubmit={handleSaveAlbum} className="space-y-4">
               {events.length > 0 && (
                 <div>
                   <label className="block font-medium text-text-secondary mb-1">
@@ -678,21 +792,33 @@ export const AdminGallery = () => {
                 </div>
               )}
 
-              <div>
-                <label className="block font-medium text-text-secondary mb-1">Album title *</label>
-                <input
-                  type="text"
-                  required
-                  value={albumForm.title}
-                  onChange={(e) => setAlbumForm({ ...albumForm, title: e.target.value })}
-                  placeholder="e.g. AWS Cloud Quest 2026"
-                  className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-text-secondary mb-1">Album title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={albumForm.title}
+                    onChange={(e) => setAlbumForm({ ...albumForm, title: e.target.value })}
+                    placeholder="e.g. AWS Cloud Quest 2026"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-text-secondary mb-1">Category</label>
+                  <input
+                    type="text"
+                    value={albumForm.category}
+                    onChange={(e) => setAlbumForm({ ...albumForm, category: e.target.value })}
+                    placeholder="Workshop"
+                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  />
+                </div>
               </div>
 
               <ImageUploadField
-                label="Cover image URL"
-                hint="JPEG, PNG, WebP, GIF (max 5 MB)"
+                label="Album cover image"
+                hint="1280 × 720 px (16:9) • max 5 MB"
                 folderKey="banners"
                 value={albumForm.coverImage}
                 onChange={(url) => setAlbumForm((prev) => ({ ...prev, coverImage: url }))}
@@ -713,7 +839,10 @@ export const AdminGallery = () => {
               <div className="pt-2 border-t border-white/10 flex justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setIsAlbumModalOpen(false)}
+                  onClick={() => {
+                    setIsAlbumModalOpen(false);
+                    setEditingAlbumId(null);
+                  }}
                   className="btn-secondary py-2 px-4 text-xs"
                 >
                   Cancel
@@ -723,7 +852,13 @@ export const AdminGallery = () => {
                   disabled={submitting}
                   className="btn-primary py-2 px-5 text-xs"
                 >
-                  {submitting ? 'Creating...' : 'Create album'}
+                  {submitting
+                    ? editingAlbumId
+                      ? 'Saving...'
+                      : 'Creating...'
+                    : editingAlbumId
+                      ? 'Save album & cover'
+                      : 'Create album'}
                 </button>
               </div>
             </form>
