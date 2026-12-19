@@ -28,6 +28,8 @@ router.post('/admin/:id/qr', requireAdmin, eventController.regenerateQR);
 // Admin registration routes
 router.get('/admin/registrations', requireAdmin, registrationController.adminListRegistrations);
 router.get('/admin/registrations/export', requireAdmin, registrationController.adminExportCSV);
+router.post('/admin/registrations/:id/approve', requireAdmin, registrationController.adminApprove);
+router.post('/admin/registrations/:id/reject', requireAdmin, registrationController.adminReject);
 router.patch('/admin/registrations/:id/status', requireAdmin, registrationController.adminUpdateStatus);
 
 export default router;

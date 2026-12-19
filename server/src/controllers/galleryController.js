@@ -75,11 +75,30 @@ export const galleryController = {
       if (!mongoose.Types.ObjectId.isValid(id)) {
         return res.status(400).json({ success: false, message: 'Invalid album ID' });
       }
-      const album = await GalleryAlbum.findById(id).populate('eventId', 'title');
-      if (!album) return res.status(404).json({ success: false, message: 'Album not found' });
 
-      const images = await GalleryImage.find({ albumId: id }).sort({ uploadedAt: -1 });
-      return res.status(200).json({ success: true, album, images });
+      const cacheKey = `gallery:album:${id}`;
+      const cached = responseCache.get(cacheKey);
+      if (cached) {
+        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+        return res.status(200).json(cached);
+      }
+
+      const album = await GalleryAlbum.findById(id)
+        .populate('eventId', 'title eventDate slug')
+        .lean();
+      if (!album || album.isPublished === false) {
+        return res.status(404).json({ success: false, message: 'Album not found' });
+      }
+
+      const images = await GalleryImage.find({ albumId: id })
+        .select('albumId title caption imageUrl category uploadedAt')
+        .sort({ uploadedAt: -1 })
+        .lean();
+
+      const payload = { success: true, album, images };
+      responseCache.set(cacheKey, payload, 60000);
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+      return res.status(200).json(payload);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
@@ -127,6 +146,62 @@ export const galleryController = {
 
       responseCache.invalidateByPrefix('gallery:', 'home:');
       return res.status(201).json({ success: true, message: 'Album created', album });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
+   * Admin: Update album details & cover image
+   */
+  async updateAlbum(req, res) {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ success: false, message: 'Invalid album ID' });
+      }
+
+      const album = await GalleryAlbum.findById(id);
+      if (!album) {
+        return res.status(404).json({ success: false, message: 'Album not found' });
+      }
+
+      const { title, description, eventId, coverImage, category, isPublished } = req.body || {};
+
+      if (title !== undefined) {
+        const cleanTitle = String(title).trim();
+        if (!cleanTitle) {
+          return res.status(400).json({ success: false, message: 'Album title cannot be empty' });
+        }
+        album.title = cleanTitle;
+      }
+      if (description !== undefined) {
+        album.description = String(description).trim();
+      }
+      if (eventId !== undefined) {
+        if (eventId && !mongoose.Types.ObjectId.isValid(eventId)) {
+          return res.status(400).json({ success: false, message: 'Invalid event ID' });
+        }
+        album.eventId = eventId || null;
+      }
+      if (coverImage !== undefined) {
+        album.coverImage = String(coverImage).trim();
+      }
+      if (category !== undefined && String(category).trim()) {
+        album.category = String(category).trim();
+      }
+      if (isPublished !== undefined) {
+        album.isPublished = Boolean(isPublished);
+      }
+
+      await album.save();
+      responseCache.invalidateByPrefix('gallery:', 'home:');
+
+      return res.status(200).json({
+        success: true,
+        message: 'Album cover & details updated successfully',
+        album
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }

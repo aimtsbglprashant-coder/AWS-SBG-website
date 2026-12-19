@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
 import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
@@ -7,11 +8,24 @@ import { LinkedInConnectButton } from '../components/common/LinkedInConnectButto
 import { studentLeader as defaultLeader, coreTeams as defaultCoreTeams } from '../data/teamData';
 
 export const Team = () => {
+  const { hash } = useLocation();
   const [institutionalTeam, setInstitutionalTeam] = useState([]);
   const [studentLeader, setStudentLeader] = useState(defaultLeader);
   const [coreTeams, setCoreTeams] = useState(defaultCoreTeams);
   const [loading, setLoading] = useState(true);
   const [selectedDepartment, setSelectedDepartment] = useState('all');
+
+  useEffect(() => {
+    if (!hash) return;
+    const targetId = hash.slice(1);
+    const frameId = requestAnimationFrame(() => {
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [hash, loading]);
 
   useEffect(() => {
     const fetchTeamData = async () => {
@@ -128,7 +142,7 @@ export const Team = () => {
       </section>
 
       {/* SECTION 2: Student Builder Group Leader */}
-      <section className="space-y-6">
+      <section id="student-chapter-leads" className="space-y-6 scroll-mt-24">
         <SectionHeading
           badge="Chapter Leadership"
           title="Student chapter lead."

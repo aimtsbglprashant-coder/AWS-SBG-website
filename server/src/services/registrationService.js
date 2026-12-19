@@ -11,9 +11,19 @@ import {
 export const registrationService = {
   /**
    * STEP 1: Preliminary Registration
-   * Generates unpredictable continuation token (client keeps token, server keeps SHA-256 hash)
+   * Collects standard (Option A) or extended academic (Option B) participant details,
+   * then generates unpredictable continuation token (client keeps token, server keeps SHA-256 hash)
    */
-  async initiateRegistration({ eventId, participantName, email, rollNumber }) {
+  async initiateRegistration({
+    eventId,
+    participantName,
+    email,
+    rollNumber,
+    department = '',
+    branch = '',
+    year = '',
+    section = ''
+  }) {
     if (!eventId || !participantName || !email || !rollNumber) {
       throw new Error('Full Name, Email, and College Roll Number are mandatory.');
     }
@@ -31,6 +41,18 @@ export const registrationService = {
       throw new Error('Registration for this event is currently closed.');
     }
 
+    const isApprovalRequired = event.registrationMode === 'approval_required';
+    const cleanDept = String(department || '').trim();
+    const cleanBranch = String(branch || '').trim();
+    const cleanYear = String(year || '').trim();
+    const cleanSection = String(section || '').trim();
+
+    if (isApprovalRequired && (!cleanDept || !cleanBranch || !cleanYear || !cleanSection)) {
+      throw new Error(
+        'Department, Branch, Year, and Section are required for events subject to admin approval.'
+      );
+    }
+
     const normEmail = normalizeEmail(email);
     const normRoll = normalizeRollNumber(rollNumber);
 
@@ -43,11 +65,22 @@ export const registrationService = {
 
     if (existing) {
       if (existing.registrationStatus === 'PARTICIPANT_CONFIRMED') {
-        throw new Error(`You have already registered for this event.`);
+        throw new Error('You have already registered for this event.');
       }
-      // If already pending, refresh continuation session
+      if (existing.registrationStatus === 'PENDING_ADMIN_APPROVAL') {
+        throw new Error('Your registration has already been submitted and is pending admin approval.');
+      }
+      if (existing.registrationStatus === 'REJECTED') {
+        throw new Error('Your registration application for this event was declined.');
+      }
+      // If still pending Meetup confirmation, refresh details & continuation session
       const continuationToken = crypto.randomBytes(32).toString('hex');
       const tokenHash = crypto.createHash('sha256').update(continuationToken).digest('hex');
+      existing.participantName = participantName.trim();
+      if (cleanDept) existing.department = cleanDept;
+      if (cleanBranch) existing.branch = cleanBranch;
+      if (cleanYear) existing.year = cleanYear;
+      if (cleanSection) existing.section = cleanSection;
       existing.continuationTokenHash = tokenHash;
       existing.continuationExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour expiry
       await existing.save();
@@ -55,12 +88,14 @@ export const registrationService = {
       return {
         registrationId: existing._id,
         continuationToken,
+        registrationMode: event.registrationMode || 'open',
         meetupUrl: event.meetupRegistrationUrl || 'https://www.meetup.com/aws-student-builder-group-aimt/',
         event: {
           id: event._id,
           title: event.title,
           eventDate: event.eventDate,
-          venue: event.venue
+          venue: event.venue,
+          registrationMode: event.registrationMode || 'open'
         }
       };
     }
@@ -76,6 +111,10 @@ export const registrationService = {
       normalizedEmail: normEmail,
       rollNumber: rollNumber.trim(),
       normalizedRollNumber: normRoll,
+      department: cleanDept,
+      branch: cleanBranch,
+      year: cleanYear,
+      section: cleanSection,
       registrationStatus: 'PENDING_MEETUP_CONFIRMATION',
       continuationTokenHash: tokenHash,
       continuationExpiresAt: new Date(Date.now() + 60 * 60 * 1000) // 1 hour expiry
@@ -84,12 +123,14 @@ export const registrationService = {
     return {
       registrationId: registration._id,
       continuationToken,
+      registrationMode: event.registrationMode || 'open',
       meetupUrl: event.meetupRegistrationUrl || 'https://www.meetup.com/aws-student-builder-group-aimt/',
       event: {
         id: event._id,
         title: event.title,
         eventDate: event.eventDate,
-        venue: event.venue
+        venue: event.venue,
+        registrationMode: event.registrationMode || 'open'
       }
     };
   },
@@ -106,7 +147,10 @@ export const registrationService = {
       throw new Error('You must confirm that you completed registration on the AWS Meetup event page.');
     }
 
-    const registration = await EventRegistration.findById(registrationId).populate('eventId', 'title eventDate startTime venue');
+    const registration = await EventRegistration.findById(registrationId).populate(
+      'eventId',
+      'title eventDate startTime venue registrationMode'
+    );
     if (!registration) {
       throw new Error('Pending registration session not found.');
     }
@@ -122,14 +166,43 @@ export const registrationService = {
       await qrAttendanceService.ensureRegistrationPass(registration);
       return {
         alreadyConfirmed: true,
+        pendingApproval: false,
         registration,
         pass: qrAttendanceService.formatParticipantPass(registration, registration.eventId)
       };
     }
 
+    if (registration.registrationStatus === 'PENDING_ADMIN_APPROVAL') {
+      return {
+        alreadyPendingApproval: true,
+        pendingApproval: true,
+        registration,
+        pass: null
+      };
+    }
+
+    if (registration.registrationStatus === 'REJECTED') {
+      throw new Error('This registration application was declined by the organizers.');
+    }
+
     // Check expiry only for unconfirmed pending registrations
     if (new Date() > registration.continuationExpiresAt) {
       throw new Error('Registration session has expired. Please initiate registration again.');
+    }
+
+    const isApprovalRequired = registration.eventId?.registrationMode === 'approval_required';
+
+    if (isApprovalRequired) {
+      registration.registrationStatus = 'PENDING_ADMIN_APPROVAL';
+      registration.confirmedAt = new Date();
+      await registration.save();
+
+      return {
+        success: true,
+        pendingApproval: true,
+        registration,
+        pass: null
+      };
     }
 
     registration.registrationStatus = 'PARTICIPANT_CONFIRMED';
@@ -145,8 +218,73 @@ export const registrationService = {
 
     return {
       success: true,
+      pendingApproval: false,
       registration,
       pass: qrAttendanceService.formatParticipantPass(registration, registration.eventId)
     };
+  },
+
+  /**
+   * Admin: Approve a registration and automatically issue a unique QR attendance pass
+   */
+  async approveRegistration({ registrationId, adminId }) {
+    const reg = await EventRegistration.findById(registrationId).populate(
+      'eventId',
+      'title eventDate startTime venue'
+    );
+    if (!reg) {
+      const err = new Error('Registration not found');
+      err.statusCode = 404;
+      throw err;
+    }
+
+    reg.registrationStatus = 'PARTICIPANT_CONFIRMED';
+    if (!reg.confirmedAt) reg.confirmedAt = new Date();
+    reg.reviewedAt = new Date();
+    reg.reviewedBy = adminId || null;
+    reg.qrTokenRevoked = false;
+
+    await qrAttendanceService.ensureRegistrationPass(reg);
+
+    const eventObjId = reg.eventId?._id || reg.eventId;
+    const totalCount = await EventRegistration.countDocuments({
+      eventId: eventObjId,
+      registrationStatus: 'PARTICIPANT_CONFIRMED'
+    });
+    await Event.findByIdAndUpdate(eventObjId, { registrationCount: totalCount });
+
+    return reg;
+  },
+
+  /**
+   * Admin: Reject a registration application and revoke any pass eligibility
+   */
+  async rejectRegistration({ registrationId, adminId }) {
+    const reg = await EventRegistration.findById(registrationId).populate(
+      'eventId',
+      'title eventDate startTime venue'
+    );
+    if (!reg) {
+      const err = new Error('Registration not found');
+      err.statusCode = 404;
+      throw err;
+    }
+
+    reg.registrationStatus = 'REJECTED';
+    reg.reviewedAt = new Date();
+    reg.reviewedBy = adminId || null;
+    if (reg.attendanceTokenHash) {
+      reg.qrTokenRevoked = true;
+    }
+    await reg.save();
+
+    const eventObjId = reg.eventId?._id || reg.eventId;
+    const totalCount = await EventRegistration.countDocuments({
+      eventId: eventObjId,
+      registrationStatus: 'PARTICIPANT_CONFIRMED'
+    });
+    await Event.findByIdAndUpdate(eventObjId, { registrationCount: totalCount });
+
+    return reg;
   }
 };

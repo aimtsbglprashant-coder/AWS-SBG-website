@@ -81,6 +81,11 @@ const eventSchema = new mongoose.Schema({
     enum: ['open', 'closed'],
     default: 'open',
   },
+  registrationMode: {
+    type: String,
+    enum: ['open', 'approval_required'],
+    default: 'open',
+  },
   publicationStatus: {
     type: String,
     enum: ['draft', 'published'],

@@ -1,8 +1,60 @@
-import React, { useState, useEffect } from 'react';
-import { Calendar, Users, Award, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
 import api from '../../api/axios';
 
+const COUNT_DURATION_MS = 1200;
+
+const AnimatedCounter = ({ target, active }) => {
+  const numericTarget = Math.max(0, Number(target) || 0);
+  const [displayValue, setDisplayValue] = useState(0);
+
+  useEffect(() => {
+    if (!active) {
+      setDisplayValue(0);
+      return;
+    }
+
+    if (numericTarget === 0) {
+      setDisplayValue(0);
+      return;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      setDisplayValue(numericTarget);
+      return;
+    }
+
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / COUNT_DURATION_MS);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(eased * numericTarget);
+      setDisplayValue(current);
+
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        setDisplayValue(numericTarget);
+      }
+    };
+
+    setDisplayValue(0);
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [numericTarget, active]);
+
+  return <>{displayValue}</>;
+};
+
 export const StatsSection = ({ initialStats }) => {
+  const sectionRef = useRef(null);
+  const [hasEnteredView, setHasEnteredView] = useState(false);
   const [stats, setStats] = useState(
     initialStats || {
       totalEvents: 0,
@@ -11,6 +63,29 @@ export const StatsSection = ({ initialStats }) => {
       totalAttendance: 0
     }
   );
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node) return;
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setHasEnteredView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setHasEnteredView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (initialStats !== undefined) {
@@ -63,7 +138,10 @@ export const StatsSection = ({ initialStats }) => {
   ];
 
   return (
-    <section className="py-14 sm:py-16 bg-[#F1F5F9] dark:bg-[#11151D] border-b border-slate-200 dark:border-white/15 relative transition-colors">
+    <section
+      ref={sectionRef}
+      className="py-14 sm:py-16 bg-[#F1F5F9] dark:bg-[#11151D] border-b border-slate-200 dark:border-white/15 relative transition-colors"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Eyebrow */}
@@ -103,8 +181,8 @@ export const StatsSection = ({ initialStats }) => {
               </div>
 
               {/* Display Value */}
-              <div className="font-display font-bold text-4xl sm:text-5xl text-slate-900 dark:text-white tracking-tight">
-                {item.value}
+              <div className="font-display font-bold text-4xl sm:text-5xl text-slate-900 dark:text-white tracking-tight tabular-nums">
+                <AnimatedCounter target={item.value} active={hasEnteredView} />
               </div>
 
               {/* Title & Desc */}

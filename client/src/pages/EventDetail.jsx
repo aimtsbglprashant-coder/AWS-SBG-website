@@ -27,10 +27,14 @@ export const EventDetail = () => {
 
   // 2-Step Registration Workflow state
   const [showRegModal, setShowRegModal] = useState(false);
-  const [regStep, setRegStep] = useState(1); // 1 = form, 2 = meetup redirect & checkbox, 3 = confirmed success
+  const [regStep, setRegStep] = useState(1); // 1 = form, 2 = meetup redirect & checkbox, 3 = confirmed / pending approval
   const [participantName, setParticipantName] = useState('');
   const [email, setEmail] = useState('');
   const [rollNumber, setRollNumber] = useState('');
+  const [department, setDepartment] = useState('');
+  const [branch, setBranch] = useState('');
+  const [year, setYear] = useState('');
+  const [section, setSection] = useState('');
   const [meetupConfirmed, setMeetupConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [regSession, setRegSession] = useState(null);
@@ -54,7 +58,10 @@ export const EventDetail = () => {
             try {
               const parsed = JSON.parse(savedSession);
               setRegSession(parsed);
-              if (parsed.status === 'PARTICIPANT_CONFIRMED') {
+              if (
+                parsed.status === 'PARTICIPANT_CONFIRMED' ||
+                parsed.status === 'PENDING_ADMIN_APPROVAL'
+              ) {
                 setRegStep(3);
                 if (parsed.registrationId && (parsed.continuationToken || (parsed.email && parsed.rollNumber))) {
                   api
@@ -67,9 +74,25 @@ export const EventDetail = () => {
                     .then((passRes) => {
                       if (passRes.data?.success && passRes.data.pass) {
                         setRegPass(passRes.data.pass);
+                        const confirmedSession = { ...parsed, status: 'PARTICIPANT_CONFIRMED' };
+                        setRegSession(confirmedSession);
+                        sessionStorage.setItem(
+                          `aws_sbg_reg_${res.data.event._id}`,
+                          JSON.stringify(confirmedSession)
+                        );
                       }
                     })
-                    .catch(() => {});
+                    .catch((passErr) => {
+                      const errStatus = passErr.response?.data?.registrationStatus;
+                      if (errStatus) {
+                        const updatedSession = { ...parsed, status: errStatus };
+                        setRegSession(updatedSession);
+                        sessionStorage.setItem(
+                          `aws_sbg_reg_${res.data.event._id}`,
+                          JSON.stringify(updatedSession)
+                        );
+                      }
+                    });
                 }
               } else {
                 setRegStep(2);
@@ -91,18 +114,38 @@ export const EventDetail = () => {
     e.preventDefault();
     setRegError('');
 
+    const isApprovalMode = event?.registrationMode === 'approval_required';
+
     if (!participantName.trim() || !email.trim() || !rollNumber.trim()) {
       setRegError('All fields (Full Name, Email, College Roll Number) are required.');
       return;
     }
 
+    if (
+      isApprovalMode &&
+      (!department.trim() || !branch.trim() || !year.trim() || !section.trim())
+    ) {
+      setRegError('Department, Branch, Year, and Section are required for this event.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const res = await api.post(`/api/events/${event._id}/register`, {
+      const payload = {
         participantName: participantName.trim(),
         email: email.trim(),
-        rollNumber: rollNumber.trim()
-      });
+        rollNumber: rollNumber.trim(),
+        ...(isApprovalMode
+          ? {
+              department: department.trim(),
+              branch: branch.trim(),
+              year: year.trim(),
+              section: section.trim()
+            }
+          : {})
+      };
+
+      const res = await api.post(`/api/events/${event._id}/register`, payload);
 
       if (res.data?.success) {
         const sessionData = {
@@ -112,6 +155,10 @@ export const EventDetail = () => {
           participantName: participantName.trim(),
           email: email.trim(),
           rollNumber: rollNumber.trim(),
+          department: department.trim(),
+          branch: branch.trim(),
+          year: year.trim(),
+          section: section.trim(),
           status: 'PENDING_MEETUP_CONFIRMATION'
         };
 
@@ -143,9 +190,12 @@ export const EventDetail = () => {
       });
 
       if (res.data?.success) {
+        const nextStatus =
+          res.data.registration?.registrationStatus ||
+          (res.data.pendingApproval ? 'PENDING_ADMIN_APPROVAL' : 'PARTICIPANT_CONFIRMED');
         const updated = {
           ...regSession,
-          status: 'PARTICIPANT_CONFIRMED'
+          status: nextStatus
         };
         setRegSession(updated);
         if (res.data.pass) {
@@ -154,11 +204,13 @@ export const EventDetail = () => {
         sessionStorage.setItem(`aws_sbg_reg_${event._id}`, JSON.stringify(updated));
         setRegStep(3);
 
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 }
-        });
+        if (nextStatus === 'PARTICIPANT_CONFIRMED') {
+          confetti({
+            particleCount: 80,
+            spread: 70,
+            origin: { y: 0.6 }
+          });
+        }
       }
     } catch (err) {
       setRegError(err.response?.data?.message || 'Could not confirm Meetup registration.');
@@ -244,6 +296,9 @@ export const EventDetail = () => {
   startOfToday.setHours(0, 0, 0, 0);
   const isFinished = event.eventDate ? new Date(event.eventDate) < startOfToday : false;
   const isClosed = event.registrationStatus === 'closed';
+  const isApprovalRequired = event.registrationMode === 'approval_required';
+  const isPendingApproval = regSession?.status === 'PENDING_ADMIN_APPROVAL';
+  const isRejected = regSession?.status === 'REJECTED';
 
   return (
     <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
@@ -271,6 +326,11 @@ export const EventDetail = () => {
               <span className="px-2.5 py-1 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] font-semibold">
                 {event.eventMode || 'Masterclass'}
               </span>
+              {isApprovalRequired && (
+                <span className="px-2.5 py-1 bg-amber-950/30 border border-amber-500/40 text-amber-300 font-semibold">
+                  Subject to approval
+                </span>
+              )}
               <span className="px-2.5 py-1 bg-white/[0.04] border border-white/15 text-text-secondary font-medium">
                 {isFinished
                   ? 'Event finished'
@@ -386,7 +446,9 @@ export const EventDetail = () => {
               <p className="text-xs text-text-secondary mt-1">
                 {isFinished
                   ? 'This session has concluded. Attendees can verify and download their certificates.'
-                  : 'Official two-step registration workflow via AIMT Meetup group.'}
+                  : isApprovalRequired
+                    ? 'Two-step registration with organizer review. Approved participants receive a check-in QR pass.'
+                    : 'Official two-step registration workflow via AIMT Meetup group.'}
               </p>
             </div>
 
@@ -420,6 +482,31 @@ export const EventDetail = () => {
             ) : isClosed ? (
               <div className="p-4 bg-red-950/30 border border-red-500/30 text-red-300 font-sans text-xs text-center">
                 Registrations are currently closed for this session.
+              </div>
+            ) : isRejected ? (
+              <div className="p-4 bg-red-950/30 border border-red-500/30 text-red-300 font-sans text-xs text-center space-y-1">
+                <p className="font-bold">Application not approved</p>
+                <p>Your registration application for this event was declined by the organizers.</p>
+              </div>
+            ) : regStep === 3 && isPendingApproval ? (
+              <div className="p-4 bg-amber-950/30 border border-amber-500/40 text-white font-sans text-xs space-y-3 text-center">
+                <Clock className="w-6 h-6 text-amber-400 mx-auto" />
+                <div className="space-y-1">
+                  <p className="font-bold text-amber-300">Pending admin approval</p>
+                  <p className="text-xs text-text-secondary">
+                    Your registration has been submitted and is currently pending approval. Once approved, your QR pass will unlock automatically.
+                  </p>
+                </div>
+                {regSession?.email && regSession?.rollNumber && (
+                  <button
+                    type="button"
+                    disabled={passLookupLoading}
+                    onClick={() => handlePassLookup(null, regSession.email, regSession.rollNumber)}
+                    className="btn-secondary w-full justify-center py-2 text-xs disabled:opacity-50"
+                  >
+                    {passLookupLoading ? 'Checking status...' : 'Check approval & QR pass'}
+                  </button>
+                )}
               </div>
             ) : regStep === 3 ? (
               <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-sans text-xs space-y-2 text-center">
@@ -497,7 +584,11 @@ export const EventDetail = () => {
               <div className="space-y-2.5 pt-4 border-t border-white/10 font-sans text-xs text-text-secondary">
                 <div className="flex items-start gap-2">
                   <span className="text-[#A855F7] font-bold">01.</span>
-                  <span>Enter AIMT roll number & details</span>
+                  <span>
+                    {isApprovalRequired
+                      ? 'Submit full name, email, roll no & academic details'
+                      : 'Enter AIMT roll number & details'}
+                  </span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="text-[#EC45E8] font-bold">02.</span>
@@ -505,7 +596,11 @@ export const EventDetail = () => {
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="text-[#FF9800] font-bold">03.</span>
-                  <span>Receive QR code for verified attendance</span>
+                  <span>
+                    {isApprovalRequired
+                      ? 'Admin approves application & issues check-in QR pass'
+                      : 'Receive QR code for verified attendance'}
+                  </span>
                 </div>
               </div>
             )}
@@ -535,17 +630,27 @@ export const EventDetail = () => {
 
       {/* REGISTRATION MODAL */}
       {showRegModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-lg w-full space-y-6 shadow-card-dark">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-6 shadow-card-dark my-auto">
             
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div>
                 <span className="font-sans text-xs text-[#A855F7] font-semibold">
-                  Step {regStep} of 2
+                  {regStep === 3
+                    ? isPendingApproval
+                      ? 'Application submitted'
+                      : 'Verified entry pass'
+                    : `Step ${regStep} of 2`}
                 </span>
                 <h3 className="font-display font-bold text-xl text-white mt-0.5">
-                  {regStep === 1 ? 'Attendee verification' : regStep === 2 ? 'Meetup synchronization' : 'Registration complete'}
+                  {regStep === 1
+                    ? 'Attendee verification'
+                    : regStep === 2
+                      ? 'Meetup synchronization'
+                      : isPendingApproval
+                        ? 'Pending admin approval'
+                        : 'Registration complete'}
                 </h3>
               </div>
               <button
@@ -626,6 +731,70 @@ export const EventDetail = () => {
                   <p className="text-xs text-text-muted mt-1">Used to verify and issue your CertifyHub e-certificate.</p>
                 </div>
 
+                {isApprovalRequired && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-xs font-medium text-text-secondary mb-1">
+                        Department <span className="text-[#A855F7]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={department}
+                        onChange={(e) => setDepartment(e.target.value)}
+                        placeholder="e.g. Engineering / B.Tech"
+                        className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-text-secondary mb-1">
+                        Branch <span className="text-[#A855F7]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={branch}
+                        onChange={(e) => setBranch(e.target.value)}
+                        placeholder="e.g. CSE, AIML, DS"
+                        className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-text-secondary mb-1">
+                        Year <span className="text-[#A855F7]">*</span>
+                      </label>
+                      <select
+                        required
+                        value={year}
+                        onChange={(e) => setYear(e.target.value)}
+                        className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                      >
+                        <option value="">Select year</option>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-text-secondary mb-1">
+                        Section <span className="text-[#A855F7]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={section}
+                        onChange={(e) => setSection(e.target.value)}
+                        placeholder="e.g. A, B, C"
+                        className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="pt-2 flex justify-end gap-3">
                   <button
                     type="button"
@@ -698,28 +867,75 @@ export const EventDetail = () => {
               </div>
             )}
 
-            {/* STEP 3: Success Confirmation + QR Attendance Pass */}
+            {/* STEP 3: Pending Approval OR Success Confirmation + QR Attendance Pass */}
             {regStep === 3 && (
               <div className="space-y-4 font-sans text-center">
-                <div className="w-12 h-12 bg-[#A855F7]/20 border border-[#A855F7] flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-6 h-6 text-[#A855F7]" />
-                </div>
+                {isPendingApproval && !regPass ? (
+                  <>
+                    <div className="w-12 h-12 bg-amber-500/20 border border-amber-400 flex items-center justify-center mx-auto">
+                      <Clock className="w-6 h-6 text-amber-400" />
+                    </div>
 
-                <h4 className="font-display text-lg font-bold text-white">You're registered!</h4>
-                <p className="text-xs text-text-secondary leading-relaxed">
-                  Your seat for <strong>{event.title}</strong> is confirmed. Show this unique event QR pass at check-in so organizers can mark your verified attendance.
-                </p>
+                    <h4 className="font-display text-lg font-bold text-white">
+                      Registration submitted — pending approval
+                    </h4>
+                    <p className="text-xs text-text-secondary leading-relaxed">
+                      Your registration for <strong>{event.title}</strong> has been submitted and is currently pending approval. Once an organizer approves your application, your unique check-in QR code will automatically be generated.
+                    </p>
 
-                {regPass ? (
-                  <div className="text-left">
-                    <EventQrPassCard pass={regPass} />
-                  </div>
+                    <div className="p-3 bg-[#11151D] border border-white/15 text-left text-xs space-y-1">
+                      <div>
+                        <span className="text-text-muted">Applicant:</span>{' '}
+                        <span className="text-white">{participantName || regSession?.participantName}</span>
+                      </div>
+                      <div>
+                        <span className="text-text-muted">Roll no:</span>{' '}
+                        <span className="text-white">{rollNumber || regSession?.rollNumber}</span>
+                      </div>
+                      {(department || regSession?.department) && (
+                        <div>
+                          <span className="text-text-muted">Academic:</span>{' '}
+                          <span className="text-white">
+                            {[
+                              department || regSession?.department,
+                              branch || regSession?.branch,
+                              year || regSession?.year,
+                              (section || regSession?.section) ? `Sec ${section || regSession?.section}` : ''
+                            ]
+                              .filter(Boolean)
+                              .join(' • ')}
+                          </span>
+                        </div>
+                      )}
+                      <div>
+                        <span className="text-text-muted">Status:</span>{' '}
+                        <span className="text-amber-300 font-semibold">Pending admin approval</span>
+                      </div>
+                    </div>
+                  </>
                 ) : (
-                  <div className="p-3 bg-[#11151D] border border-white/15 text-left text-xs space-y-1">
-                    <div><span className="text-text-muted">Attendee:</span> {participantName || regSession?.participantName}</div>
-                    <div><span className="text-text-muted">Roll no:</span> {rollNumber || regSession?.rollNumber}</div>
-                    <div><span className="text-text-muted">Format:</span> {event.eventMode}</div>
-                  </div>
+                  <>
+                    <div className="w-12 h-12 bg-[#A855F7]/20 border border-[#A855F7] flex items-center justify-center mx-auto">
+                      <CheckCircle2 className="w-6 h-6 text-[#A855F7]" />
+                    </div>
+
+                    <h4 className="font-display text-lg font-bold text-white">You're registered!</h4>
+                    <p className="text-xs text-text-secondary leading-relaxed">
+                      Your seat for <strong>{event.title}</strong> is confirmed. Show this unique event QR pass at check-in so organizers can mark your verified attendance.
+                    </p>
+
+                    {regPass ? (
+                      <div className="text-left">
+                        <EventQrPassCard pass={regPass} />
+                      </div>
+                    ) : (
+                      <div className="p-3 bg-[#11151D] border border-white/15 text-left text-xs space-y-1">
+                        <div><span className="text-text-muted">Attendee:</span> {participantName || regSession?.participantName}</div>
+                        <div><span className="text-text-muted">Roll no:</span> {rollNumber || regSession?.rollNumber}</div>
+                        <div><span className="text-text-muted">Format:</span> {event.eventMode}</div>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 <button

@@ -109,6 +109,40 @@ test('2. Admin can create an album and upload multiple photos in bulk', async ()
   const pubAlbum = pubData.albums.find((a) => a._id === createdAlbumId);
   assert.ok(pubAlbum, 'Created album missing from public gallery');
   assert.equal(pubAlbum.images.length, 3);
+
+  // Dedicated event gallery detail endpoint must return album metadata & all session images
+  const detailRes = await fetch(`${baseUrl}/api/gallery/${createdAlbumId}/images`);
+  assert.equal(detailRes.status, 200);
+  const detailData = await detailRes.json();
+  assert.equal(detailData.success, true);
+  assert.equal(detailData.album._id, createdAlbumId);
+  assert.equal(detailData.images.length, 3);
+
+  // Admin can update album cover image & details and caches invalidate immediately
+  const updatedCover = 'https://res.cloudinary.com/demo/image/upload/updated-cover.jpg';
+  const updateRes = await fetch(`${baseUrl}/api/gallery/admin/albums/${createdAlbumId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`
+    },
+    body: JSON.stringify({
+      title: 'AWS Cloud Quest 2026 – Live Session',
+      coverImage: updatedCover,
+      category: 'Masterclass'
+    })
+  });
+  assert.equal(updateRes.status, 200);
+  const updateData = await updateRes.json();
+  assert.equal(updateData.album.coverImage, updatedCover);
+  assert.equal(updateData.album.title, 'AWS Cloud Quest 2026 – Live Session');
+
+  const pubAfterUpdate = await fetch(`${baseUrl}/api/gallery`);
+  assert.equal(pubAfterUpdate.status, 200);
+  const pubAfterData = await pubAfterUpdate.json();
+  const updatedPubAlbum = pubAfterData.albums.find((a) => a._id === createdAlbumId);
+  assert.equal(updatedPubAlbum.coverImage, updatedCover);
+  assert.equal(updatedPubAlbum.category, 'Masterclass');
 });
 
 test('3. Admin can add single image, delete individual photo, and delete album', async () => {
