@@ -15,6 +15,7 @@ router.post('/:id/register', registrationLimiter, registrationController.initiat
 router.post('/:id/register/confirm', registrationLimiter, registrationController.confirm);
 router.post('/registration/confirm', registrationLimiter, registrationController.confirm);
 router.get('/registration/status', registrationController.getStatus);
+router.post('/:id/registration/status', lookupLimiter, registrationController.syncParticipantStatus);
 router.post('/:id/registration/pass', lookupLimiter, registrationController.getPass);
 
 // Admin event routes

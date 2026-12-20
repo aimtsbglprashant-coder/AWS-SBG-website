@@ -2,6 +2,11 @@ import { Event } from '../models/Event.js';
 import { qrAttendanceService } from '../services/qrAttendanceService.js';
 import { logActivity } from '../services/activityLogger.js';
 import { responseCache } from '../utils/responseCache.js';
+import {
+  classifyEventLifecycle,
+  getIstDayBoundaries,
+  partitionEventsByLifecycle
+} from '../utils/eventLifecycle.js';
 
 // Exclude heavy base64 speakerImage & qrCodeDataUrl blobs from public list responses
 const PUBLIC_EVENT_LIST_SELECT =
@@ -45,30 +50,25 @@ export const eventController = {
         .lean();
 
       const now = new Date();
-      // Partition into upcoming and completed
-      const upcoming = [];
-      const past = [];
-
-      for (const evt of events) {
-        const evtTime = new Date(evt.eventDate);
-        if (evtTime >= now) {
-          upcoming.push(evt);
-        } else {
-          past.push(evt);
-        }
-      }
+      const { live, upcoming, past } = partitionEventsByLifecycle(events, now);
+      live.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+      upcoming.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
 
       const payload = {
         success: true,
         count: events.length,
         events,
+        live,
         upcoming,
         past
       };
 
       if (isDefaultQuery) {
-        responseCache.set('events:public:all', payload, 30000);
-        res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+        const { msUntilNextTransition } = getIstDayBoundaries(now);
+        const cacheTtlMs = Math.min(30000, msUntilNextTransition);
+        const maxAgeSec = Math.max(1, Math.floor(cacheTtlMs / 1000));
+        responseCache.set('events:public:all', payload, cacheTtlMs);
+        res.setHeader('Cache-Control', `public, max-age=${maxAgeSec}, stale-while-revalidate=${maxAgeSec}`);
       }
 
       return res.status(200).json(payload);
@@ -103,6 +103,8 @@ export const eventController = {
       if (event.speakerImage && event.speakerImage.startsWith('data:') && event.speakerImage.length > 32768) {
         event.speakerImage = '';
       }
+
+      event.lifecycleStatus = classifyEventLifecycle(event.eventDate);
 
       res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
       return res.status(200).json({ success: true, event });

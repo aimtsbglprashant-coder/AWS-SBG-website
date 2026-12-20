@@ -46,13 +46,19 @@ export const AdminRegistrations = () => {
   const [error, setError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
 
-  const fetchData = async () => {
+  const fetchData = async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       setError('');
       const [regRes, eventsRes] = await Promise.all([
-        api.get('/api/events/admin/registrations'),
-        api.get('/api/events/admin/all')
+        api.get('/api/events/admin/registrations', {
+          params: { limit: 500, _t: Date.now() }
+        }),
+        api.get('/api/events/admin/all', {
+          params: { _t: Date.now() }
+        })
       ]);
 
       if (regRes.data?.success) {
@@ -64,7 +70,9 @@ export const AdminRegistrations = () => {
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to fetch registrations data');
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
@@ -76,12 +84,17 @@ export const AdminRegistrations = () => {
     try {
       setBusyId(id);
       setError('');
+      setActionSuccess('');
       const res = await api.post(`/api/events/admin/registrations/${id}/approve`);
       if (res.data?.success) {
+        const persisted = res.data.registration;
         setActionSuccess(res.data.message || 'Application approved and QR code issued.');
-        setRegistrations((prev) =>
-          prev.map((r) => (r._id === id ? { ...r, ...(res.data.registration || {}), registrationStatus: 'PARTICIPANT_CONFIRMED' } : r))
-        );
+        if (persisted) {
+          setRegistrations((prev) =>
+            prev.map((r) => (r._id === id ? { ...r, ...persisted } : r))
+          );
+        }
+        await fetchData({ silent: true });
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to approve registration');
@@ -94,12 +107,17 @@ export const AdminRegistrations = () => {
     try {
       setBusyId(id);
       setError('');
+      setActionSuccess('');
       const res = await api.post(`/api/events/admin/registrations/${id}/reject`);
       if (res.data?.success) {
+        const persisted = res.data.registration;
         setActionSuccess(res.data.message || 'Application rejected.');
-        setRegistrations((prev) =>
-          prev.map((r) => (r._id === id ? { ...r, ...(res.data.registration || {}), registrationStatus: 'REJECTED' } : r))
-        );
+        if (persisted) {
+          setRegistrations((prev) =>
+            prev.map((r) => (r._id === id ? { ...r, ...persisted } : r))
+          );
+        }
+        await fetchData({ silent: true });
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to reject registration');
@@ -112,14 +130,19 @@ export const AdminRegistrations = () => {
     try {
       setBusyId(id);
       setError('');
+      setActionSuccess('');
       const res = await api.patch(`/api/events/admin/registrations/${id}/status`, {
         status: newStatus
       });
       if (res.data?.success) {
+        const persisted = res.data.registration;
         setActionSuccess(res.data.message || `Registration updated to ${newStatus}`);
-        setRegistrations((prev) =>
-          prev.map((r) => (r._id === id ? { ...r, ...(res.data.registration || {}), registrationStatus: newStatus } : r))
-        );
+        if (persisted) {
+          setRegistrations((prev) =>
+            prev.map((r) => (r._id === id ? { ...r, ...persisted } : r))
+          );
+        }
+        await fetchData({ silent: true });
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update registration status');
@@ -190,7 +213,7 @@ export const AdminRegistrations = () => {
             <span>Export CSV</span>
           </button>
           <button
-            onClick={fetchData}
+            onClick={() => fetchData()}
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5 text-[#A855F7]" />

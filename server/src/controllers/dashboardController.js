@@ -8,6 +8,10 @@ import { TeamMember } from '../models/TeamMember.js';
 import { sortInstitutionalLeadership } from './teamController.js';
 import { GalleryAlbum } from '../models/Gallery.js';
 import { responseCache } from '../utils/responseCache.js';
+import {
+  getIstDayBoundaries,
+  partitionEventsByLifecycle
+} from '../utils/eventLifecycle.js';
 
 export const dashboardController = {
   /**
@@ -16,9 +20,16 @@ export const dashboardController = {
   async getStats(req, res) {
     try {
       const now = new Date();
+      const {
+        startOfTodayUtc,
+        startOfTomorrowUtc,
+        isAtOrPastFinishCutoff
+      } = getIstDayBoundaries(now);
+      const completedCutoffUtc = isAtOrPastFinishCutoff ? startOfTomorrowUtc : startOfTodayUtc;
 
       const [
         totalEvents,
+        liveEvents,
         upcomingEvents,
         completedEvents,
         totalRegistrations,
@@ -30,8 +41,14 @@ export const dashboardController = {
         unreadMessages
       ] = await Promise.all([
         Event.countDocuments(),
-        Event.countDocuments({ eventDate: { $gte: now }, publicationStatus: 'published' }),
-        Event.countDocuments({ eventDate: { $lt: now } }),
+        isAtOrPastFinishCutoff
+          ? Promise.resolve(0)
+          : Event.countDocuments({
+              eventDate: { $gte: startOfTodayUtc, $lt: startOfTomorrowUtc },
+              publicationStatus: 'published'
+            }),
+        Event.countDocuments({ eventDate: { $gte: startOfTomorrowUtc }, publicationStatus: 'published' }),
+        Event.countDocuments({ eventDate: { $lt: completedCutoffUtc } }),
         EventRegistration.countDocuments(),
         EventRegistration.countDocuments({ registrationStatus: 'PENDING_MEETUP_CONFIRMATION' }),
         EventRegistration.countDocuments({ registrationStatus: 'PARTICIPANT_CONFIRMED' }),
@@ -49,6 +66,7 @@ export const dashboardController = {
         success: true,
         stats: {
           totalEvents,
+          liveEvents,
           upcomingEvents,
           completedEvents,
           totalRegistrations,
@@ -154,15 +172,10 @@ export const dashboardController = {
 
       const team = sortInstitutionalLeadership(rawTeam);
 
-      const upcoming = [];
-      const past = [];
-      for (const evt of events) {
-        if (new Date(evt.eventDate) >= now) {
-          upcoming.push(evt);
-        } else if (past.length < 4) {
-          past.push(evt);
-        }
-      }
+      const { live, upcoming, past: allPast } = partitionEventsByLifecycle(events, now);
+      live.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+      upcoming.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+      const past = allPast.slice(0, 4);
 
       const payload = {
         success: true,
@@ -172,14 +185,18 @@ export const dashboardController = {
           totalCertificates,
           totalAttendance
         },
+        live,
         upcoming,
         past,
         team,
         galleryAlbums
       };
 
-      responseCache.set('home:bootstrap', payload, 20000);
-      res.setHeader('Cache-Control', 'public, max-age=20, stale-while-revalidate=40');
+      const { msUntilNextTransition } = getIstDayBoundaries(now);
+      const cacheTtlMs = Math.min(20000, msUntilNextTransition);
+      const maxAgeSec = Math.max(1, Math.floor(cacheTtlMs / 1000));
+      responseCache.set('home:bootstrap', payload, cacheTtlMs);
+      res.setHeader('Cache-Control', `public, max-age=${maxAgeSec}, stale-while-revalidate=${maxAgeSec}`);
       return res.status(200).json(payload);
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });

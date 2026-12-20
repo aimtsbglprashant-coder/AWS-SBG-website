@@ -283,3 +283,127 @@ test('4. Admin approval automatically issues unique QR pass and Admin rejection 
   assert.match(csvText, /Engineering/);
   assert.match(csvText, /3rd Year/);
 });
+
+test('5. Admin approval persists permanently on subsequent fetches and blocks duplicate re-registration', async () => {
+  // Pending list must NO LONGER include approvedRegId after approval (and response must be no-store without ETag)
+  const pendingAfterApprove = await fetch(
+    `${baseUrl}/api/events/admin/registrations?eventId=${approvalEventId}&status=PENDING_ADMIN_APPROVAL`,
+    { headers: { Authorization: `Bearer ${adminToken}` } }
+  );
+  assert.equal(pendingAfterApprove.status, 200);
+  assert.match(pendingAfterApprove.headers.get('cache-control') || '', /no-store/);
+  assert.equal(pendingAfterApprove.headers.get('etag'), null);
+
+  const pendingAfterData = await pendingAfterApprove.json();
+  assert.equal(
+    pendingAfterData.registrations.some((r) => r._id === approvedRegId),
+    false,
+    'Approved registration must never reappear in Pending Approval'
+  );
+
+  // Full list shows PARTICIPANT_CONFIRMED with qrTokenIssuedAt set
+  const allRegsRes = await fetch(
+    `${baseUrl}/api/events/admin/registrations?eventId=${approvalEventId}`,
+    { headers: { Authorization: `Bearer ${adminToken}` } }
+  );
+  assert.equal(allRegsRes.status, 200);
+  const allRegsData = await allRegsRes.json();
+  const persistedApproved = allRegsData.registrations.find((r) => r._id === approvedRegId);
+  assert.ok(persistedApproved);
+  assert.equal(persistedApproved.registrationStatus, 'PARTICIPANT_CONFIRMED');
+  assert.ok(persistedApproved.qrTokenIssuedAt);
+
+  // Student live status sync returns 200 + confirmed pass
+  const syncRes = await fetch(`${baseUrl}/api/events/${approvalEventId}/registration/status`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: `app1.${suffix}@aimt.edu.in`,
+      rollNumber: `APP1${suffix}`
+    })
+  });
+  assert.equal(syncRes.status, 200);
+  assert.match(syncRes.headers.get('cache-control') || '', /no-store/);
+  const syncData = await syncRes.json();
+  assert.equal(syncData.registrationStatus, 'PARTICIPANT_CONFIRMED');
+  assert.ok(syncData.pass?.qrCodeDataUrl?.startsWith('data:image/png;base64,'));
+
+  // Duplicate initiation by same student is rejected and preserves confirmed status
+  const dupSameRes = await fetch(`${baseUrl}/api/events/${approvalEventId}/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      participantName: 'Approved Candidate',
+      email: `app1.${suffix}@aimt.edu.in`,
+      rollNumber: `APP1${suffix}`,
+      department: 'Engineering',
+      branch: 'CSE',
+      year: '3rd Year',
+      section: 'A'
+    })
+  });
+  assert.equal(dupSameRes.status, 400);
+  const dupSameData = await dupSameRes.json();
+  assert.equal(dupSameData.registrationStatus, 'PARTICIPANT_CONFIRMED');
+  assert.equal(dupSameData.identityMatched, true);
+
+  // Duplicate email with altered roll number is also blocked cleanly (no E11000 crash)
+  const dupEmailRes = await fetch(`${baseUrl}/api/events/${approvalEventId}/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      participantName: 'Approved Candidate',
+      email: `app1.${suffix}@aimt.edu.in`,
+      rollNumber: `OTHER${suffix}`,
+      department: 'Engineering',
+      branch: 'CSE',
+      year: '3rd Year',
+      section: 'A'
+    })
+  });
+  assert.equal(dupEmailRes.status, 400);
+  const dupEmailData = await dupEmailRes.json();
+  assert.equal(dupEmailData.identityMatched, false);
+});
+
+test('6. Reject -> Re-approve persists PARTICIPANT_CONFIRMED even when QR pass already exists', async () => {
+  // Reject already-approved registration (already has attendanceTokenHash & attendanceQrDataUrl)
+  const rejectRes = await fetch(
+    `${baseUrl}/api/events/admin/registrations/${approvedRegId}/reject`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    }
+  );
+  assert.equal(rejectRes.status, 200);
+
+  // Re-approve the same registration and verify DB persists PARTICIPANT_CONFIRMED
+  const reapproveRes = await fetch(
+    `${baseUrl}/api/events/admin/registrations/${approvedRegId}/approve`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` }
+    }
+  );
+  assert.equal(reapproveRes.status, 200);
+  const reapproveData = await reapproveRes.json();
+  assert.equal(reapproveData.registration.registrationStatus, 'PARTICIPANT_CONFIRMED');
+
+  const verifyListRes = await fetch(
+    `${baseUrl}/api/events/admin/registrations?eventId=${approvalEventId}`,
+    { headers: { Authorization: `Bearer ${adminToken}` } }
+  );
+  const verifyListData = await verifyListRes.json();
+  const reapprovedRow = verifyListData.registrations.find((r) => r._id === approvedRegId);
+  assert.equal(reapprovedRow.registrationStatus, 'PARTICIPANT_CONFIRMED');
+
+  const passRes = await fetch(`${baseUrl}/api/events/${approvalEventId}/registration/pass`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: `app1.${suffix}@aimt.edu.in`,
+      rollNumber: `APP1${suffix}`
+    })
+  });
+  assert.equal(passRes.status, 200);
+});
