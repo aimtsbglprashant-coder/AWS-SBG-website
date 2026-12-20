@@ -43,10 +43,17 @@ api.interceptors.response.use(
   }
 );
 
-export const downloadAuthenticatedCsv = async (path, filename) => {
+export const downloadAuthenticatedFile = async (path, filename) => {
   const res = await api.get(path, { responseType: 'blob' });
+  const isXlsx = /\.xlsx$/i.test(filename);
+  const headerType = res.headers?.['content-type'] || res.headers?.get?.('content-type') || '';
+  const mimeType =
+    headerType ||
+    (isXlsx
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : 'text/csv;charset=utf-8;');
   const blobUrl = window.URL.createObjectURL(
-    new Blob([res.data], { type: 'text/csv;charset=utf-8;' })
+    new Blob([res.data], { type: mimeType })
   );
   const link = document.createElement('a');
   link.href = blobUrl;
@@ -54,7 +61,9 @@ export const downloadAuthenticatedCsv = async (path, filename) => {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  window.URL.revokeObjectURL(blobUrl);
+  setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
 };
+
+export const downloadAuthenticatedCsv = downloadAuthenticatedFile;
 
 export default api;

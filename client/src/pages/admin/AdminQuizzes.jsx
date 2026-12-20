@@ -8,6 +8,7 @@ import {
   XCircle,
   Edit,
   Trash2,
+  Download,
   FileSpreadsheet,
   Users,
   Trophy,
@@ -145,19 +146,30 @@ export const AdminQuizzes = () => {
     }
   };
 
-  const handleExportCsv = async (id, weekNumber) => {
+  const handleExport = async (id, weekNumber, format = 'csv') => {
+    const isXlsx = format === 'xlsx';
     try {
-      const res = await quizService.exportCsv(id);
-      const blob = new Blob([res.data], { type: 'text/csv' });
+      const res = isXlsx
+        ? await quizService.exportExcel(id)
+        : await quizService.exportCsv(id);
+      const headerType =
+        res.headers?.['content-type'] || res.headers?.get?.('content-type') || '';
+      const mimeType =
+        headerType ||
+        (isXlsx
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : 'text/csv;charset=utf-8;');
+      const blob = new Blob([res.data], { type: mimeType });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `aws_quiz_week_${weekNumber}_leaderboard.csv`;
+      a.download = `aws_quiz_week_${weekNumber}_leaderboard.${isXlsx ? 'xlsx' : 'csv'}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      alert('Failed to download CSV export.');
+      alert(`Failed to download ${isXlsx ? 'Excel' : 'CSV'} export.`);
     }
   };
 
@@ -373,9 +385,20 @@ export const AdminQuizzes = () => {
 
                           {/* Export CSV */}
                           <button
-                            onClick={() => handleExportCsv(quiz._id, quiz.weekNumber)}
+                            type="button"
+                            onClick={() => handleExport(quiz._id, quiz.weekNumber, 'csv')}
                             className="p-1.5 bg-white/5 hover:bg-[#FF9800] hover:text-black text-text-secondary transition-colors"
                             title="Export Leaderboard CSV"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </button>
+
+                          {/* Export Excel (.xlsx) */}
+                          <button
+                            type="button"
+                            onClick={() => handleExport(quiz._id, quiz.weekNumber, 'xlsx')}
+                            className="p-1.5 bg-white/5 hover:bg-emerald-600 hover:text-white text-emerald-400 transition-colors"
+                            title="Export Leaderboard Excel (.xlsx)"
                           >
                             <FileSpreadsheet className="w-3.5 h-3.5" />
                           </button>

@@ -45,7 +45,12 @@ export const quizService = {
   getDraftQuestions: (id) => api.get(id ? `/api/quizzes/admin/${id}/drafts` : '/api/quizzes/admin/drafts/all'),
   approveDraftQuestions: (id, data) => api.post(`/api/quizzes/admin/${id}/approve-drafts`, data),
   getQuizParticipants: (id) => api.get(`/api/quizzes/admin/${id}/participants`),
-  exportCsv: (id) => api.get(`/api/quizzes/admin/${id}/export`, { responseType: 'blob' }),
+  exportCsv: (id, format = 'csv') => {
+    const query = format === 'xlsx' ? '?format=xlsx' : '';
+    return api.get(`/api/quizzes/admin/${id}/export${query}`, { responseType: 'blob' });
+  },
+  exportExcel: (id) =>
+    api.get(`/api/quizzes/admin/${id}/export?format=xlsx`, { responseType: 'blob' }),
 };
 
 export default api;

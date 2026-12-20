@@ -283,19 +283,30 @@ export const AdminQuizEditor = () => {
     }
   };
 
-  const handleExportCsv = async () => {
+  const handleExport = async (format = 'csv') => {
+    const isXlsx = format === 'xlsx';
     try {
-      const res = await quizService.exportCsv(id);
-      const blob = new Blob([res.data], { type: 'text/csv' });
+      const res = isXlsx
+        ? await quizService.exportExcel(id)
+        : await quizService.exportCsv(id);
+      const headerType =
+        res.headers?.['content-type'] || res.headers?.get?.('content-type') || '';
+      const mimeType =
+        headerType ||
+        (isXlsx
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : 'text/csv;charset=utf-8;');
+      const blob = new Blob([res.data], { type: mimeType });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `aws_quiz_week_${quiz.weekNumber}_leaderboard.csv`;
+      a.download = `aws_quiz_week_${quiz.weekNumber}_leaderboard.${isXlsx ? 'xlsx' : 'csv'}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      alert('Failed to export CSV.');
+      alert(`Failed to export ${isXlsx ? 'Excel file' : 'CSV'}.`);
     }
   };
 
@@ -901,21 +912,32 @@ export const AdminQuizEditor = () => {
         </div>
       )}
 
-      {/* 6. TAB 4: PARTICIPANTS & LEADERBOARD CSV */}
+      {/* 6. TAB 4: PARTICIPANTS & LEADERBOARD CSV / EXCEL */}
       {activeTab === 'participants' && (
         <div className="space-y-4 font-sans text-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
             <h4 className="font-display text-sm font-bold text-white">
               Student participants ({participants.length})
             </h4>
 
-            <button
-              onClick={handleExportCsv}
-              className="px-4 py-2 bg-[#FF9800] hover:bg-[#F57C00] text-black font-semibold flex items-center gap-1.5 transition-colors"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Export CSV</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleExport('csv')}
+                className="px-4 py-2 bg-[#FF9800] hover:bg-[#F57C00] text-black font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Export CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExport('xlsx')}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Export Excel</span>
+              </button>
+            </div>
           </div>
 
           {loadingParticipants ? (

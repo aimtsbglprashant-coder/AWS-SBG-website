@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Clock
 } from 'lucide-react';
-import api, { downloadAuthenticatedCsv } from '../../api/axios';
+import api, { downloadAuthenticatedFile } from '../../api/axios';
 import { AdminQrScanner } from '../../components/admin/AdminQrScanner';
 
 const formatRegistrationStatus = (status) => {
@@ -211,11 +211,17 @@ export const AdminAttendance = () => {
     }
   };
 
-  const handleExportCsv = () => {
-    const query = selectedEventId ? `?eventId=${encodeURIComponent(selectedEventId)}` : '';
+  const handleExport = (format = 'csv') => {
+    const isXlsx = format === 'xlsx';
+    const queryParts = [];
+    if (selectedEventId) queryParts.push(`eventId=${encodeURIComponent(selectedEventId)}`);
+    if (isXlsx) queryParts.push('format=xlsx');
+    const query = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
     const slugPart = selectedEvent?.slug || 'all-events';
-    downloadAuthenticatedCsv(`/api/attendance/admin/export${query}`, `attendance-${slugPart}.csv`).catch(() =>
-      setError('Failed to export attendance CSV.')
+    const filename = `attendance-${slugPart}.${isXlsx ? 'xlsx' : 'csv'}`;
+    setError('');
+    downloadAuthenticatedFile(`/api/attendance/admin/export${query}`, filename).catch(() =>
+      setError(`Failed to export attendance ${isXlsx ? 'Excel file' : 'CSV'}.`)
     );
   };
 
@@ -256,12 +262,21 @@ export const AdminAttendance = () => {
           </button>
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={() => handleExport('csv')}
             disabled={!selectedEventId}
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5 text-[#FF9800]" />
-            <span>Export attendance</span>
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExport('xlsx')}
+            disabled={!selectedEventId}
+            className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Export Excel</span>
           </button>
         </div>
       </div>

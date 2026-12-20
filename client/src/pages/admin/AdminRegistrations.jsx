@@ -10,7 +10,7 @@ import {
   Clock,
   X
 } from 'lucide-react';
-import api, { downloadAuthenticatedCsv } from '../../api/axios';
+import api, { downloadAuthenticatedFile } from '../../api/axios';
 
 const STATUS_BADGE = {
   PARTICIPANT_CONFIRMED: {
@@ -151,6 +151,18 @@ export const AdminRegistrations = () => {
     }
   };
 
+  const handleExport = (format = 'csv') => {
+    const isXlsx = format === 'xlsx';
+    const url = isXlsx
+      ? '/api/events/admin/registrations/export?format=xlsx'
+      : '/api/events/admin/registrations/export';
+    const filename = isXlsx ? 'registrations.xlsx' : 'registrations.csv';
+    setError('');
+    downloadAuthenticatedFile(url, filename).catch(() =>
+      setError(`Failed to export registrations ${isXlsx ? 'Excel file' : 'CSV'}.`)
+    );
+  };
+
   const pendingApprovalCount = registrations.filter(
     (r) => r.registrationStatus === 'PENDING_ADMIN_APPROVAL'
   ).length;
@@ -185,7 +197,7 @@ export const AdminRegistrations = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {pendingApprovalCount > 0 && (
             <button
               type="button"
@@ -202,15 +214,19 @@ export const AdminRegistrations = () => {
           )}
           <button
             type="button"
-            onClick={() =>
-              downloadAuthenticatedCsv('/api/events/admin/registrations/export', 'registrations.csv').catch(() =>
-                setError('Failed to export registrations CSV.')
-              )
-            }
+            onClick={() => handleExport('csv')}
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5 text-[#FF9800]" />
             <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExport('xlsx')}
+            className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Export Excel</span>
           </button>
           <button
             onClick={() => fetchData()}
