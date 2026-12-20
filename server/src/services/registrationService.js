@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { Event } from '../models/Event.js';
 import { EventRegistration } from '../models/EventRegistration.js';
 import { qrAttendanceService } from './qrAttendanceService.js';
@@ -56,23 +57,64 @@ export const registrationService = {
     const normEmail = normalizeEmail(email);
     const normRoll = normalizeRollNumber(rollNumber);
 
-    // Check for existing registration
+    // Check for existing registration by email OR roll number (matches Atlas unique indexes)
     const existing = await EventRegistration.findOne({
       eventId: event._id,
-      normalizedEmail: normEmail,
-      normalizedRollNumber: normRoll
+      $or: [
+        { normalizedEmail: normEmail },
+        { normalizedRollNumber: normRoll }
+      ]
     });
 
     if (existing) {
+      const identityMatched =
+        existing.normalizedEmail === normEmail &&
+        existing.normalizedRollNumber === normRoll;
+
+      const buildConflictError = (message, code) => {
+        const err = new Error(message);
+        err.statusCode = 400;
+        err.code = code;
+        err.registrationStatus = existing.registrationStatus;
+        err.identityMatched = identityMatched;
+        return err;
+      };
+
       if (existing.registrationStatus === 'PARTICIPANT_CONFIRMED') {
-        throw new Error('You have already registered for this event.');
+        throw buildConflictError(
+          identityMatched
+            ? 'You have already registered and been confirmed for this event.'
+            : 'A confirmed registration with this email or roll number already exists for this event.',
+          'ALREADY_CONFIRMED'
+        );
       }
       if (existing.registrationStatus === 'PENDING_ADMIN_APPROVAL') {
-        throw new Error('Your registration has already been submitted and is pending admin approval.');
+        throw buildConflictError(
+          identityMatched
+            ? 'Your registration has already been submitted and is pending admin approval.'
+            : 'An application with this email or roll number is already pending admin approval for this event.',
+          'ALREADY_PENDING_APPROVAL'
+        );
       }
       if (existing.registrationStatus === 'REJECTED') {
-        throw new Error('Your registration application for this event was declined.');
+        throw buildConflictError(
+          'Your registration application for this event was declined.',
+          'ALREADY_REJECTED'
+        );
       }
+      if (existing.registrationStatus === 'CANCELLED') {
+        throw buildConflictError(
+          'A previous registration with this email or roll number was cancelled. Contact organizers to restore it.',
+          'REGISTRATION_CANCELLED'
+        );
+      }
+      if (!identityMatched) {
+        throw buildConflictError(
+          'An ongoing registration already uses this email or roll number. Enter the matching pair to continue.',
+          'IDENTITY_MISMATCH'
+        );
+      }
+
       // If still pending Meetup confirmation, refresh details & continuation session
       const continuationToken = crypto.randomBytes(32).toString('hex');
       const tokenHash = crypto.createHash('sha256').update(continuationToken).digest('hex');
@@ -225,66 +267,120 @@ export const registrationService = {
   },
 
   /**
-   * Admin: Approve a registration and automatically issue a unique QR attendance pass
+   * Admin: Approve a registration atomically and automatically issue a unique QR attendance pass
    */
   async approveRegistration({ registrationId, adminId }) {
-    const reg = await EventRegistration.findById(registrationId).populate(
-      'eventId',
-      'title eventDate startTime venue'
-    );
-    if (!reg) {
+    if (!registrationId || !mongoose.Types.ObjectId.isValid(registrationId)) {
+      const err = new Error('Invalid registration ID.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const existing = await EventRegistration.findById(registrationId);
+    if (!existing) {
       const err = new Error('Registration not found');
       err.statusCode = 404;
       throw err;
     }
 
-    reg.registrationStatus = 'PARTICIPANT_CONFIRMED';
-    if (!reg.confirmedAt) reg.confirmedAt = new Date();
-    reg.reviewedAt = new Date();
-    reg.reviewedBy = adminId || null;
-    reg.qrTokenRevoked = false;
+    const hasExistingPass = Boolean(existing.attendanceTokenHash && existing.attendanceQrDataUrl);
+    const now = new Date();
+    let updated = null;
 
-    await qrAttendanceService.ensureRegistrationPass(reg);
+    if (hasExistingPass) {
+      updated = await EventRegistration.findByIdAndUpdate(
+        registrationId,
+        {
+          $set: {
+            registrationStatus: 'PARTICIPANT_CONFIRMED',
+            confirmedAt: existing.confirmedAt || now,
+            reviewedAt: now,
+            reviewedBy: adminId || null,
+            qrTokenRevoked: false
+          }
+        },
+        { new: true, runValidators: true }
+      ).populate('eventId', 'title eventDate startTime venue registrationMode');
+    } else {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const artifact = await qrAttendanceService.createPassTokenArtifact();
+        try {
+          updated = await EventRegistration.findByIdAndUpdate(
+            registrationId,
+            {
+              $set: {
+                registrationStatus: 'PARTICIPANT_CONFIRMED',
+                confirmedAt: existing.confirmedAt || now,
+                reviewedAt: now,
+                reviewedBy: adminId || null,
+                qrTokenRevoked: false,
+                attendanceTokenHash: artifact.tokenHash,
+                attendanceQrDataUrl: artifact.qrDataUrl,
+                qrTokenIssuedAt: artifact.qrTokenIssuedAt
+              }
+            },
+            { new: true, runValidators: true }
+          ).populate('eventId', 'title eventDate startTime venue registrationMode');
+          break;
+        } catch (err) {
+          if (err?.code === 11000 && err?.keyPattern?.attendanceTokenHash && attempt < 2) {
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
 
-    const eventObjId = reg.eventId?._id || reg.eventId;
+    if (!updated || updated.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
+      throw new Error('Failed to persist registration approval in database.');
+    }
+
+    const eventObjId = updated.eventId?._id || updated.eventId;
     const totalCount = await EventRegistration.countDocuments({
       eventId: eventObjId,
       registrationStatus: 'PARTICIPANT_CONFIRMED'
     });
     await Event.findByIdAndUpdate(eventObjId, { registrationCount: totalCount });
 
-    return reg;
+    return updated;
   },
 
   /**
-   * Admin: Reject a registration application and revoke any pass eligibility
+   * Admin: Reject a registration application atomically and revoke any pass eligibility
    */
   async rejectRegistration({ registrationId, adminId }) {
-    const reg = await EventRegistration.findById(registrationId).populate(
-      'eventId',
-      'title eventDate startTime venue'
-    );
-    if (!reg) {
+    if (!registrationId || !mongoose.Types.ObjectId.isValid(registrationId)) {
+      const err = new Error('Invalid registration ID.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const updated = await EventRegistration.findByIdAndUpdate(
+      registrationId,
+      {
+        $set: {
+          registrationStatus: 'REJECTED',
+          reviewedAt: new Date(),
+          reviewedBy: adminId || null,
+          qrTokenRevoked: true
+        }
+      },
+      { new: true, runValidators: true }
+    ).populate('eventId', 'title eventDate startTime venue registrationMode');
+
+    if (!updated) {
       const err = new Error('Registration not found');
       err.statusCode = 404;
       throw err;
     }
 
-    reg.registrationStatus = 'REJECTED';
-    reg.reviewedAt = new Date();
-    reg.reviewedBy = adminId || null;
-    if (reg.attendanceTokenHash) {
-      reg.qrTokenRevoked = true;
-    }
-    await reg.save();
-
-    const eventObjId = reg.eventId?._id || reg.eventId;
+    const eventObjId = updated.eventId?._id || updated.eventId;
     const totalCount = await EventRegistration.countDocuments({
       eventId: eventObjId,
       registrationStatus: 'PARTICIPANT_CONFIRMED'
     });
     await Event.findByIdAndUpdate(eventObjId, { registrationCount: totalCount });
 
-    return reg;
+    return updated;
   }
 };

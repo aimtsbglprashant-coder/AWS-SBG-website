@@ -4,12 +4,13 @@ import { Calendar, Search, MapPin, User, ArrowRight, ExternalLink, Filter } from
 import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
 import { optimizeImageUrl } from '../utils/imageOptimize';
+import { classifyEventLifecycle, formatEventCalendarDate } from '../utils/eventLifecycle';
 
 export const Events = () => {
-  const [upcoming, setUpcoming] = useState([]);
-  const [past, setPast] = useState([]);
+  const [allEvents, setAllEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming' or 'past'
+  const [activeTab, setActiveTab] = useState('upcoming'); // 'live', 'upcoming', or 'past'
+  const [clockTick, setClockTick] = useState(() => Date.now());
   const [search, setSearch] = useState('');
   const [selectedMode, setSelectedMode] = useState('ALL');
 
@@ -18,8 +19,16 @@ export const Events = () => {
       try {
         const res = await api.get('/api/events');
         if (res.data?.success) {
-          setUpcoming(res.data.upcoming || []);
-          setPast(res.data.past || []);
+          const fetched = res.data.events || [
+            ...(res.data.live || []),
+            ...(res.data.upcoming || []),
+            ...(res.data.past || [])
+          ];
+          setAllEvents(fetched);
+          const serverLive = res.data.live || fetched.filter((e) => classifyEventLifecycle(e.eventDate) === 'live');
+          if (serverLive.length > 0) {
+            setActiveTab('live');
+          }
         }
       } catch (err) {
         console.error(err);
@@ -30,7 +39,32 @@ export const Events = () => {
     fetchEvents();
   }, []);
 
-  const currentList = activeTab === 'upcoming' ? upcoming : past;
+  useEffect(() => {
+    const timer = setInterval(() => setClockTick(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const nowRef = new Date(clockTick);
+  const live = [];
+  const upcoming = [];
+  const past = [];
+
+  for (const evt of allEvents) {
+    const phase = classifyEventLifecycle(evt.eventDate, nowRef);
+    if (phase === 'live') {
+      live.push(evt);
+    } else if (phase === 'upcoming') {
+      upcoming.push(evt);
+    } else {
+      past.push(evt);
+    }
+  }
+
+  live.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+  upcoming.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+  past.sort((a, b) => new Date(b.eventDate) - new Date(a.eventDate));
+
+  const currentList = activeTab === 'live' ? live : activeTab === 'upcoming' ? upcoming : past;
   const filtered = currentList.filter((evt) => {
     const matchesSearch = evt.title.toLowerCase().includes(search.toLowerCase()) ||
                           evt.description.toLowerCase().includes(search.toLowerCase()) ||
@@ -46,7 +80,7 @@ export const Events = () => {
       <SectionHeading
         badge="Technical Calendar"
         title="Events & sessions directory."
-        subtitle="Register for upcoming cloud quests via our official two-step Meetup workflow, or retrieve certificates for completed milestone events."
+        subtitle="Join today's live sessions, register for upcoming cloud quests via our official two-step Meetup workflow, or retrieve certificates for completed milestone events."
         tag="Academic Season 2026"
       />
 
@@ -54,7 +88,22 @@ export const Events = () => {
       <div className="bg-[#1B2230] border border-white/15 p-4 sm:p-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         
         {/* Tab Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setActiveTab('live')}
+            className={`font-sans text-xs px-4 py-2 border transition-all cursor-pointer font-medium inline-flex items-center gap-2 ${
+              activeTab === 'live'
+                ? 'bg-emerald-600 border-emerald-500 text-white font-semibold'
+                : 'bg-[#11151D] border-white/15 text-text-secondary hover:text-white'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                live.length > 0 ? 'bg-emerald-300 animate-ping' : 'bg-zinc-500'
+              }`}
+            />
+            <span>Live events ({live.length})</span>
+          </button>
           <button
             onClick={() => setActiveTab('upcoming')}
             className={`font-sans text-xs px-4 py-2 border transition-all cursor-pointer font-medium ${
@@ -113,15 +162,20 @@ export const Events = () => {
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-12 bg-[#1B2230] border border-white/15 text-center font-sans space-y-2">
-          <p className="text-white text-base font-bold">No sessions match your filter criteria.</p>
-          <p className="text-xs text-text-secondary">Try switching between Upcoming and Completed, or clear the search term.</p>
+          <p className="text-white text-base font-bold">
+            {activeTab === 'live' && live.length === 0
+              ? 'No events are live today.'
+              : 'No sessions match your filter criteria.'}
+          </p>
+          <p className="text-xs text-text-secondary">
+            Try switching between Live, Upcoming, and Completed tabs, or clear the search term.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {filtered.map((evt) => {
-            const dateStr = evt.eventDate
-              ? new Date(evt.eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-              : 'Date TBD';
+            const dateStr = formatEventCalendarDate(evt.eventDate);
+            const isLiveCard = activeTab === 'live';
 
             return (
               <div
@@ -140,6 +194,21 @@ export const Events = () => {
                     />
                     <span className="absolute top-3 right-3 bg-[#A855F7] text-white font-sans text-xs px-2.5 py-0.5 font-semibold">
                       {evt.eventMode || 'Masterclass'}
+                    </span>
+                    {isLiveCard && (
+                      <span className="absolute top-3 left-3 bg-emerald-600 text-white font-sans text-xs px-2.5 py-0.5 font-semibold inline-flex items-center gap-1.5">
+                        <span className="w-2 h-2 bg-white rounded-full animate-ping" />
+                        Live today
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {!evt.coverImage && isLiveCard && (
+                  <div className="mb-3">
+                    <span className="inline-flex items-center gap-1.5 bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 font-sans text-xs px-2.5 py-0.5 font-semibold">
+                      <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping" />
+                      Live today
                     </span>
                   </div>
                 )}
@@ -211,7 +280,14 @@ export const Events = () => {
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
 
-                  {activeTab === 'upcoming' ? (
+                  {activeTab === 'live' ? (
+                    <Link
+                      to={`/events/${evt.slug}`}
+                      className="btn-primary py-2 px-4 text-xs"
+                    >
+                      <span>Join live session</span>
+                    </Link>
+                  ) : activeTab === 'upcoming' ? (
                     <Link
                       to={`/events/${evt.slug}`}
                       className="btn-primary py-2 px-4 text-xs"

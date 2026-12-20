@@ -17,6 +17,7 @@ export const Home = () => {
       totalCertificates: 0,
       totalAttendance: 0
     },
+    live: [],
     upcoming: [],
     past: [],
     team: [],
@@ -47,6 +48,7 @@ export const Home = () => {
 
         setHomeData((prev) => ({
           stats: homePayload.stats || prev.stats,
+          live: homePayload.live || [],
           upcoming: homePayload.upcoming || [],
           past: homePayload.past || [],
           team: homePayload.team || [],
@@ -72,6 +74,7 @@ export const Home = () => {
       <StatsSection initialStats={homeData.stats} />
       <WhatWeDoSection />
       <UpcomingEventsSection
+        initialLive={homeData.live}
         initialUpcoming={homeData.upcoming}
         initialPast={homeData.past}
         initialLoading={homeLoading}

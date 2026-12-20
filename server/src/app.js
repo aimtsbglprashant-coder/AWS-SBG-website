@@ -28,6 +28,9 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
+// Disable weak ETag generation so dynamic API responses never return cached 304 states
+app.set('etag', false);
+
 // Trust Render / reverse-proxy headers so express-rate-limit tracks real client IPs
 app.set('trust proxy', 1);
 
@@ -89,7 +92,7 @@ const isSensitiveApiPath = (reqPath) => {
   if (
     /^\/events\/registration(?:\/|$)/.test(reqPath) ||
     /^\/events\/[^/]+\/register(?:\/|$)/.test(reqPath) ||
-    /^\/events\/[^/]+\/registration\/pass$/.test(reqPath)
+    /^\/events\/[^/]+\/registration\/(?:pass|status)$/.test(reqPath)
   ) {
     return true;
   }
@@ -118,6 +121,8 @@ app.use('/api/', (req, res, next) => {
   const startNs = process.hrtime.bigint();
   if (isSensitiveApiPath(req.path)) {
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
   }
   res.on('finish', () => {
     const durationMs = Number(process.hrtime.bigint() - startNs) / 1e6;

@@ -90,6 +90,29 @@ export const qrAttendanceService = {
   },
 
   /**
+   * Generate a fresh unique opaque token hash and QR code PNG data URL
+   */
+  async createPassTokenArtifact() {
+    const rawToken = `${PASS_TOKEN_PREFIX}${crypto.randomBytes(32).toString('hex')}`;
+    const tokenHash = hashPassToken(rawToken);
+    const qrDataUrl = await QRCode.toDataURL(rawToken, {
+      errorCorrectionLevel: 'H',
+      margin: 2,
+      width: 320,
+      color: {
+        dark: '#11151D',
+        light: '#FFFFFF'
+      }
+    });
+
+    return {
+      tokenHash,
+      qrDataUrl,
+      qrTokenIssuedAt: new Date()
+    };
+  },
+
+  /**
    * Generate unique per-registration opaque QR pass (idempotent)
    */
   async ensureRegistrationPass(registration) {
@@ -104,34 +127,36 @@ export const qrAttendanceService = {
     }
 
     if (registration.attendanceTokenHash && registration.attendanceQrDataUrl) {
+      if (typeof registration.isModified === 'function' && registration.isModified()) {
+        await registration.save();
+      }
       return registration;
     }
 
-    // Generate cryptographically random opaque token (no PII embedded inside QR)
-    const rawToken = `${PASS_TOKEN_PREFIX}${crypto.randomBytes(32).toString('hex')}`;
-    const tokenHash = hashPassToken(rawToken);
-    const qrDataUrl = await QRCode.toDataURL(rawToken, {
-      errorCorrectionLevel: 'H',
-      margin: 2,
-      width: 320,
-      color: {
-        dark: '#11151D',
-        light: '#FFFFFF'
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const { tokenHash, qrDataUrl, qrTokenIssuedAt } = await this.createPassTokenArtifact();
+      registration.attendanceTokenHash = tokenHash;
+      registration.attendanceQrDataUrl = qrDataUrl;
+      registration.qrTokenIssuedAt = qrTokenIssuedAt;
+      registration.qrTokenRevoked = false;
+      try {
+        await registration.save();
+        return registration;
+      } catch (err) {
+        if (err?.code === 11000 && err?.keyPattern?.attendanceTokenHash && attempt < 2) {
+          continue;
+        }
+        throw err;
       }
-    });
+    }
 
-    registration.attendanceTokenHash = tokenHash;
-    registration.attendanceQrDataUrl = qrDataUrl;
-    registration.qrTokenIssuedAt = new Date();
-    registration.qrTokenRevoked = false;
-    await registration.save();
     return registration;
   },
 
   /**
-   * Retrieve or generate existing QR pass for a confirmed participant
+   * Locate a participant registration using either continuation session or email + roll number
    */
-  async getParticipantPass({ eventId, email, rollNumber, registrationId, continuationToken }) {
+  async _findRegistrationForLookup({ eventId, email, rollNumber, registrationId, continuationToken }) {
     let registration = null;
 
     if (registrationId && continuationToken) {
@@ -142,7 +167,7 @@ export const qrAttendanceService = {
       registration = await EventRegistration.findOne({
         _id: registrationId,
         continuationTokenHash: contHash
-      }).populate('eventId', 'title eventDate startTime venue');
+      }).populate('eventId', 'title eventDate startTime venue registrationMode');
     } else if (eventId && email && rollNumber) {
       if (!mongoose.Types.ObjectId.isValid(eventId)) {
         throw new Error('Invalid event ID.');
@@ -154,7 +179,7 @@ export const qrAttendanceService = {
         eventId,
         normalizedEmail: normalizeEmail(email),
         normalizedRollNumber: normalizeRollNumber(rollNumber)
-      }).populate('eventId', 'title eventDate startTime venue');
+      }).populate('eventId', 'title eventDate startTime venue registrationMode');
     } else {
       throw new Error('Please provide your registered email and roll number.');
     }
@@ -165,19 +190,10 @@ export const qrAttendanceService = {
       throw err;
     }
 
-    if (registration.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
-      let msg = 'Meetup registration confirmation is still pending for this account.';
-      if (registration.registrationStatus === 'PENDING_ADMIN_APPROVAL') {
-        msg = 'Your registration has been submitted and is currently pending admin approval. Your QR pass will appear once approved.';
-      } else if (registration.registrationStatus === 'REJECTED') {
-        msg = 'Your registration application for this event was declined.';
-      }
-      const err = new Error(msg);
-      err.statusCode = 403;
-      err.registrationStatus = registration.registrationStatus;
-      throw err;
-    }
+    return registration;
+  },
 
+  async _resolveConfirmedPass(registration) {
     await this.ensureRegistrationPass(registration);
 
     const resolvedEventId = registration.eventId?._id || registration.eventId;
@@ -199,6 +215,59 @@ export const qrAttendanceService = {
     }
 
     return this.formatParticipantPass(registration, registration.eventId, attendance);
+  },
+
+  /**
+   * Retrieve or generate existing QR pass for a confirmed participant (returns 403 if pending/rejected)
+   */
+  async getParticipantPass(lookup) {
+    const registration = await this._findRegistrationForLookup(lookup);
+
+    if (registration.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
+      let msg = 'Meetup registration confirmation is still pending for this account.';
+      if (registration.registrationStatus === 'PENDING_ADMIN_APPROVAL') {
+        msg = 'Your registration has been submitted and is currently pending admin approval. Your QR pass will appear once approved.';
+      } else if (registration.registrationStatus === 'REJECTED') {
+        msg = 'Your registration application for this event was declined.';
+      } else if (registration.registrationStatus === 'CANCELLED') {
+        msg = 'This event registration has been cancelled.';
+      }
+      const err = new Error(msg);
+      err.statusCode = 403;
+      err.registrationStatus = registration.registrationStatus;
+      throw err;
+    }
+
+    return this._resolveConfirmedPass(registration);
+  },
+
+  /**
+   * Safe live registration status sync for Student Dashboard (returns current status and pass if confirmed)
+   */
+  async getParticipantRegistrationStatus(lookup) {
+    const registration = await this._findRegistrationForLookup(lookup);
+    let pass = null;
+
+    if (registration.registrationStatus === 'PARTICIPANT_CONFIRMED' && !registration.qrTokenRevoked) {
+      pass = await this._resolveConfirmedPass(registration);
+    }
+
+    return {
+      registrationId: registration._id,
+      eventId: registration.eventId?._id || registration.eventId,
+      participantName: registration.participantName,
+      email: registration.email,
+      rollNumber: registration.rollNumber,
+      department: registration.department || '',
+      branch: registration.branch || '',
+      year: registration.year || '',
+      section: registration.section || '',
+      registrationStatus: registration.registrationStatus,
+      confirmedAt: registration.confirmedAt || null,
+      reviewedAt: registration.reviewedAt || null,
+      qrTokenIssuedAt: registration.qrTokenIssuedAt || null,
+      pass
+    };
   },
 
   /**

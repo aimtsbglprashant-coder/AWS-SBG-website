@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { ImageUploadField } from '../../components/common/ImageUploadField';
+import { classifyEventLifecycle, formatEventCalendarDate } from '../../utils/eventLifecycle';
 
 export const AdminEvents = () => {
   const [events, setEvents] = useState([]);
@@ -294,8 +295,32 @@ export const AdminEvents = () => {
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="text-white font-bold">
-                        {ev.eventDate ? new Date(ev.eventDate).toLocaleDateString() : 'TBD'}
+                      <div className="flex items-center gap-2">
+                        <span className="text-white font-bold">
+                          {ev.eventDate ? formatEventCalendarDate(ev.eventDate) : 'TBD'}
+                        </span>
+                        {ev.eventDate && (() => {
+                          const phase = classifyEventLifecycle(ev.eventDate);
+                          if (phase === 'live') {
+                            return (
+                              <span className="text-[11px] px-1.5 py-0.5 border border-emerald-500/40 text-emerald-300 bg-emerald-950/30 font-semibold">
+                                Live
+                              </span>
+                            );
+                          }
+                          if (phase === 'upcoming') {
+                            return (
+                              <span className="text-[11px] px-1.5 py-0.5 border border-[#A855F7]/40 text-[#C084FC] bg-[#A855F7]/10 font-semibold">
+                                Upcoming
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="text-[11px] px-1.5 py-0.5 border border-white/15 text-text-muted bg-[#11151D]">
+                              Completed
+                            </span>
+                          );
+                        })()}
                       </div>
                       <div className="text-xs text-text-muted">{ev.eventMode || ev.mode || 'TBD'} • {ev.startTime || ev.time || 'TBD'}</div>
                     </td>

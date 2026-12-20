@@ -3,14 +3,17 @@ import { Link } from 'react-router-dom';
 import { Calendar, User, ArrowRight, ExternalLink, MapPin } from 'lucide-react';
 import api from '../../api/axios';
 import { SectionHeading } from '../common/grid/SectionHeading';
+import { classifyEventLifecycle, formatEventCalendarDate } from '../../utils/eventLifecycle';
 
-export const UpcomingEventsSection = ({ initialUpcoming, initialPast, initialLoading }) => {
+export const UpcomingEventsSection = ({ initialLive, initialUpcoming, initialPast, initialLoading }) => {
+  const [live, setLive] = useState(initialLive || []);
   const [upcoming, setUpcoming] = useState(initialUpcoming || []);
   const [past, setPast] = useState(initialPast || []);
   const [loading, setLoading] = useState(initialLoading !== undefined ? initialLoading : true);
 
   useEffect(() => {
-    if (initialUpcoming !== undefined || initialPast !== undefined) {
+    if (initialLive !== undefined || initialUpcoming !== undefined || initialPast !== undefined) {
+      setLive(initialLive || []);
       setUpcoming(initialUpcoming || []);
       setPast(initialPast || []);
       setLoading(Boolean(initialLoading));
@@ -21,6 +24,7 @@ export const UpcomingEventsSection = ({ initialUpcoming, initialPast, initialLoa
       try {
         const res = await api.get('/api/events');
         if (res.data?.success) {
+          setLive(res.data.live || []);
           setUpcoming(res.data.upcoming || []);
           setPast(res.data.past || []);
         }
@@ -31,7 +35,12 @@ export const UpcomingEventsSection = ({ initialUpcoming, initialPast, initialLoa
       }
     };
     fetchEvents();
-  }, [initialUpcoming, initialPast, initialLoading]);
+  }, [initialLive, initialUpcoming, initialPast, initialLoading]);
+
+  const featuredSessions = [
+    ...live.map((evt) => ({ ...evt, _phase: classifyEventLifecycle(evt.eventDate) })),
+    ...upcoming.map((evt) => ({ ...evt, _phase: classifyEventLifecycle(evt.eventDate) }))
+  ].filter((evt) => evt._phase !== 'past');
 
   return (
     <section className="py-20 lg:py-24 bg-[#F1F5F9] dark:bg-[#11151D] border-b border-slate-200 dark:border-white/15 transition-colors">
@@ -63,17 +72,16 @@ export const UpcomingEventsSection = ({ initialUpcoming, initialPast, initialLoa
               <div key={i} className="h-64 bg-slate-200 dark:bg-[#1B2230] border border-slate-300 dark:border-white/10 animate-pulse" />
             ))}
           </div>
-        ) : upcoming.length === 0 ? (
+        ) : featuredSessions.length === 0 ? (
           <div className="p-8 bg-white dark:bg-[#1B2230] border border-slate-200 dark:border-white/15 text-center space-y-2 shadow-xs">
             <p className="font-display text-base text-slate-900 dark:text-white font-bold">New masterclasses are currently being scheduled.</p>
             <p className="text-sm text-slate-600 dark:text-text-secondary">Check back soon or explore past event recordings.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {upcoming.map((event) => {
-              const eventDateStr = event.eventDate 
-                ? new Date(event.eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                : 'Upcoming';
+            {featuredSessions.map((event) => {
+              const eventDateStr = formatEventCalendarDate(event.eventDate);
+              const isLiveNow = event._phase === 'live';
 
               return (
                 <div
@@ -84,9 +92,9 @@ export const UpcomingEventsSection = ({ initialUpcoming, initialPast, initialLoa
                     {/* Top Status & Date */}
                     <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
                       <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 bg-[#A855F7] rounded-full animate-ping" />
-                        <span className="font-sans text-xs font-semibold text-[#A855F7]">
-                          {event.eventMode || 'Hybrid lab'}
+                        <span className={`w-2 h-2 rounded-full animate-ping ${isLiveNow ? 'bg-emerald-500' : 'bg-[#A855F7]'}`} />
+                        <span className={`font-sans text-xs font-semibold ${isLiveNow ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#A855F7]'}`}>
+                          {isLiveNow ? `Live today • ${event.eventMode || 'Hybrid lab'}` : (event.eventMode || 'Hybrid lab')}
                         </span>
                       </div>
                       <div className="font-sans text-xs text-slate-600 dark:text-text-secondary flex items-center gap-1.5 font-medium">

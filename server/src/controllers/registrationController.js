@@ -63,8 +63,11 @@ export const registrationController = {
         ...result
       });
     } catch (error) {
-      return res.status(400).json({
+      return res.status(error.statusCode || 400).json({
         success: false,
+        code: error.code || null,
+        registrationStatus: error.registrationStatus || null,
+        identityMatched: Boolean(error.identityMatched),
         message: error.message
       });
     }
@@ -121,8 +124,11 @@ export const registrationController = {
         pass: result.pass
       });
     } catch (error) {
-      return res.status(400).json({
+      return res.status(error.statusCode || 400).json({
         success: false,
+        code: error.code || null,
+        registrationStatus: error.registrationStatus || null,
+        identityMatched: Boolean(error.identityMatched),
         message: error.message
       });
     }
@@ -169,7 +175,37 @@ export const registrationController = {
 
       return res.status(200).json({
         success: true,
+        registrationStatus: pass?.registrationStatus || 'PARTICIPANT_CONFIRMED',
         pass
+      });
+    } catch (error) {
+      return res.status(error.statusCode || 400).json({
+        success: false,
+        registrationStatus: error.registrationStatus || null,
+        message: error.message
+      });
+    }
+  },
+
+  /**
+   * Public: Safely sync registration approval status & retrieve QR pass if confirmed
+   */
+  async syncParticipantStatus(req, res) {
+    try {
+      const eventId = req.params.id || req.body.eventId;
+      const { email, rollNumber, registrationId, continuationToken } = req.body;
+
+      const statusData = await qrAttendanceService.getParticipantRegistrationStatus({
+        eventId,
+        email,
+        rollNumber,
+        registrationId,
+        continuationToken
+      });
+
+      return res.status(200).json({
+        success: true,
+        ...statusData
       });
     } catch (error) {
       return res.status(error.statusCode || 400).json({
@@ -185,7 +221,7 @@ export const registrationController = {
    */
   async adminListRegistrations(req, res) {
     try {
-      const { eventId, search, status, page = 1, limit = 100 } = req.query;
+      const { eventId, search, status, page = 1, limit = 500 } = req.query;
       const query = {};
 
       if (eventId && eventId !== 'all') query.eventId = eventId;
@@ -202,8 +238,8 @@ export const registrationController = {
         ];
       }
 
-      const pageNum = parseInt(page, 10);
-      const limitNum = parseInt(limit, 10);
+      const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+      const limitNum = Math.min(Math.max(parseInt(limit, 10) || 500, 1), 1000);
       const skip = (pageNum - 1) * limitNum;
 
       const [registrations, total] = await Promise.all([
@@ -383,20 +419,38 @@ export const registrationController = {
         });
       }
 
-      const reg = await EventRegistration.findById(id);
+      const reg = await EventRegistration.findByIdAndUpdate(
+        id,
+        {
+          $set: {
+            registrationStatus: status,
+            ...(status === 'CANCELLED' ? { qrTokenRevoked: true, reviewedAt: new Date(), reviewedBy: req.admin._id } : {})
+          }
+        },
+        { new: true, runValidators: true }
+      ).populate('eventId', 'title eventDate venue registrationMode');
+
       if (!reg) return res.status(404).json({ success: false, message: 'Registration not found' });
 
-      reg.registrationStatus = status;
-      if (status === 'CANCELLED' && reg.attendanceTokenHash) {
-        reg.qrTokenRevoked = true;
-      }
-      await reg.save();
-
+      const eventObjId = reg.eventId?._id || reg.eventId;
       const totalCount = await EventRegistration.countDocuments({
-        eventId: reg.eventId,
+        eventId: eventObjId,
         registrationStatus: 'PARTICIPANT_CONFIRMED'
       });
-      await Event.findByIdAndUpdate(reg.eventId, { registrationCount: totalCount });
+      await Event.findByIdAndUpdate(eventObjId, { registrationCount: totalCount });
+
+      await logActivity({
+        action: 'REGISTRATION_STATUS_UPDATED',
+        details: {
+          registrationId: reg._id,
+          participantName: reg.participantName,
+          email: reg.email,
+          status
+        },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent'),
+        performedBy: req.admin._id
+      });
 
       responseCache.invalidateByPrefix('stats:', 'home:', 'events:');
 

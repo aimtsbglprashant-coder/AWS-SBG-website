@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Calendar,
@@ -18,6 +18,36 @@ import confetti from 'canvas-confetti';
 import api from '../api/axios';
 import { EventQrPassCard } from '../components/events/EventQrPassCard';
 import { optimizeImageUrl } from '../utils/imageOptimize';
+import { classifyEventLifecycle, formatEventCalendarDate } from '../utils/eventLifecycle';
+
+const getRegStorageKey = (eventId) => `aws_sbg_reg_${eventId}`;
+
+const loadStoredRegSession = (eventId) => {
+  if (!eventId) return null;
+  const key = getRegStorageKey(eventId);
+  const raw = sessionStorage.getItem(key) || localStorage.getItem(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+const persistRegSession = (eventId, sessionObj) => {
+  if (!eventId || !sessionObj) return;
+  const key = getRegStorageKey(eventId);
+  const serialized = JSON.stringify(sessionObj);
+  sessionStorage.setItem(key, serialized);
+  localStorage.setItem(key, serialized);
+};
+
+const clearStoredRegSession = (eventId) => {
+  if (!eventId) return;
+  const key = getRegStorageKey(eventId);
+  sessionStorage.removeItem(key);
+  localStorage.removeItem(key);
+};
 
 export const EventDetail = () => {
   const { slug } = useParams();
@@ -45,59 +75,121 @@ export const EventDetail = () => {
   const [passLookupRoll, setPassLookupRoll] = useState('');
   const [passLookupLoading, setPassLookupLoading] = useState(false);
   const [passLookupError, setPassLookupError] = useState('');
+  const [statusFeedback, setStatusFeedback] = useState('');
+  const [clockTick, setClockTick] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setClockTick(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const syncRegistrationStatus = useCallback(async (targetEventId, sessionCandidate, { silent = true } = {}) => {
+    if (!targetEventId || !sessionCandidate) return null;
+
+    const payload =
+      sessionCandidate.registrationId && sessionCandidate.continuationToken
+        ? {
+            registrationId: sessionCandidate.registrationId,
+            continuationToken: sessionCandidate.continuationToken
+          }
+        : sessionCandidate.email && sessionCandidate.rollNumber
+          ? {
+              email: sessionCandidate.email,
+              rollNumber: sessionCandidate.rollNumber
+            }
+          : null;
+
+    if (!payload) return null;
+
+    try {
+      const statusRes = await api.post(`/api/events/${targetEventId}/registration/status`, payload);
+      if (statusRes.data?.success) {
+        const nextStatus = statusRes.data.registrationStatus;
+        const merged = {
+          ...sessionCandidate,
+          registrationId: statusRes.data.registrationId || sessionCandidate.registrationId,
+          participantName: statusRes.data.participantName || sessionCandidate.participantName,
+          email: statusRes.data.email || sessionCandidate.email,
+          rollNumber: statusRes.data.rollNumber || sessionCandidate.rollNumber,
+          department: statusRes.data.department ?? sessionCandidate.department ?? '',
+          branch: statusRes.data.branch ?? sessionCandidate.branch ?? '',
+          year: statusRes.data.year ?? sessionCandidate.year ?? '',
+          section: statusRes.data.section ?? sessionCandidate.section ?? '',
+          status: nextStatus
+        };
+
+        persistRegSession(targetEventId, merged);
+        setRegSession(merged);
+
+        if (nextStatus === 'PARTICIPANT_CONFIRMED' && statusRes.data.pass) {
+          setRegPass(statusRes.data.pass);
+          setRegStep(3);
+          setShowPassLookup(false);
+          setStatusFeedback('');
+        } else if (
+          nextStatus === 'PENDING_ADMIN_APPROVAL' ||
+          nextStatus === 'REJECTED' ||
+          nextStatus === 'CANCELLED'
+        ) {
+          setRegPass(null);
+          setRegStep(3);
+          if (!silent && nextStatus === 'PENDING_ADMIN_APPROVAL') {
+            setStatusFeedback('Still pending organizer approval. We check automatically for updates.');
+          } else {
+            setStatusFeedback('');
+          }
+        } else if (nextStatus === 'PENDING_MEETUP_CONFIRMATION') {
+          setRegPass(null);
+          if (merged.continuationToken) {
+            setRegStep(2);
+          }
+        }
+
+        return statusRes.data;
+      }
+    } catch (err) {
+      if (err.response?.status === 404) {
+        clearStoredRegSession(targetEventId);
+        setRegSession(null);
+        setRegPass(null);
+        setRegStep(1);
+      }
+      if (!silent) {
+        throw err;
+      }
+    }
+    return null;
+  }, []);
 
   useEffect(() => {
     const fetchEvent = async () => {
       try {
         const res = await api.get(`/api/events/${slug}`);
         if (res.data?.success) {
-          setEvent(res.data.event);
+          const loadedEvent = res.data.event;
+          setEvent(loadedEvent);
 
-          const savedSession = sessionStorage.getItem(`aws_sbg_reg_${res.data.event._id}`);
+          const savedSession = loadStoredRegSession(loadedEvent._id);
           if (savedSession) {
-            try {
-              const parsed = JSON.parse(savedSession);
-              setRegSession(parsed);
-              if (
-                parsed.status === 'PARTICIPANT_CONFIRMED' ||
-                parsed.status === 'PENDING_ADMIN_APPROVAL'
-              ) {
-                setRegStep(3);
-                if (parsed.registrationId && (parsed.continuationToken || (parsed.email && parsed.rollNumber))) {
-                  api
-                    .post(`/api/events/${res.data.event._id}/registration/pass`, {
-                      registrationId: parsed.registrationId,
-                      continuationToken: parsed.continuationToken,
-                      email: parsed.email,
-                      rollNumber: parsed.rollNumber
-                    })
-                    .then((passRes) => {
-                      if (passRes.data?.success && passRes.data.pass) {
-                        setRegPass(passRes.data.pass);
-                        const confirmedSession = { ...parsed, status: 'PARTICIPANT_CONFIRMED' };
-                        setRegSession(confirmedSession);
-                        sessionStorage.setItem(
-                          `aws_sbg_reg_${res.data.event._id}`,
-                          JSON.stringify(confirmedSession)
-                        );
-                      }
-                    })
-                    .catch((passErr) => {
-                      const errStatus = passErr.response?.data?.registrationStatus;
-                      if (errStatus) {
-                        const updatedSession = { ...parsed, status: errStatus };
-                        setRegSession(updatedSession);
-                        sessionStorage.setItem(
-                          `aws_sbg_reg_${res.data.event._id}`,
-                          JSON.stringify(updatedSession)
-                        );
-                      }
-                    });
-                }
-              } else {
-                setRegStep(2);
-              }
-            } catch (e) {}
+            setRegSession(savedSession);
+            if (savedSession.email) setPassLookupEmail(savedSession.email);
+            if (savedSession.rollNumber) setPassLookupRoll(savedSession.rollNumber);
+
+            if (
+              ['PARTICIPANT_CONFIRMED', 'PENDING_ADMIN_APPROVAL', 'REJECTED', 'CANCELLED'].includes(
+                savedSession.status
+              )
+            ) {
+              setRegStep(3);
+            } else if (savedSession.continuationToken) {
+              setRegStep(2);
+            }
+
+            syncRegistrationStatus(loadedEvent._id, savedSession, { silent: true });
+          } else {
+            setRegSession(null);
+            setRegPass(null);
+            setRegStep(1);
           }
         }
       } catch (err) {
@@ -107,7 +199,39 @@ export const EventDetail = () => {
       }
     };
     fetchEvent();
-  }, [slug]);
+  }, [slug, syncRegistrationStatus]);
+
+  // Keep student registration status synced automatically while pending approval or awaiting pass fetch
+  useEffect(() => {
+    if (!event?._id || !regSession) return undefined;
+    const needsSync =
+      regSession.status === 'PENDING_ADMIN_APPROVAL' ||
+      (regSession.status === 'PARTICIPANT_CONFIRMED' && !regPass);
+
+    if (!needsSync) return undefined;
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncRegistrationStatus(event._id, regSession, { silent: true });
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    const pollTimer =
+      regSession.status === 'PENDING_ADMIN_APPROVAL'
+        ? setInterval(() => {
+            syncRegistrationStatus(event._id, regSession, { silent: true });
+          }, 12000)
+        : null;
+
+    return () => {
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      if (pollTimer) clearInterval(pollTimer);
+    };
+  }, [event?._id, regSession, regPass, syncRegistrationStatus]);
 
   // STEP 1: Submit preliminary details
   const handleInitiateRegistration = async (e) => {
@@ -163,11 +287,27 @@ export const EventDetail = () => {
         };
 
         setRegSession(sessionData);
-        sessionStorage.setItem(`aws_sbg_reg_${event._id}`, JSON.stringify(sessionData));
+        persistRegSession(event._id, sessionData);
         setRegStep(2);
       }
     } catch (err) {
-      setRegError(err.response?.data?.message || 'Failed to initiate event registration.');
+      const errData = err.response?.data;
+      if ((err.response?.status === 409 || err.response?.status === 400) && errData?.identityMatched && errData?.registrationStatus) {
+        try {
+          const synced = await syncRegistrationStatus(
+            event._id,
+            { email: email.trim(), rollNumber: rollNumber.trim() },
+            { silent: false }
+          );
+          if (synced?.registrationStatus === 'REJECTED' || synced?.registrationStatus === 'CANCELLED') {
+            setRegError(errData.message || 'This registration cannot be re-initiated.');
+          } else {
+            setRegError('');
+          }
+          return;
+        } catch {}
+      }
+      setRegError(errData?.message || 'Failed to initiate event registration.');
     } finally {
       setSubmitting(false);
     }
@@ -195,13 +335,14 @@ export const EventDetail = () => {
           (res.data.pendingApproval ? 'PENDING_ADMIN_APPROVAL' : 'PARTICIPANT_CONFIRMED');
         const updated = {
           ...regSession,
+          registrationId: res.data.registration?._id || regSession?.registrationId,
           status: nextStatus
         };
         setRegSession(updated);
         if (res.data.pass) {
           setRegPass(res.data.pass);
         }
-        sessionStorage.setItem(`aws_sbg_reg_${event._id}`, JSON.stringify(updated));
+        persistRegSession(event._id, updated);
         setRegStep(3);
 
         if (nextStatus === 'PARTICIPANT_CONFIRMED') {
@@ -219,7 +360,7 @@ export const EventDetail = () => {
     }
   };
 
-  // Retrieve an already-confirmed participant's QR attendance pass without creating a duplicate record
+  // Retrieve an existing registration status or confirmed participant's QR pass without creating a duplicate record
   const handlePassLookup = async (e, overrideEmail, overrideRoll) => {
     if (e) e.preventDefault();
     const targetEmail = (overrideEmail ?? passLookupEmail).trim();
@@ -231,29 +372,28 @@ export const EventDetail = () => {
 
     setPassLookupLoading(true);
     setPassLookupError('');
+    setStatusFeedback('');
     setRegError('');
     try {
-      const res = await api.post(`/api/events/${event._id}/registration/pass`, {
-        email: targetEmail,
-        rollNumber: targetRoll
-      });
-      if (res.data?.success && res.data.pass) {
-        setRegPass(res.data.pass);
-        const restored = {
-          registrationId: res.data.pass.registrationId,
-          participantName: res.data.pass.participantName,
-          email: res.data.pass.email,
-          rollNumber: res.data.pass.rollNumber,
-          status: 'PARTICIPANT_CONFIRMED'
-        };
-        setRegSession(restored);
-        sessionStorage.setItem(`aws_sbg_reg_${event._id}`, JSON.stringify(restored));
-        setRegStep(3);
+      const synced = await syncRegistrationStatus(
+        event._id,
+        { email: targetEmail, rollNumber: targetRoll },
+        { silent: false }
+      );
+      if (synced?.registrationStatus === 'PENDING_MEETUP_CONFIRMATION') {
+        setPassLookupError(
+          'Meetup confirmation is still incomplete for this registration. Re-open "Initiate registration" with the same email and roll number to complete Step 2.'
+        );
+      } else if (synced?.registrationStatus === 'PENDING_ADMIN_APPROVAL') {
+        setShowPassLookup(false);
+      } else if (synced?.registrationStatus === 'REJECTED') {
+        setShowPassLookup(false);
+      } else if (synced?.registrationStatus === 'CANCELLED') {
         setShowPassLookup(false);
       }
     } catch (err) {
       setPassLookupError(
-        err.response?.data?.message || 'No confirmed registration matched those details.'
+        err.response?.data?.message || 'No matching registration found for those details.'
       );
     } finally {
       setPassLookupLoading(false);
@@ -283,22 +423,22 @@ export const EventDetail = () => {
     );
   }
 
-  const dateStr = event.eventDate
-    ? new Date(event.eventDate).toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric'
-      })
-    : 'Date TBD';
+  const dateStr = formatEventCalendarDate(event.eventDate, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric'
+  });
 
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const isFinished = event.eventDate ? new Date(event.eventDate) < startOfToday : false;
+  const lifecyclePhase = classifyEventLifecycle(event.eventDate, new Date(clockTick));
+  const isLiveToday = lifecyclePhase === 'live';
+  const isFinished = lifecyclePhase === 'past';
   const isClosed = event.registrationStatus === 'closed';
   const isApprovalRequired = event.registrationMode === 'approval_required';
   const isPendingApproval = regSession?.status === 'PENDING_ADMIN_APPROVAL';
   const isRejected = regSession?.status === 'REJECTED';
+  const isCancelled = regSession?.status === 'CANCELLED';
+  const isConfirmed = regSession?.status === 'PARTICIPANT_CONFIRMED';
 
   return (
     <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
@@ -334,9 +474,13 @@ export const EventDetail = () => {
               <span className="px-2.5 py-1 bg-white/[0.04] border border-white/15 text-text-secondary font-medium">
                 {isFinished
                   ? 'Event finished'
-                  : event.registrationStatus === 'open'
-                    ? '🟢 Registration active'
-                    : '🔴 Registrations closed'}
+                  : isLiveToday
+                    ? event.registrationStatus === 'open'
+                      ? '🟢 Live today • Registration active'
+                      : '🟢 Live today • Registrations closed'
+                    : event.registrationStatus === 'open'
+                      ? '🟢 Registration active'
+                      : '🔴 Registrations closed'}
               </span>
             </div>
 
@@ -488,46 +632,81 @@ export const EventDetail = () => {
                 <p className="font-bold">Application not approved</p>
                 <p>Your registration application for this event was declined by the organizers.</p>
               </div>
-            ) : regStep === 3 && isPendingApproval ? (
+            ) : isCancelled ? (
+              <div className="p-4 bg-zinc-900/60 border border-zinc-500/40 text-zinc-300 font-sans text-xs text-center space-y-1">
+                <p className="font-bold">Registration cancelled</p>
+                <p>This event registration has been cancelled. Contact organizers if you need assistance.</p>
+              </div>
+            ) : isPendingApproval || (regStep === 3 && !isConfirmed) ? (
               <div className="p-4 bg-amber-950/30 border border-amber-500/40 text-white font-sans text-xs space-y-3 text-center">
                 <Clock className="w-6 h-6 text-amber-400 mx-auto" />
                 <div className="space-y-1">
                   <p className="font-bold text-amber-300">Pending admin approval</p>
                   <p className="text-xs text-text-secondary">
-                    Your registration has been submitted and is currently pending approval. Once approved, your QR pass will unlock automatically.
+                    Your registration has been submitted and is currently pending approval. Once approved, your QR pass will appear here automatically.
                   </p>
                 </div>
-                {regSession?.email && regSession?.rollNumber && (
+                {statusFeedback && (
+                  <p className="text-[11px] text-amber-200/90">{statusFeedback}</p>
+                )}
+                {(regSession?.registrationId || (regSession?.email && regSession?.rollNumber)) && (
                   <button
                     type="button"
                     disabled={passLookupLoading}
-                    onClick={() => handlePassLookup(null, regSession.email, regSession.rollNumber)}
+                    onClick={async () => {
+                      setPassLookupLoading(true);
+                      try {
+                        await syncRegistrationStatus(event._id, regSession, { silent: false });
+                      } catch {} finally {
+                        setPassLookupLoading(false);
+                      }
+                    }}
                     className="btn-secondary w-full justify-center py-2 text-xs disabled:opacity-50"
                   >
-                    {passLookupLoading ? 'Checking status...' : 'Check approval & QR pass'}
+                    {passLookupLoading ? 'Checking status...' : 'Refresh approval & QR pass'}
                   </button>
                 )}
               </div>
-            ) : regStep === 3 ? (
-              <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-sans text-xs space-y-2 text-center">
+            ) : isConfirmed || regStep === 3 ? (
+              <div className="p-4 bg-[#A855F7]/15 border border-[#A855F7]/40 text-white font-sans text-xs space-y-3 text-center">
                 <CheckCircle2 className="w-6 h-6 text-[#A855F7] mx-auto" />
-                <p className="font-bold">Registration confirmed</p>
+                <p className="font-bold">Registration confirmed — syncing QR pass</p>
                 <p className="text-xs text-text-secondary">
-                  Look up your registration below to display and download your QR pass.
+                  Fetching your unique check-in QR pass from the server...
                 </p>
+                {(regSession?.registrationId || (regSession?.email && regSession?.rollNumber)) && (
+                  <button
+                    type="button"
+                    disabled={passLookupLoading}
+                    onClick={async () => {
+                      setPassLookupLoading(true);
+                      try {
+                        await syncRegistrationStatus(event._id, regSession, { silent: false });
+                      } catch {} finally {
+                        setPassLookupLoading(false);
+                      }
+                    }}
+                    className="btn-secondary w-full justify-center py-2 text-xs disabled:opacity-50"
+                  >
+                    {passLookupLoading ? 'Loading QR pass...' : 'Load QR pass now'}
+                  </button>
+                )}
               </div>
             ) : (
               <button
-                onClick={() => setShowRegModal(true)}
+                onClick={() => {
+                  setRegError('');
+                  setShowRegModal(true);
+                }}
                 className="w-full btn-primary justify-center py-3 text-sm"
               >
-                <span>Initiate registration</span>
+                <span>{regStep === 2 ? 'Resume registration (Step 2)' : 'Initiate registration'}</span>
                 <ExternalLink className="w-4 h-4" />
               </button>
             )}
 
-            {/* Existing Participant Pass Lookup */}
-            {!regPass && (
+            {/* Existing Participant Pass / Status Lookup */}
+            {!regPass && !isPendingApproval && !isRejected && !isCancelled && !isConfirmed && (
               <div className="pt-3 border-t border-white/10 space-y-3 font-sans">
                 <button
                   type="button"
@@ -538,7 +717,7 @@ export const EventDetail = () => {
                   className="w-full flex items-center justify-center gap-2 py-2 px-3 border border-white/15 bg-[#11151D] text-xs font-medium text-text-secondary hover:text-white hover:border-[#A855F7] transition-colors"
                 >
                   <QrCode className="w-3.5 h-3.5 text-[#A855F7]" />
-                  <span>{showPassLookup ? 'Hide QR pass lookup' : 'Already registered? View QR pass'}</span>
+                  <span>{showPassLookup ? 'Hide status & QR pass lookup' : 'Already registered? Check status / QR pass'}</span>
                 </button>
 
                 {showPassLookup && (
@@ -572,7 +751,7 @@ export const EventDetail = () => {
                       disabled={passLookupLoading}
                       className="w-full btn-primary justify-center py-2 text-xs disabled:opacity-50"
                     >
-                      {passLookupLoading ? 'Retrieving pass...' : 'Retrieve QR pass'}
+                      {passLookupLoading ? 'Checking registration...' : 'Check status / Retrieve QR pass'}
                     </button>
                   </form>
                 )}
@@ -640,7 +819,9 @@ export const EventDetail = () => {
                   {regStep === 3
                     ? isPendingApproval
                       ? 'Application submitted'
-                      : 'Verified entry pass'
+                      : isRejected
+                        ? 'Application declined'
+                        : 'Verified entry pass'
                     : `Step ${regStep} of 2`}
                 </span>
                 <h3 className="font-display font-bold text-xl text-white mt-0.5">
@@ -650,7 +831,9 @@ export const EventDetail = () => {
                       ? 'Meetup synchronization'
                       : isPendingApproval
                         ? 'Pending admin approval'
-                        : 'Registration complete'}
+                        : isRejected
+                          ? 'Application not approved'
+                          : 'Registration complete'}
                 </h3>
               </div>
               <button
@@ -679,7 +862,7 @@ export const EventDetail = () => {
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A855F7] hover:underline"
                   >
                     <QrCode className="w-3.5 h-3.5" />
-                    <span>{passLookupLoading ? 'Loading pass...' : 'View my existing QR pass'}</span>
+                    <span>{passLookupLoading ? 'Checking status...' : 'Check my existing registration / QR pass'}</span>
                   </button>
                 )}
               </div>
