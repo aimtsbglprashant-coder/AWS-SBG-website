@@ -17,7 +17,7 @@ import {
   Terminal,
   Activity
 } from 'lucide-react';
-import api, { downloadAuthenticatedCsv } from '../../api/axios';
+import api, { downloadAuthenticatedFile } from '../../api/axios';
 
 export const AdminOverview = () => {
   const [stats, setStats] = useState(null);
@@ -45,6 +45,13 @@ export const AdminOverview = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleExport = (url, filename, label) => {
+    setError('');
+    downloadAuthenticatedFile(url, filename).catch(() =>
+      setError(`Failed to export ${label}.`)
+    );
   };
 
   useEffect(() => {
@@ -153,7 +160,7 @@ export const AdminOverview = () => {
 
       </div>
 
-      {/* Quick Launch & CSV Exports */}
+      {/* Quick Launch & CSV / Excel Exports */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Quick Launch Actions */}
@@ -209,8 +216,10 @@ export const AdminOverview = () => {
             <button
               type="button"
               onClick={() =>
-                downloadAuthenticatedCsv('/api/events/admin/registrations/export', 'registrations.csv').catch(() =>
-                  setError('Failed to export registrations CSV.')
+                handleExport(
+                  '/api/events/admin/registrations/export',
+                  'registrations.csv',
+                  'registrations CSV'
                 )
               }
               className="w-full p-3 bg-[#11151D] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between text-left"
@@ -219,14 +228,34 @@ export const AdminOverview = () => {
                 <Download className="w-4 h-4 text-[#FF9800]" />
                 <span>Export registrations (CSV)</span>
               </div>
-              <span className="text-xs text-text-muted">Direct download</span>
+              <span className="text-xs text-text-muted">Excel-safe text</span>
             </button>
 
             <button
               type="button"
               onClick={() =>
-                downloadAuthenticatedCsv('/api/attendance/admin/export', 'attendance-scans.csv').catch(() =>
-                  setError('Failed to export attendance CSV.')
+                handleExport(
+                  '/api/events/admin/registrations/export?format=xlsx',
+                  'registrations.xlsx',
+                  'registrations Excel file'
+                )
+              }
+              className="w-full p-3 bg-[#11151D] border border-white/10 hover:border-emerald-400 transition-colors flex items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2">
+                <Download className="w-4 h-4 text-emerald-400" />
+                <span>Export registrations (Excel .xlsx)</span>
+              </div>
+              <span className="text-xs text-text-muted">Roll numbers safe</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleExport(
+                  '/api/attendance/admin/export',
+                  'attendance-scans.csv',
+                  'attendance CSV'
                 )
               }
               className="w-full p-3 bg-[#11151D] border border-white/10 hover:border-[#FF9800] transition-colors flex items-center justify-between text-left"
@@ -235,7 +264,25 @@ export const AdminOverview = () => {
                 <Download className="w-4 h-4 text-[#FF9800]" />
                 <span>Export attendance scans (CSV)</span>
               </div>
-              <span className="text-xs text-text-muted">Direct download</span>
+              <span className="text-xs text-text-muted">Excel-safe text</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleExport(
+                  '/api/attendance/admin/export?format=xlsx',
+                  'attendance-scans.xlsx',
+                  'attendance Excel file'
+                )
+              }
+              className="w-full p-3 bg-[#11151D] border border-white/10 hover:border-emerald-400 transition-colors flex items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2">
+                <Download className="w-4 h-4 text-emerald-400" />
+                <span>Export attendance scans (Excel .xlsx)</span>
+              </div>
+              <span className="text-xs text-text-muted">Roll numbers safe</span>
             </button>
           </div>
         </div>

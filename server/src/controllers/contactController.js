@@ -1,5 +1,6 @@
 import { ContactMessage } from '../models/ContactMessage.js';
 import { isValidEmail } from '../validators/index.js';
+import { sendTabularExport } from '../utils/exportHelper.js';
 
 export const contactController = {
   /**
@@ -107,27 +108,26 @@ export const contactController = {
   },
 
   /**
-   * Admin: Export messages to CSV
+   * Admin: Export messages to CSV or Excel (.xlsx via ?format=xlsx)
    */
   async adminExportCSV(req, res) {
     try {
       const messages = await ContactMessage.find().sort({ createdAt: -1 }).lean();
-      let csv = 'Name,Email,Subject,Message,Read Status,Received At\n';
-      for (const m of messages) {
-        const row = [
-          `"${(m.name || '').replace(/"/g, '""')}"`,
-          `"${(m.email || '').replace(/"/g, '""')}"`,
-          `"${(m.subject || '').replace(/"/g, '""')}"`,
-          `"${(m.message || '').replace(/"/g, '""')}"`,
+
+      return await sendTabularExport(req, res, {
+        baseFilename: 'contact_messages_export',
+        sheetName: 'Contact Messages',
+        headers: ['Name', 'Email', 'Subject', 'Message', 'Read Status', 'Received At'],
+        rows: messages.map((m) => [
+          m.name ?? '',
+          m.email ?? '',
+          m.subject ?? '',
+          m.message ?? '',
           m.isRead ? 'Read' : 'Unread',
           m.createdAt ? new Date(m.createdAt).toISOString() : ''
-        ];
-        csv += row.join(',') + '\n';
-      }
-
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename="contact_messages_export.csv"');
-      return res.send(csv);
+        ]),
+        textCols: []
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }

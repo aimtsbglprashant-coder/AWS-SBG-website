@@ -3,6 +3,7 @@ import { QuizAttempt } from '../models/QuizAttempt.js';
 import { QuizDraftQuestion } from '../models/QuizDraftQuestion.js';
 import { extractQuestionsFromPdf } from '../services/pdfQuizExtractor.js';
 import mongoose from 'mongoose';
+import { sendTabularExport } from '../utils/exportHelper.js';
 
 /**
  * Mask roll number for participant privacy on public leaderboard
@@ -1233,7 +1234,7 @@ export const quizController = {
   },
 
   /**
-   * Admin: Export leaderboard and participant results to CSV
+   * Admin: Export leaderboard and participant results to CSV or Excel (.xlsx)
    */
   async exportLeaderboardCsv(req, res) {
     try {
@@ -1251,36 +1252,46 @@ export const quizController = {
         .sort({ score: -1, timeTaken: 1, submittedAt: 1 })
         .lean();
 
-      let csv = 'Rank,Participant Name,Roll Number,Email,Score,Max Score,Accuracy %,Correct,Incorrect,Unanswered,Time Taken (s),Status,Submission Date\n';
-
       const maxScore = (quiz.questions ? quiz.questions.length : 0) * (quiz.scoring?.correctMarks || 1);
 
-      attempts.forEach((a, idx) => {
-        const row = [
+      return await sendTabularExport(req, res, {
+        baseFilename: `aws_quiz_week_${quiz.weekNumber}_results`,
+        sheetName: `Week ${quiz.weekNumber} Results`,
+        headers: [
+          'Rank',
+          'Participant Name',
+          'Roll Number',
+          'Email',
+          'Score',
+          'Max Score',
+          'Accuracy %',
+          'Correct',
+          'Incorrect',
+          'Unanswered',
+          'Time Taken (s)',
+          'Status',
+          'Submission Date',
+        ],
+        rows: attempts.map((a, idx) => [
           idx + 1,
-          `"${(a.participantName || '').replace(/"/g, '""')}"`,
-          `"${(a.rollNumber || '').replace(/"/g, '""')}"`,
-          `"${(a.email || '').replace(/"/g, '""')}"`,
+          a.participantName ?? '',
+          a.rollNumber ?? '',
+          a.email ?? '',
           a.score,
           maxScore,
-          `${a.percentage}%`,
+          a.percentage != null ? `${a.percentage}%` : '',
           a.correctCount,
           a.incorrectCount,
           a.unansweredCount,
           a.timeTaken,
-          a.status,
+          a.status ?? '',
           a.submittedAt ? new Date(a.submittedAt).toISOString() : '',
-        ];
-        csv += row.join(',') + '\n';
+        ]),
+        textCols: [2],
       });
-
-      const filename = `aws_quiz_week_${quiz.weekNumber}_results.csv`;
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      return res.status(200).send(csv);
     } catch (error) {
       console.error('exportLeaderboardCsv error:', error);
-      return res.status(500).json({ success: false, message: 'Failed to export CSV.' });
+      return res.status(500).json({ success: false, message: 'Failed to export results.' });
     }
   },
 };

@@ -4,6 +4,7 @@ import { EventRegistration } from '../models/EventRegistration.js';
 import { Event } from '../models/Event.js';
 import { logActivity } from '../services/activityLogger.js';
 import { responseCache } from '../utils/responseCache.js';
+import { sendTabularExport } from '../utils/exportHelper.js';
 
 const VALID_REGISTRATION_STATUSES = new Set([
   'PENDING_MEETUP_CONFIRMATION',
@@ -12,14 +13,6 @@ const VALID_REGISTRATION_STATUSES = new Set([
   'REJECTED',
   'CANCELLED'
 ]);
-
-const escapeCsvCell = (value) => {
-  let str = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
-  return `"${str.replace(/"/g, '""')}"`;
-};
 
 const sanitizeAdminRegistration = (doc) => {
   const obj = doc?.toObject ? doc.toObject() : { ...doc };
@@ -269,7 +262,7 @@ export const registrationController = {
   },
 
   /**
-   * Admin: Export registrations to CSV
+   * Admin: Export registrations to CSV or Excel (.xlsx via ?format=xlsx)
    */
   async adminExportCSV(req, res) {
     try {
@@ -281,28 +274,37 @@ export const registrationController = {
         .sort({ createdAt: -1 })
         .lean();
 
-      let csv =
-        'Participant Name,Email,Roll Number,Department,Branch,Year,Section,Event,Status,Registration Timestamp,Confirmation Timestamp\n';
-      for (const r of registrations) {
-        const row = [
-          escapeCsvCell(r.participantName),
-          escapeCsvCell(r.email),
-          escapeCsvCell(r.rollNumber),
-          escapeCsvCell(r.department),
-          escapeCsvCell(r.branch),
-          escapeCsvCell(r.year),
-          escapeCsvCell(r.section),
-          escapeCsvCell(r.eventId?.title),
-          escapeCsvCell(r.registrationStatus),
+      return await sendTabularExport(req, res, {
+        baseFilename: 'event_registrations_export',
+        sheetName: 'Registrations',
+        headers: [
+          'Participant Name',
+          'Email',
+          'Roll Number',
+          'Department',
+          'Branch',
+          'Year',
+          'Section',
+          'Event',
+          'Status',
+          'Registration Timestamp',
+          'Confirmation Timestamp'
+        ],
+        rows: registrations.map((r) => [
+          r.participantName ?? '',
+          r.email ?? '',
+          r.rollNumber ?? '',
+          r.department ?? '',
+          r.branch ?? '',
+          r.year ?? '',
+          r.section ?? '',
+          r.eventId?.title ?? '',
+          r.registrationStatus ?? '',
           r.createdAt ? new Date(r.createdAt).toISOString() : '',
           r.confirmedAt ? new Date(r.confirmedAt).toISOString() : ''
-        ];
-        csv += row.join(',') + '\n';
-      }
-
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename="event_registrations_export.csv"');
-      return res.send(csv);
+        ]),
+        textCols: [2]
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }

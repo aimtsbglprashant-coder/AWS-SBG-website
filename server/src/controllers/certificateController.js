@@ -6,6 +6,7 @@ import { certificateService } from '../services/certificateService.js';
 import { storageService } from '../services/storageService.js';
 import { logActivity } from '../services/activityLogger.js';
 import { responseCache } from '../utils/responseCache.js';
+import { sendTabularExport } from '../utils/exportHelper.js';
 import {
   normalizeEmail,
   normalizeRollNumber,
@@ -210,6 +211,7 @@ export const certificateController = {
       return res.status(500).json({ success: false, message: 'An error occurred while verifying certificate.' });
     }
   },
+
   verifyAccess(req, certificateId) {
     if (req.admin) return true;
     let token = req.query.token;
@@ -462,26 +464,36 @@ export const certificateController = {
       const { eventId } = req.query;
       const query = eventId ? { eventId } : {};
 
-      const certificates = await Certificate.find(query).populate('eventId', 'title').sort({ uploadedAt: -1 }).lean();
+      const certificates = await Certificate.find(query)
+        .populate('eventId', 'title')
+        .sort({ uploadedAt: -1 })
+        .lean();
 
-      let csv = 'Participant Name,Email,Roll Number,Event,Certificate Type,File Name,Download Count,Issue Date\n';
-      for (const c of certificates) {
-        const row = [
-          `"${(c.participantName || '').replace(/"/g, '""')}"`,
-          `"${(c.email || '').replace(/"/g, '""')}"`,
-          `"${(c.rollNumber || '').replace(/"/g, '""')}"`,
-          `"${(c.eventId?.title || '').replace(/"/g, '""')}"`,
-          `"${(c.certificateType || '').replace(/"/g, '""')}"`,
-          `"${(c.originalFileName || '').replace(/"/g, '""')}"`,
-          c.downloadCount || 0,
+      return await sendTabularExport(req, res, {
+        baseFilename: 'certificates_export',
+        sheetName: 'Certificates',
+        headers: [
+          'Participant Name',
+          'Email',
+          'Roll Number',
+          'Event',
+          'Certificate Type',
+          'File Name',
+          'Download Count',
+          'Issue Date'
+        ],
+        rows: certificates.map((c) => [
+          c.participantName ?? '',
+          c.email ?? '',
+          c.rollNumber ?? '',
+          c.eventId?.title ?? '',
+          c.certificateType ?? '',
+          c.originalFileName ?? '',
+          Number(c.downloadCount || 0),
           c.issueDate ? new Date(c.issueDate).toISOString() : ''
-        ];
-        csv += row.join(',') + '\n';
-      }
-
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename="certificates_export.csv"');
-      return res.send(csv);
+        ]),
+        textCols: [2]
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }

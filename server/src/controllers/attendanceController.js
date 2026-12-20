@@ -5,14 +5,7 @@ import { EventRegistration } from '../models/EventRegistration.js';
 import { Event } from '../models/Event.js';
 import { logActivity } from '../services/activityLogger.js';
 import { responseCache } from '../utils/responseCache.js';
-
-const escapeCsvCell = (value) => {
-  let str = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
-  return `"${str.replace(/"/g, '""')}"`;
-};
+import { sendTabularExport } from '../utils/exportHelper.js';
 
 export const attendanceController = {
   /**
@@ -382,7 +375,7 @@ export const attendanceController = {
   },
 
   /**
-   * Admin: Export combined participant attendance roster to CSV (formula-injection safe)
+   * Admin: Export combined participant attendance roster to CSV or Excel (.xlsx via ?format=xlsx)
    */
   async adminExportCSV(req, res) {
     try {
@@ -421,51 +414,49 @@ export const attendanceController = {
           null;
         if (matched) matchedAttIds.add(String(matched._id));
 
-        rows.push({
-          participantName: reg.participantName,
-          rollNumber: reg.rollNumber,
-          email: reg.email,
-          eventName: reg.eventId?.title || '',
-          registrationStatus: reg.registrationStatus,
-          attendanceStatus: matched ? 'PRESENT' : 'ABSENT',
-          verifiedVia: matched?.verifiedVia || '',
-          attendedAt: matched?.attendedAt ? new Date(matched.attendedAt).toISOString() : ''
-        });
+        rows.push([
+          reg.participantName ?? '',
+          reg.rollNumber ?? '',
+          reg.email ?? '',
+          reg.eventId?.title ?? '',
+          reg.registrationStatus ?? '',
+          matched ? 'PRESENT' : 'ABSENT',
+          matched?.verifiedVia ?? '',
+          matched?.attendedAt ? new Date(matched.attendedAt).toISOString() : ''
+        ]);
       }
 
       for (const a of attendances) {
         if (!matchedAttIds.has(String(a._id))) {
-          rows.push({
-            participantName: a.participantName,
-            rollNumber: a.rollNumber,
-            email: a.email,
-            eventName: a.eventId?.title || '',
-            registrationStatus: 'WALK_IN',
-            attendanceStatus: 'PRESENT',
-            verifiedVia: a.verifiedVia || 'QR_SCAN',
-            attendedAt: a.attendedAt ? new Date(a.attendedAt).toISOString() : ''
-          });
+          rows.push([
+            a.participantName ?? '',
+            a.rollNumber ?? '',
+            a.email ?? '',
+            a.eventId?.title ?? '',
+            'WALK_IN',
+            'PRESENT',
+            a.verifiedVia || 'QR_SCAN',
+            a.attendedAt ? new Date(a.attendedAt).toISOString() : ''
+          ]);
         }
       }
 
-      let csv = 'Participant Name,Roll Number,Email,Event Name,Registration Status,Attendance Status,Verification Method,Check-In Timestamp\n';
-      for (const r of rows) {
-        const line = [
-          escapeCsvCell(r.participantName),
-          escapeCsvCell(r.rollNumber),
-          escapeCsvCell(r.email),
-          escapeCsvCell(r.eventName),
-          escapeCsvCell(r.registrationStatus),
-          escapeCsvCell(r.attendanceStatus),
-          escapeCsvCell(r.verifiedVia),
-          escapeCsvCell(r.attendedAt)
-        ];
-        csv += line.join(',') + '\n';
-      }
-
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename="event_attendance_export.csv"');
-      return res.send(csv);
+      return await sendTabularExport(req, res, {
+        baseFilename: 'event_attendance_export',
+        sheetName: 'Attendance',
+        headers: [
+          'Participant Name',
+          'Roll Number',
+          'Email',
+          'Event Name',
+          'Registration Status',
+          'Attendance Status',
+          'Verification Method',
+          'Check-In Timestamp'
+        ],
+        rows,
+        textCols: [1]
+      });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
     }
