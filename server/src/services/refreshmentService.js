@@ -216,18 +216,27 @@ export const refreshmentService = {
     const regFilter = eventId
       ? { eventId, registrationStatus: 'PARTICIPANT_CONFIRMED' }
       : { registrationStatus: 'PARTICIPANT_CONFIRMED' };
+
     const [approvedRegs, attendanceCount, refreshments] = await Promise.all([
       EventRegistration.find(regFilter).select('_id attendanceStatus').lean(),
       Attendance.countDocuments(eventId ? { eventId } : {}),
       Refreshment.find(eventId ? { eventId } : {}).lean()
     ]);
 
+    const approvedCount = approvedRegs.length;
+    const attendedCount = Math.max(
+      approvedRegs.filter((r) => r.attendanceStatus === 'PRESENT').length,
+      attendanceCount
+    );
     const receivedCount = refreshments.filter((r) => r.refreshmentStatus === 'RECEIVED').length;
     const duplicateAttempts = refreshments.reduce((sum, r) => sum + (r.duplicateAttempts || 0), 0);
-    const eligibleCount = approvedRegs.filter((r) => r.attendanceStatus === 'PRESENT').length || attendanceCount;
+
+    const eligibleCount = attendedCount > 0 ? attendedCount : approvedCount;
     const pendingCount = Math.max(eligibleCount - receivedCount, 0);
 
     return {
+      approvedCount,
+      attendedCount,
       eligibleCount,
       distributedCount: receivedCount,
       pendingCount,
