@@ -2,6 +2,42 @@ import mongoose from 'mongoose';
 import slugify from 'slugify';
 import crypto from 'crypto';
 
+const speakerSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    designation: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    organization: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    bio: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    photoUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    profileUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+  },
+  { _id: false }
+);
+
 const eventSchema = new mongoose.Schema({
   title: {
     type: String,
@@ -49,6 +85,7 @@ const eventSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
+  // Legacy single-speaker fields kept for backward compatibility
   speakerName: {
     type: String,
     default: '',
@@ -62,6 +99,11 @@ const eventSchema = new mongoose.Schema({
   speakerImage: {
     type: String,
     default: '',
+  },
+  // Primary dynamic speaker details array
+  speakers: {
+    type: [speakerSchema],
+    default: [],
   },
   topics: {
     type: [String],
@@ -122,15 +164,50 @@ const eventSchema = new mongoose.Schema({
   updatedAt: {
     type: Date,
     default: Date.now,
-  }
+  },
 });
 
 eventSchema.pre('validate', function (next) {
   if (this.title && (!this.slug || this.isModified('title'))) {
-    this.slug = slugify(this.title, { lower: true, strict: true }) + '-' + Math.random().toString(36).substring(2, 6);
+    this.slug =
+      slugify(this.title, { lower: true, strict: true }) +
+      '-' +
+      Math.random().toString(36).substring(2, 6);
   }
   if (!this.qrSecretToken) {
     this.qrSecretToken = crypto.randomBytes(16).toString('hex');
+  }
+  if (Array.isArray(this.speakers)) {
+    this.speakers = this.speakers
+      .map((s) => ({
+        name: (s?.name || '').trim(),
+        designation: (s?.designation || '').trim(),
+        organization: (s?.organization || '').trim(),
+        bio: (s?.bio || '').trim(),
+        photoUrl: (s?.photoUrl || '').trim(),
+        profileUrl: (s?.profileUrl || '').trim(),
+      }))
+      .filter(
+        (s) =>
+          s.name ||
+          s.designation ||
+          s.organization ||
+          s.bio ||
+          s.photoUrl ||
+          s.profileUrl
+      );
+
+    // Keep legacy fields in sync with primary speaker if present
+    if (this.speakers.length > 0) {
+      const primary = this.speakers[0];
+      if (!this.speakerName && primary.name) this.speakerName = primary.name;
+      if (!this.speakerDesignation && primary.designation) {
+        this.speakerDesignation = primary.designation;
+      }
+      if (!this.speakerImage && primary.photoUrl) {
+        this.speakerImage = primary.photoUrl;
+      }
+    }
   }
   this.updatedAt = new Date();
   next();

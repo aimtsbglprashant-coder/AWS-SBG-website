@@ -10,10 +10,76 @@ import {
 
 // Exclude heavy base64 speakerImage & qrCodeDataUrl blobs from public list responses
 const PUBLIC_EVENT_LIST_SELECT =
-  'title slug description eventDate startTime endTime eventMode venue coverImage innerPosterImage speakerName speakerDesignation topics learningOutcomes meetupRegistrationUrl registrationStatus registrationMode publicationStatus qrSecretToken certificateCount attendanceCount registrationCount createdAt';
+  'title slug description eventDate startTime endTime eventMode venue coverImage innerPosterImage speakerName speakerDesignation speakers topics learningOutcomes meetupRegistrationUrl registrationStatus registrationMode publicationStatus qrSecretToken certificateCount attendanceCount registrationCount createdAt';
 
 const invalidateEventCaches = () => {
   responseCache.invalidateByPrefix('events:', 'home:', 'stats:');
+};
+
+const normalizeSpeakersPayload = ({
+  speakers,
+  speaker,
+  speakerName,
+  speakerDesignation,
+  speakerImage
+}) => {
+  const rawList = Array.isArray(speakers)
+    ? speakers
+    : speaker && (speaker.name || speaker.title || speaker.designation || speaker.bio || speaker.avatarUrl || speaker.photoUrl)
+      ? [
+          {
+            name: speaker.name || '',
+            designation: speaker.designation || speaker.title || '',
+            organization: speaker.organization || speaker.company || '',
+            bio: speaker.bio || '',
+            photoUrl: speaker.photoUrl || speaker.avatarUrl || '',
+            profileUrl: speaker.profileUrl || speaker.linkedinUrl || ''
+          }
+        ]
+      : [];
+
+  const cleaned = rawList
+    .map((item) => {
+      const photoUrl = String(item?.photoUrl ?? item?.avatarUrl ?? '').trim();
+      const safePhoto =
+        photoUrl.startsWith('data:') && photoUrl.length > 32768 ? '' : photoUrl;
+      return {
+        name: String(item?.name ?? '').trim(),
+        designation: String(item?.designation ?? item?.title ?? '').trim(),
+        organization: String(item?.organization ?? item?.company ?? '').trim(),
+        bio: String(item?.bio ?? '').trim(),
+        photoUrl: safePhoto,
+        profileUrl: String(item?.profileUrl ?? item?.linkedinUrl ?? '').trim()
+      };
+    })
+    .filter(
+      (item) =>
+        item.name ||
+        item.designation ||
+        item.organization ||
+        item.bio ||
+        item.photoUrl ||
+        item.profileUrl
+    );
+
+  const primary = cleaned[0] || {};
+  const resolvedName =
+    speakerName !== undefined ? String(speakerName).trim() : primary.name || '';
+  const resolvedDesignation =
+    speakerDesignation !== undefined
+      ? String(speakerDesignation).trim()
+      : primary.designation || '';
+  const rawImage =
+    speakerImage !== undefined ? String(speakerImage).trim() : primary.photoUrl || '';
+  const resolvedImage =
+    rawImage.startsWith('data:') && rawImage.length > 32768 ? '' : rawImage;
+
+  return {
+    speakers: cleaned,
+    speakerName: resolvedName,
+    speakerDesignation: resolvedDesignation,
+    speakerImage: resolvedImage
+  };
 };
 
 export const eventController = {
@@ -37,7 +103,14 @@ export const eventController = {
 
       if (search && search.trim() !== '') {
         const regex = new RegExp(search.trim(), 'i');
-        query.$or = [{ title: regex }, { description: regex }, { speakerName: regex }, { venue: regex }];
+        query.$or = [
+          { title: regex },
+          { description: regex },
+          { speakerName: regex },
+          { 'speakers.name': regex },
+          { 'speakers.organization': regex },
+          { venue: regex }
+        ];
       }
 
       if (mode && mode !== 'ALL') {
@@ -103,6 +176,13 @@ export const eventController = {
       if (event.speakerImage && event.speakerImage.startsWith('data:') && event.speakerImage.length > 32768) {
         event.speakerImage = '';
       }
+      if (Array.isArray(event.speakers)) {
+        event.speakers = event.speakers.map((s) =>
+          s?.photoUrl && s.photoUrl.startsWith('data:') && s.photoUrl.length > 32768
+            ? { ...s, photoUrl: '' }
+            : s
+        );
+      }
 
       event.lifecycleStatus = classifyEventLifecycle(event.eventDate);
 
@@ -147,6 +227,7 @@ export const eventController = {
         speakerDesignation,
         speakerImage,
         speaker,
+        speakers,
         topics,
         learningOutcomes,
         meetupRegistrationUrl,
@@ -163,6 +244,14 @@ export const eventController = {
         });
       }
 
+      const normalizedSpeakers = normalizeSpeakersPayload({
+        speakers,
+        speaker,
+        speakerName,
+        speakerDesignation,
+        speakerImage
+      });
+
       const event = await Event.create({
         title: title.trim(),
         description: description.trim(),
@@ -173,9 +262,10 @@ export const eventController = {
         venue: venue || 'Google Meet',
         coverImage: coverImage || bannerUrl || '',
         innerPosterImage: innerPosterImage || '',
-        speakerName: speakerName || speaker?.name || '',
-        speakerDesignation: speakerDesignation || speaker?.title || '',
-        speakerImage: speakerImage || speaker?.avatarUrl || '',
+        speakerName: normalizedSpeakers.speakerName,
+        speakerDesignation: normalizedSpeakers.speakerDesignation,
+        speakerImage: normalizedSpeakers.speakerImage,
+        speakers: normalizedSpeakers.speakers,
         topics: Array.isArray(topics) ? topics : (topics ? topics.split(',').map(t => t.trim()) : []),
         learningOutcomes: Array.isArray(learningOutcomes) ? learningOutcomes : (learningOutcomes ? learningOutcomes.split(',').map(l => l.trim()) : []),
         meetupRegistrationUrl: meetupRegistrationUrl || meetupUrl || '',
@@ -230,12 +320,28 @@ export const eventController = {
       if (updates.coverImage !== undefined) event.coverImage = updates.coverImage;
       else if (updates.bannerUrl !== undefined) event.coverImage = updates.bannerUrl;
       if (updates.innerPosterImage !== undefined) event.innerPosterImage = updates.innerPosterImage;
-      if (updates.speakerName !== undefined) event.speakerName = updates.speakerName;
-      else if (updates.speaker?.name !== undefined) event.speakerName = updates.speaker.name;
-      if (updates.speakerDesignation !== undefined) event.speakerDesignation = updates.speakerDesignation;
-      else if (updates.speaker?.title !== undefined) event.speakerDesignation = updates.speaker.title;
-      if (updates.speakerImage !== undefined) event.speakerImage = updates.speakerImage;
-      else if (updates.speaker?.avatarUrl !== undefined) event.speakerImage = updates.speaker.avatarUrl;
+
+      const hasSpeakerUpdate =
+        updates.speakers !== undefined ||
+        updates.speaker !== undefined ||
+        updates.speakerName !== undefined ||
+        updates.speakerDesignation !== undefined ||
+        updates.speakerImage !== undefined;
+
+      if (hasSpeakerUpdate) {
+        const normalizedSpeakers = normalizeSpeakersPayload({
+          speakers: updates.speakers !== undefined ? updates.speakers : event.speakers,
+          speaker: updates.speaker,
+          speakerName: updates.speakerName,
+          speakerDesignation: updates.speakerDesignation,
+          speakerImage: updates.speakerImage
+        });
+        event.speakers = normalizedSpeakers.speakers;
+        event.speakerName = normalizedSpeakers.speakerName;
+        event.speakerDesignation = normalizedSpeakers.speakerDesignation;
+        event.speakerImage = normalizedSpeakers.speakerImage;
+      }
+
       if (updates.topics) {
         event.topics = Array.isArray(updates.topics) ? updates.topics : updates.topics.split(',').map(t => t.trim());
       }

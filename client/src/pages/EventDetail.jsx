@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Award,
-  ShieldCheck,
   Check,
   QrCode
 } from 'lucide-react';
@@ -49,6 +48,44 @@ const clearStoredRegSession = (eventId) => {
   localStorage.removeItem(key);
 };
 
+const normalizeEventSpeakers = (event) => {
+  if (!event) return [];
+  if (Array.isArray(event.speakers) && event.speakers.length > 0) {
+    return event.speakers
+      .map((s) => ({
+        name: (s?.name || '').trim(),
+        designation: (s?.designation || s?.title || '').trim(),
+        organization: (s?.organization || s?.company || '').trim(),
+        bio: (s?.bio || '').trim(),
+        photoUrl: (s?.photoUrl || s?.avatarUrl || '').trim(),
+        profileUrl: (s?.profileUrl || s?.linkedinUrl || '').trim()
+      }))
+      .filter((s) => s.name || s.designation || s.organization || s.bio || s.photoUrl);
+  }
+
+  const legacyName = (event.speakerName || event.speaker?.name || '').trim();
+  const legacyDesignation = (event.speakerDesignation || event.speaker?.title || '').trim();
+  const legacyOrganization = (event.speaker?.company || event.speaker?.organization || '').trim();
+  const legacyBio = (event.speaker?.bio || '').trim();
+  const legacyPhoto = (event.speakerImage || event.speaker?.avatarUrl || '').trim();
+  const legacyProfile = (event.speaker?.linkedinUrl || event.speaker?.profileUrl || '').trim();
+
+  if (legacyName || legacyDesignation || legacyOrganization || legacyBio || legacyPhoto) {
+    return [
+      {
+        name: legacyName,
+        designation: legacyDesignation,
+        organization: legacyOrganization,
+        bio: legacyBio,
+        photoUrl: legacyPhoto,
+        profileUrl: legacyProfile
+      }
+    ];
+  }
+
+  return [];
+};
+
 export const EventDetail = () => {
   const { slug } = useParams();
   const [event, setEvent] = useState(null);
@@ -57,7 +94,7 @@ export const EventDetail = () => {
 
   // 2-Step Registration Workflow state
   const [showRegModal, setShowRegModal] = useState(false);
-  const [regStep, setRegStep] = useState(1); // 1 = form, 2 = meetup redirect & checkbox, 3 = confirmed / pending approval
+  const [regStep, setRegStep] = useState(1);
   const [participantName, setParticipantName] = useState('');
   const [email, setEmail] = useState('');
   const [rollNumber, setRollNumber] = useState('');
@@ -201,7 +238,6 @@ export const EventDetail = () => {
     fetchEvent();
   }, [slug, syncRegistrationStatus]);
 
-  // Keep student registration status synced automatically while pending approval or awaiting pass fetch
   useEffect(() => {
     if (!event?._id || !regSession) return undefined;
     const needsSync =
@@ -233,7 +269,6 @@ export const EventDetail = () => {
     };
   }, [event?._id, regSession, regPass, syncRegistrationStatus]);
 
-  // STEP 1: Submit preliminary details
   const handleInitiateRegistration = async (e) => {
     e.preventDefault();
     setRegError('');
@@ -313,10 +348,9 @@ export const EventDetail = () => {
     }
   };
 
-  // STEP 2: Finalize registration after Meetup confirmation
   const handleConfirmMeetup = async () => {
     if (!meetupConfirmed) {
-      setRegError('Please confirm that you have RSVP\'d on the official Meetup page.');
+      setRegError("Please confirm that you have RSVP'd on the official Meetup page.");
       return;
     }
 
@@ -360,7 +394,6 @@ export const EventDetail = () => {
     }
   };
 
-  // Retrieve an existing registration status or confirmed participant's QR pass without creating a duplicate record
   const handlePassLookup = async (e, overrideEmail, overrideRoll) => {
     if (e) e.preventDefault();
     const targetEmail = (overrideEmail ?? passLookupEmail).trim();
@@ -384,11 +417,9 @@ export const EventDetail = () => {
         setPassLookupError(
           'Meetup confirmation is still incomplete for this registration. Re-open "Initiate registration" with the same email and roll number to complete Step 2.'
         );
-      } else if (synced?.registrationStatus === 'PENDING_ADMIN_APPROVAL') {
-        setShowPassLookup(false);
-      } else if (synced?.registrationStatus === 'REJECTED') {
-        setShowPassLookup(false);
-      } else if (synced?.registrationStatus === 'CANCELLED') {
+      } else if (
+        ['PENDING_ADMIN_APPROVAL', 'REJECTED', 'CANCELLED'].includes(synced?.registrationStatus)
+      ) {
         setShowPassLookup(false);
       }
     } catch (err) {
@@ -430,6 +461,9 @@ export const EventDetail = () => {
     year: 'numeric'
   });
 
+  const speakers = normalizeEventSpeakers(event);
+  const speakerNamesHeader = speakers.map((s) => s.name).filter(Boolean).join(', ');
+
   const lifecyclePhase = classifyEventLifecycle(event.eventDate, new Date(clockTick));
   const isLiveToday = lifecyclePhase === 'live';
   const isFinished = lifecyclePhase === 'past';
@@ -442,8 +476,6 @@ export const EventDetail = () => {
 
   return (
     <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
-      
-      {/* Top Back Link */}
       <Link
         to="/events"
         className="inline-flex items-center gap-2 font-sans text-xs font-medium text-text-secondary hover:text-white transition-colors"
@@ -452,16 +484,11 @@ export const EventDetail = () => {
         <span>Return to session directory</span>
       </Link>
 
-      {/* Main Dossier Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
-        
-        {/* Left Column: Event Metadata & Content (Col 1-8) */}
         <div className="lg:col-span-8 space-y-8">
-          
-          {/* Header Block */}
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-10 space-y-6 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#A855F7]" />
-            
+
             <div className="flex flex-wrap items-center gap-2 font-sans text-xs">
               <span className="px-2.5 py-1 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] font-semibold">
                 {event.eventMode || 'Masterclass'}
@@ -476,11 +503,11 @@ export const EventDetail = () => {
                   ? 'Event finished'
                   : isLiveToday
                     ? event.registrationStatus === 'open'
-                      ? '🟢 Live today • Registration active'
-                      : '🟢 Live today • Registrations closed'
+                      ? 'Live today • Registration active'
+                      : 'Live today • Registrations closed'
                     : event.registrationStatus === 'open'
-                      ? '🟢 Registration active'
-                      : '🔴 Registrations closed'}
+                      ? 'Registration active'
+                      : 'Registrations closed'}
               </span>
             </div>
 
@@ -488,7 +515,6 @@ export const EventDetail = () => {
               {event.title}
             </h1>
 
-            {/* Quick Metadata Matrix */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/10 font-sans text-xs text-text-secondary">
               <div className="flex items-center gap-2.5">
                 <Calendar className="w-4 h-4 text-[#A855F7]" />
@@ -502,16 +528,15 @@ export const EventDetail = () => {
                 <MapPin className="w-4 h-4 text-[#FF9800]" />
                 <span>{event.venue || 'Virtual lab'}</span>
               </div>
-              {event.speakerName && (
+              {speakerNamesHeader && (
                 <div className="flex items-center gap-2.5">
                   <User className="w-4 h-4 text-white" />
-                  <span className="text-white font-semibold">{event.speakerName}</span>
+                  <span className="text-white font-semibold">{speakerNamesHeader}</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Inner Poster (falls back to outer coverImage if no separate inner poster is set) */}
           {(event.innerPosterImage || event.coverImage) && (
             <div className="aspect-[2/1] bg-[#11151D] border border-white/15 overflow-hidden">
               <img
@@ -527,7 +552,6 @@ export const EventDetail = () => {
             </div>
           )}
 
-          {/* Description Block */}
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-4">
             <h2 className="font-display font-bold text-lg text-white flex items-center gap-2">
               <span className="w-2 h-2 bg-[#A855F7]" />
@@ -538,7 +562,6 @@ export const EventDetail = () => {
             </p>
           </div>
 
-          {/* Topics & Learning Outcomes */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {event.topics && event.topics.length > 0 && (
               <div className="bg-[#1B2230] border border-white/15 p-6 space-y-3">
@@ -572,13 +595,9 @@ export const EventDetail = () => {
               </div>
             )}
           </div>
-
         </div>
 
-        {/* Right Column: Registration CTA & Speaker Box (Col 9-12) */}
         <div className="lg:col-span-4 space-y-6">
-          
-          {/* Registration Action Card */}
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-7 space-y-5 sticky top-24">
             <div className="border-b border-white/10 pb-4">
               <span className="font-sans text-xs text-[#A855F7] font-semibold">
@@ -596,7 +615,6 @@ export const EventDetail = () => {
               </p>
             </div>
 
-            {/* Registration Status Button & Pass */}
             {regPass ? (
               <div className="space-y-3">
                 <EventQrPassCard pass={regPass} compact />
@@ -705,7 +723,6 @@ export const EventDetail = () => {
               </button>
             )}
 
-            {/* Existing Participant Pass / Status Lookup */}
             {!regPass && !isPendingApproval && !isRejected && !isCancelled && !isConfirmed && (
               <div className="pt-3 border-t border-white/10 space-y-3 font-sans">
                 <button
@@ -758,7 +775,6 @@ export const EventDetail = () => {
               </div>
             )}
 
-            {/* Workflow Explainer */}
             {!isFinished && (
               <div className="space-y-2.5 pt-4 border-t border-white/10 font-sans text-xs text-text-secondary">
                 <div className="flex items-start gap-2">
@@ -784,35 +800,78 @@ export const EventDetail = () => {
               </div>
             )}
 
-            {/* Speaker Card */}
-            {event.speakerName && (
-              <div className="mt-6 pt-6 border-t border-white/10 space-y-2">
-                <span className="font-sans text-xs text-text-muted font-medium">
-                  Featured instructor
-                </span>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[#11151D] border border-white/15 flex items-center justify-center font-display font-bold text-white text-sm">
-                    {event.speakerName.charAt(0)}
-                  </div>
-                  <div>
-                    <h4 className="font-display font-bold text-sm text-white">{event.speakerName}</h4>
-                    <p className="text-xs text-text-secondary">{event.speakerDesignation || 'Cloud specialist'}</p>
-                  </div>
+            {/* Dynamic Speaker Card(s) */}
+            <div className="mt-6 pt-6 border-t border-white/10 space-y-3 font-sans">
+              <span className="text-xs text-text-muted font-medium">
+                {speakers.length > 1 ? 'Featured instructors' : 'Featured instructor'}
+              </span>
+              {speakers.length > 0 ? (
+                <div className="space-y-3">
+                  {speakers.map((spk, idx) => (
+                    <div
+                      key={`${spk.name || 'speaker'}-${idx}`}
+                      className="p-3 bg-[#11151D] border border-white/10 space-y-2"
+                    >
+                      <div className="flex items-center gap-3">
+                        {spk.photoUrl ? (
+                          <img
+                            src={optimizeImageUrl(spk.photoUrl, {
+                              width: 120,
+                              height: 120,
+                              crop: 'fill'
+                            })}
+                            alt={spk.name || 'Speaker'}
+                            className="w-10 h-10 object-cover border border-white/15 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 bg-[#1B2230] border border-white/15 flex items-center justify-center font-display font-bold text-white text-sm shrink-0">
+                            {(spk.name || 'S').charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          {spk.name && (
+                            <h4 className="font-display font-bold text-sm text-white truncate">
+                              {spk.name}
+                            </h4>
+                          )}
+                          {(spk.designation || spk.organization) && (
+                            <p className="text-xs text-text-secondary truncate">
+                              {[spk.designation, spk.organization].filter(Boolean).join(' • ')}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {spk.bio && (
+                        <p className="text-xs text-text-secondary leading-relaxed">
+                          {spk.bio}
+                        </p>
+                      )}
+                      {spk.profileUrl && (
+                        <a
+                          href={spk.profileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-[#C084FC] hover:underline"
+                        >
+                          <span>View profile</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <p className="text-xs text-text-muted">Speaker details to be announced.</p>
+              )}
+            </div>
           </div>
-
         </div>
-
       </div>
 
       {/* REGISTRATION MODAL */}
       {showRegModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-[#1B2230] border border-white/20 p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-6 shadow-card-dark my-auto">
-            
-            {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div>
                 <span className="font-sans text-xs text-[#A855F7] font-semibold">
@@ -868,7 +927,6 @@ export const EventDetail = () => {
               </div>
             )}
 
-            {/* STEP 1: Candidate Information */}
             {regStep === 1 && (
               <form onSubmit={handleInitiateRegistration} className="space-y-4 font-sans">
                 <div>
@@ -997,7 +1055,6 @@ export const EventDetail = () => {
               </form>
             )}
 
-            {/* STEP 2: External Meetup Sync */}
             {regStep === 2 && (
               <div className="space-y-5 font-sans text-xs">
                 <div className="p-4 bg-[#11151D] border border-white/10 space-y-2">
@@ -1050,7 +1107,6 @@ export const EventDetail = () => {
               </div>
             )}
 
-            {/* STEP 3: Pending Approval OR Success Confirmation + QR Attendance Pass */}
             {regStep === 3 && (
               <div className="space-y-4 font-sans text-center">
                 {isPendingApproval && !regPass ? (
@@ -1130,11 +1186,9 @@ export const EventDetail = () => {
                 </button>
               </div>
             )}
-
           </div>
         </div>
       )}
-
     </div>
   );
 };
