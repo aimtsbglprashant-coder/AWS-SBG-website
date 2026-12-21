@@ -19,18 +19,32 @@ export const registrationService = {
     eventId,
     participantName,
     email,
+    phone = '',
     rollNumber,
     department = '',
     branch = '',
     year = '',
     section = ''
   }) {
-    if (!eventId || !participantName || !email || !rollNumber) {
+    const cleanName = String(participantName || '').trim();
+    const cleanEmail = String(email || '').trim();
+    const cleanPhone = String(phone || '').replace(/\D/g, '').trim();
+    const cleanRoll = String(rollNumber || '').replace(/\D/g, '').trim();
+
+    if (!eventId || !cleanName || !cleanEmail || !cleanRoll) {
       throw new Error('Full Name, Email, and College Roll Number are mandatory.');
     }
 
-    if (!isValidEmail(email)) {
+    if (!isValidEmail(cleanEmail)) {
       throw new Error('Invalid email address format.');
+    }
+
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      throw new Error('Phone number must be a valid 10-digit number.');
+    }
+
+    if (!/^\d{13}$/.test(cleanRoll)) {
+      throw new Error('College roll number must be exactly 13 digits.');
     }
 
     const event = await Event.findById(eventId);
@@ -46,16 +60,20 @@ export const registrationService = {
     const cleanDept = String(department || '').trim();
     const cleanBranch = String(branch || '').trim();
     const cleanYear = String(year || '').trim();
-    const cleanSection = String(section || '').trim();
+    const cleanSection = String(section || '').trim().toUpperCase();
 
     if (isApprovalRequired && (!cleanDept || !cleanBranch || !cleanYear || !cleanSection)) {
       throw new Error(
-        'Department, Branch, Year, and Section are required for events subject to admin approval.'
+        'Course, Branch, Year, and Section are required for events subject to admin approval.'
       );
     }
 
-    const normEmail = normalizeEmail(email);
-    const normRoll = normalizeRollNumber(rollNumber);
+    if (cleanSection && !/^[A-Z]$/.test(cleanSection)) {
+      throw new Error('Section must be a single letter (A-Z).');
+    }
+
+    const normEmail = normalizeEmail(cleanEmail);
+    const normRoll = normalizeRollNumber(cleanRoll);
 
     // Check for existing registration by email OR roll number (matches Atlas unique indexes)
     const existing = await EventRegistration.findOne({
@@ -118,7 +136,8 @@ export const registrationService = {
       // If still pending Meetup confirmation, refresh details & continuation session
       const continuationToken = crypto.randomBytes(32).toString('hex');
       const tokenHash = crypto.createHash('sha256').update(continuationToken).digest('hex');
-      existing.participantName = participantName.trim();
+      existing.participantName = cleanName;
+      if (cleanPhone) existing.phone = cleanPhone;
       if (cleanDept) existing.department = cleanDept;
       if (cleanBranch) existing.branch = cleanBranch;
       if (cleanYear) existing.year = cleanYear;
@@ -148,10 +167,11 @@ export const registrationService = {
 
     const registration = await EventRegistration.create({
       eventId: event._id,
-      participantName: participantName.trim(),
-      email: email.trim(),
+      participantName: cleanName,
+      email: cleanEmail,
       normalizedEmail: normEmail,
-      rollNumber: rollNumber.trim(),
+      phone: cleanPhone,
+      rollNumber: cleanRoll,
       normalizedRollNumber: normRoll,
       department: cleanDept,
       branch: cleanBranch,

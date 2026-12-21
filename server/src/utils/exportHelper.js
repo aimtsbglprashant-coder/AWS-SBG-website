@@ -1,10 +1,56 @@
 import ExcelJS from 'exceljs';
 
+const ISO_TIMESTAMP_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const istFormatter = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: true
+});
+
+const normalizeHeaderName = (header) => {
+  const str = String(header ?? '').trim();
+  if (/^department(\s+name)?$/i.test(str)) {
+    return 'Course';
+  }
+  return str;
+};
+
+const formatValueIfTimestamp = (value) => {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return `${istFormatter.format(value)} IST`;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (ISO_TIMESTAMP_REGEX.test(trimmed)) {
+      const parsed = new Date(trimmed);
+      if (!Number.isNaN(parsed.getTime())) {
+        return `${istFormatter.format(parsed)} IST`;
+      }
+    }
+  }
+  return value;
+};
+
+const normalizeTextValue = (value, { stripLeadingAt = false } = {}) => {
+  const formatted = formatValueIfTimestamp(value);
+  let str = String(formatted ?? '').replace(/\r\n|\r|\n/g, ' ').trim();
+  if (stripLeadingAt) {
+    str = str.replace(/^@+/, '').trim();
+  }
+  return str;
+};
+
 const escapeCsvCell = (value) => {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return String(value);
   }
-  let str = String(value ?? '').replace(/\r\n|\r|\n/g, ' ');
+  let str = normalizeTextValue(value);
   if (/^[=+\-@\t\r]/.test(str)) {
     str = `'${str}`;
   }
@@ -12,7 +58,7 @@ const escapeCsvCell = (value) => {
 };
 
 const formatTextForExcelCsv = (value) => {
-  const clean = String(value ?? '').replace(/\r\n|\r|\n/g, ' ').trim();
+  const clean = normalizeTextValue(value, { stripLeadingAt: true });
   if (!clean) return '""';
   if (clean.length > 255) {
     return escapeCsvCell(clean);
@@ -38,6 +84,7 @@ export const sendTabularExport = async (
 
   const format = String(req.query?.format || 'csv').toLowerCase();
   const textColSet = new Set(textCols);
+  const normalizedHeaders = headers.map(normalizeHeaderName);
 
   if (format === 'xlsx') {
     const workbook = new ExcelJS.Workbook();
@@ -50,15 +97,15 @@ export const sendTabularExport = async (
     const sheet = workbook.addWorksheet(safeSheetName);
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
 
-    const headerRow = sheet.addRow(headers);
+    const headerRow = sheet.addRow(normalizedHeaders);
     headerRow.font = { bold: true };
 
     for (const row of rows) {
-      const normalizedRow = headers.map((_, colIdx) => {
-        const val = row[colIdx];
+      const normalizedRow = normalizedHeaders.map((_, colIdx) => {
         if (textColSet.has(colIdx)) {
-          return val == null ? '' : String(val).replace(/\r\n|\r|\n/g, ' ').trim();
+          return normalizeTextValue(row[colIdx], { stripLeadingAt: true });
         }
+        const val = formatValueIfTimestamp(row[colIdx]);
         if (typeof val === 'number' && Number.isFinite(val)) {
           return val;
         }
@@ -71,14 +118,17 @@ export const sendTabularExport = async (
       }
     }
 
-    headers.forEach((header, colIdx) => {
+    normalizedHeaders.forEach((header, colIdx) => {
       const col = sheet.getColumn(colIdx + 1);
       if (textColSet.has(colIdx)) {
         col.numFmt = '@';
       }
       let maxLen = String(header ?? '').length;
       for (const row of rows) {
-        const len = String(row[colIdx] ?? '').length;
+        const cellVal = textColSet.has(colIdx)
+          ? normalizeTextValue(row[colIdx], { stripLeadingAt: true })
+          : formatValueIfTimestamp(row[colIdx]);
+        const len = String(cellVal ?? '').length;
         if (len > maxLen) maxLen = len;
       }
       col.width = Math.min(Math.max(maxLen + 3, 14), 45);
@@ -95,9 +145,9 @@ export const sendTabularExport = async (
   }
 
   // Default: Excel-safe UTF-8 CSV (BOM + CRLF + ="..." text lock)
-  const csvLines = [headers.map(escapeCsvCell).join(',')];
+  const csvLines = [normalizedHeaders.map(escapeCsvCell).join(',')];
   for (const row of rows) {
-    const line = headers
+    const line = normalizedHeaders
       .map((_, colIdx) =>
         textColSet.has(colIdx) ? formatTextForExcelCsv(row[colIdx]) : escapeCsvCell(row[colIdx])
       )

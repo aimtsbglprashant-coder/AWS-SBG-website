@@ -1,7 +1,22 @@
 import React, { useState } from 'react';
-import { Mail, MapPin, Send, CheckCircle2, AlertCircle, Building2, Terminal, MessageCircle, Linkedin, Instagram, Calendar, ArrowUpRight, Sparkles } from 'lucide-react';
+import {
+  Mail,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  Building2,
+  MessageCircle,
+  Linkedin,
+  Instagram,
+  Calendar,
+  ArrowUpRight,
+  Sparkles
+} from 'lucide-react';
 import api from '../api/axios';
 import { SectionHeading } from '../components/common/grid/SectionHeading';
+
+const CONTACT_EMAIL = 'aimtsbglprashant@gmail.com';
+const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT_EMAIL)}`;
 
 export const Contact = () => {
   const [formData, setFormData] = useState({
@@ -32,7 +47,10 @@ export const Contact = () => {
       setErrorMsg('');
       const res = await api.post('/api/contact', formData);
       if (res.data?.success) {
-        setSuccessMsg(res.data.message || 'Message submitted. Our community leads will respond via email shortly.');
+        setSuccessMsg(
+          res.data.message ||
+            'Message submitted. Our community leads will respond via email shortly.'
+        );
         setFormData({
           name: '',
           email: '',
@@ -44,7 +62,9 @@ export const Contact = () => {
         setErrorMsg(res.data?.message || 'Failed to send inquiry.');
       }
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Failed to submit contact message. Please try again.');
+      setErrorMsg(
+        err.response?.data?.message || 'Failed to submit contact message. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -52,7 +72,6 @@ export const Contact = () => {
 
   return (
     <div className="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 bg-grid-subtle">
-      
       {/* Header */}
       <SectionHeading
         badge="Direct Transmission"
@@ -63,7 +82,6 @@ export const Contact = () => {
 
       {/* Minimal Dark Split Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-        
         {/* Left Side: Contact Info & Institutional Details (Col 1-5) */}
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6">
@@ -80,19 +98,26 @@ export const Contact = () => {
             </div>
 
             <div className="pt-4 border-t border-white/10 space-y-3 font-sans text-xs text-text-secondary">
-              <div className="flex items-center gap-2.5 text-white">
-                <Mail className="w-4 h-4 text-[#A855F7]" />
-                <span>aws.sbg@ambalika.co.in</span>
-              </div>
+              <a
+                href={GMAIL_COMPOSE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 text-white hover:text-[#C084FC] underline-offset-4 hover:underline transition-colors"
+              >
+                <Mail className="w-4 h-4 text-[#A855F7] shrink-0" />
+                <span>{CONTACT_EMAIL}</span>
+              </a>
               <div className="flex items-center gap-2.5">
-                <Building2 className="w-4 h-4 text-[#EC45E8]" />
+                <Building2 className="w-4 h-4 text-[#EC45E8] shrink-0" />
                 <span>AIMT main campus labs</span>
               </div>
             </div>
 
             <div className="p-4 bg-[#11151D] border border-white/10 space-y-1 font-sans text-xs">
               <div className="text-white font-semibold">Response SLA</div>
-              <p className="text-xs text-text-muted">Inquiries are reviewed by the Student Builder Group executive leads within 24–48 hours.</p>
+              <p className="text-xs text-text-muted">
+                Inquiries are reviewed by the Student Builder Group executive leads within 24–48 hours.
+              </p>
             </div>
           </div>
 
@@ -200,7 +225,6 @@ export const Contact = () => {
         {/* Right Side: Contact Form (Col 6-12) */}
         <div className="lg:col-span-7">
           <div className="bg-[#1B2230] border border-white/15 p-6 sm:p-8 space-y-6">
-            
             <div className="border-b border-white/10 pb-4">
               <span className="font-sans text-xs text-[#A855F7] font-semibold">
                 Transmission form
@@ -310,12 +334,9 @@ export const Contact = () => {
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>
-
           </div>
         </div>
-
       </div>
-
     </div>
   );
 };

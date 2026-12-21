@@ -51,9 +51,15 @@ const formatEventTimeRange = (startTime, endTime) => {
   const start = (startTime || '').trim();
   const end = (endTime || '').trim();
   if (!start && !end) return 'TBD';
-  // Prevent double-appending when startTime already holds a full range
-  if (start && /\s[-–—to]+\s/i.test(start)) return start;
-  return `${start || 'TBD'} - ${end || 'TBD'}`;
+  if (start && (/\s[-–—to]+\s/i.test(start) || /\d\s*[-–—]\s*\d/.test(start))) {
+    return start;
+  }
+  return end ? `${start || 'TBD'} - ${end}` : start || 'TBD';
+};
+
+const sanitizeSingleSection = (rawValue) => {
+  const match = String(rawValue || '').toUpperCase().match(/[A-Z]/);
+  return match ? match[0] : '';
 };
 
 const normalizeEventSpeakers = (event) => {
@@ -105,6 +111,7 @@ export const EventDetail = () => {
   const [regStep, setRegStep] = useState(1);
   const [participantName, setParticipantName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [rollNumber, setRollNumber] = useState('');
   const [department, setDepartment] = useState('');
   const [branch, setBranch] = useState('');
@@ -155,11 +162,12 @@ export const EventDetail = () => {
           registrationId: statusRes.data.registrationId || sessionCandidate.registrationId,
           participantName: statusRes.data.participantName || sessionCandidate.participantName,
           email: statusRes.data.email || sessionCandidate.email,
+          phone: statusRes.data.phone ?? sessionCandidate.phone ?? '',
           rollNumber: statusRes.data.rollNumber || sessionCandidate.rollNumber,
           department: statusRes.data.department ?? sessionCandidate.department ?? '',
           branch: statusRes.data.branch ?? sessionCandidate.branch ?? '',
           year: statusRes.data.year ?? sessionCandidate.year ?? '',
-          section: statusRes.data.section ?? sessionCandidate.section ?? '',
+          section: sanitizeSingleSection(statusRes.data.section ?? sessionCandidate.section ?? ''),
           status: nextStatus
         };
 
@@ -282,17 +290,35 @@ export const EventDetail = () => {
     setRegError('');
 
     const isApprovalMode = event?.registrationMode === 'approval_required';
+    const cleanPhone = phone.replace(/\D/g, '').trim();
+    const rollDigits = rollNumber.replace(/\D/g, '').trim();
+    const cleanSection = sanitizeSingleSection(section);
 
-    if (!participantName.trim() || !email.trim() || !rollNumber.trim()) {
-      setRegError('All fields (Full Name, Email, College Roll Number) are required.');
+    if (!participantName.trim() || !email.trim() || !cleanPhone || !rollDigits) {
+      setRegError('Full Name, Email, Phone Number, and College Roll Number are required.');
+      return;
+    }
+
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      setRegError('Phone number must be a valid 10-digit number.');
+      return;
+    }
+
+    if (!/^\d{13}$/.test(rollDigits)) {
+      setRegError('College roll number must be exactly 13 digits.');
       return;
     }
 
     if (
       isApprovalMode &&
-      (!department.trim() || !branch.trim() || !year.trim() || !section.trim())
+      (!department.trim() || !branch.trim() || !year.trim() || !cleanSection)
     ) {
-      setRegError('Department, Branch, Year, and Section are required for this event.');
+      setRegError('Course, Branch, Year, and Section are required for this event.');
+      return;
+    }
+
+    if (isApprovalMode && !/^[A-Z]$/.test(cleanSection)) {
+      setRegError('Section must be a single letter (e.g. A, B, C).');
       return;
     }
 
@@ -301,13 +327,14 @@ export const EventDetail = () => {
       const payload = {
         participantName: participantName.trim(),
         email: email.trim(),
-        rollNumber: rollNumber.trim(),
+        phone: cleanPhone,
+        rollNumber: rollDigits,
         ...(isApprovalMode
           ? {
               department: department.trim(),
               branch: branch.trim(),
               year: year.trim(),
-              section: section.trim()
+              section: cleanSection
             }
           : {})
       };
@@ -321,11 +348,12 @@ export const EventDetail = () => {
           meetupUrl: res.data.meetupUrl,
           participantName: participantName.trim(),
           email: email.trim(),
-          rollNumber: rollNumber.trim(),
+          phone: cleanPhone,
+          rollNumber: rollDigits,
           department: department.trim(),
           branch: branch.trim(),
           year: year.trim(),
-          section: section.trim(),
+          section: cleanSection,
           status: 'PENDING_MEETUP_CONFIRMATION'
         };
 
@@ -339,7 +367,7 @@ export const EventDetail = () => {
         try {
           const synced = await syncRegistrationStatus(
             event._id,
-            { email: email.trim(), rollNumber: rollNumber.trim() },
+            { email: email.trim(), rollNumber: rollDigits },
             { silent: false }
           );
           if (synced?.registrationStatus === 'REJECTED' || synced?.registrationStatus === 'CANCELLED') {
@@ -789,8 +817,8 @@ export const EventDetail = () => {
                   <span className="text-[#A855F7] font-bold">01.</span>
                   <span>
                     {isApprovalRequired
-                      ? 'Submit full name, email, roll no & academic details'
-                      : 'Enter AIMT roll number & details'}
+                      ? 'Submit full name, email, phone, roll no & academic details'
+                      : 'Enter AIMT roll number, phone & details'}
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -967,14 +995,38 @@ export const EventDetail = () => {
 
                 <div>
                   <label className="block text-xs font-medium text-text-secondary mb-1">
+                    Phone number <span className="text-[#A855F7]">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    name="event-phone"
+                    autoComplete="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="\d{10}"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="e.g. 9876543210"
+                    className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-text-secondary mb-1">
                     College roll number <span className="text-[#A855F7]">*</span>
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={13}
+                    pattern="\d{13}"
                     required
                     value={rollNumber}
-                    onChange={(e) => setRollNumber(e.target.value)}
-                    placeholder="e.g. 210123010001"
+                    onChange={(e) =>
+                      setRollNumber(e.target.value.replace(/\D/g, '').slice(0, 13))
+                    }
+                    placeholder="e.g. 2101230100001"
                     className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
                   />
                   <p className="text-xs text-text-muted mt-1">Used to verify and issue your CertifyHub e-certificate.</p>
@@ -984,7 +1036,7 @@ export const EventDetail = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
                       <label className="block text-xs font-medium text-text-secondary mb-1">
-                        Department <span className="text-[#A855F7]">*</span>
+                        Course <span className="text-[#A855F7]">*</span>
                       </label>
                       <input
                         type="text"
@@ -1034,11 +1086,36 @@ export const EventDetail = () => {
                       </label>
                       <input
                         type="text"
+                        name="event-section-code"
+                        autoComplete="new-password"
+                        data-form-type="other"
+                        maxLength={1}
+                        pattern="[A-Za-z]"
                         required
                         value={section}
-                        onChange={(e) => setSection(e.target.value)}
-                        placeholder="e.g. A, B, C"
-                        className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                        readOnly={!showRegModal}
+                        onFocus={(e) => {
+                          e.currentTarget.readOnly = false;
+                        }}
+                        onKeyDown={(e) => {
+                          if (
+                            e.key.length === 1 &&
+                            !e.ctrlKey &&
+                            !e.metaKey &&
+                            !e.altKey &&
+                            !/^[a-zA-Z]$/.test(e.key)
+                          ) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onPaste={(e) => {
+                          e.preventDefault();
+                          const pasted = e.clipboardData?.getData('text') || '';
+                          setSection(sanitizeSingleSection(pasted));
+                        }}
+                        onChange={(e) => setSection(sanitizeSingleSection(e.target.value))}
+                        placeholder="e.g. A"
+                        className="w-full px-3 py-2 text-sm bg-[#11151D] border border-white/15 text-white uppercase focus:outline-none focus:border-[#A855F7]"
                       />
                     </div>
                   </div>
@@ -1068,7 +1145,7 @@ export const EventDetail = () => {
                 <div className="p-4 bg-[#11151D] border border-white/10 space-y-2">
                   <p className="text-white font-bold">Official Meetup confirmation required</p>
                   <p className="text-text-secondary leading-relaxed">
-                    To maintain AWS Student Builder Group community compliance, please RSVP on our official Meetup session page:
+                    To maintain AWS Student Builder Group community compliance, please RSVP on our official Meetup session page using the <strong>exact same name, email, and roll number</strong> you entered in Step 1. If your Meetup details do not match, admins will not approve your registration and you will need to complete Step 2 again.
                   </p>
                   <a
                     href={regSession?.meetupUrl || event.meetupRegistrationUrl}
@@ -1135,6 +1212,12 @@ export const EventDetail = () => {
                         <span className="text-text-muted">Applicant:</span>{' '}
                         <span className="text-white">{participantName || regSession?.participantName}</span>
                       </div>
+                      {(phone || regSession?.phone) && (
+                        <div>
+                          <span className="text-text-muted">Phone:</span>{' '}
+                          <span className="text-white">{phone || regSession?.phone}</span>
+                        </div>
+                      )}
                       <div>
                         <span className="text-text-muted">Roll no:</span>{' '}
                         <span className="text-white">{rollNumber || regSession?.rollNumber}</span>
@@ -1147,7 +1230,9 @@ export const EventDetail = () => {
                               department || regSession?.department,
                               branch || regSession?.branch,
                               year || regSession?.year,
-                              (section || regSession?.section) ? `Sec ${section || regSession?.section}` : ''
+                              (section || regSession?.section)
+                                ? `Sec ${sanitizeSingleSection(section || regSession?.section)}`
+                                : ''
                             ]
                               .filter(Boolean)
                               .join(' • ')}
