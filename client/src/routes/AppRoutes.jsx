@@ -32,6 +32,7 @@ const AdminOverview = lazy(() => import('../pages/admin/AdminOverview'));
 const AdminEvents = lazy(() => import('../pages/admin/AdminEvents'));
 const AdminRegistrations = lazy(() => import('../pages/admin/AdminRegistrations'));
 const AdminAttendance = lazy(() => import('../pages/admin/AdminAttendance'));
+const AdminRefreshment = lazy(() => import('../pages/admin/AdminRefreshment'));
 const AdminCertifications = lazy(() => import('../pages/admin/AdminCertifications'));
 const AdminQuizzes = lazy(() => import('../pages/admin/AdminQuizzes'));
 const AdminQuizEditor = lazy(() => import('../pages/admin/AdminQuizEditor'));
@@ -160,6 +161,7 @@ export const AppRoutes = () => {
             <Route path="events" element={<AdminEvents />} />
             <Route path="registrations" element={<AdminRegistrations />} />
             <Route path="attendance" element={<AdminAttendance />} />
+            <Route path="refreshment" element={<AdminRefreshment />} />
             <Route path="certifications" element={<AdminCertifications />} />
             <Route path="quizzes" element={<AdminQuizzes />} />
             <Route path="quizzes/:id" element={<AdminQuizEditor />} />
