@@ -7,6 +7,7 @@ export const CLOUDINARY_FOLDER_MAP = Object.freeze({
   team: 'aws-sbg/team',
   faculty: 'aws-sbg/faculty',
   events: 'aws-sbg/events',
+  speakers: 'aws-sbg/speakers',
   achievements: 'aws-sbg/achievements',
   banners: 'aws-sbg/banners'
 });
@@ -63,7 +64,7 @@ export const resolveAllowedFolder = (folderInput) => {
     return normalized;
   }
   throw createValidationError(
-    'Invalid upload folder. Allowed targets: team, faculty, events, achievements, banners.'
+    'Invalid upload folder. Allowed targets: team, faculty, events, speakers, achievements, banners.'
   );
 };
 

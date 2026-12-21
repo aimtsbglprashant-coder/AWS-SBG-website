@@ -9,7 +9,6 @@ import {
   ExternalLink,
   CheckCircle2,
   AlertCircle,
-  Award,
   Check,
   QrCode
 } from 'lucide-react';
@@ -46,6 +45,15 @@ const clearStoredRegSession = (eventId) => {
   const key = getRegStorageKey(eventId);
   sessionStorage.removeItem(key);
   localStorage.removeItem(key);
+};
+
+const formatEventTimeRange = (startTime, endTime) => {
+  const start = (startTime || '').trim();
+  const end = (endTime || '').trim();
+  if (!start && !end) return 'TBD';
+  // Prevent double-appending when startTime already holds a full range
+  if (start && /\s[-–—to]+\s/i.test(start)) return start;
+  return `${start || 'TBD'} - ${end || 'TBD'}`;
 };
 
 const normalizeEventSpeakers = (event) => {
@@ -229,7 +237,7 @@ export const EventDetail = () => {
             setRegStep(1);
           }
         }
-      } catch (err) {
+      } catch {
         setErrorMsg('Failed to retrieve event information.');
       } finally {
         setLoading(false);
@@ -522,7 +530,7 @@ export const EventDetail = () => {
               </div>
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-[#EC45E8]" />
-                <span>{event.startTime || 'TBD'} - {event.endTime || 'TBD'}</span>
+                <span>{formatEventTimeRange(event.startTime, event.endTime)}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <MapPin className="w-4 h-4 text-[#FF9800]" />
@@ -1157,33 +1165,11 @@ export const EventDetail = () => {
                     <div className="w-12 h-12 bg-[#A855F7]/20 border border-[#A855F7] flex items-center justify-center mx-auto">
                       <CheckCircle2 className="w-6 h-6 text-[#A855F7]" />
                     </div>
-
-                    <h4 className="font-display text-lg font-bold text-white">You're registered!</h4>
-                    <p className="text-xs text-text-secondary leading-relaxed">
-                      Your seat for <strong>{event.title}</strong> is confirmed. Show this unique event QR pass at check-in so organizers can mark your verified attendance.
-                    </p>
-
-                    {regPass ? (
-                      <div className="text-left">
-                        <EventQrPassCard pass={regPass} />
-                      </div>
-                    ) : (
-                      <div className="p-3 bg-[#11151D] border border-white/15 text-left text-xs space-y-1">
-                        <div><span className="text-text-muted">Attendee:</span> {participantName || regSession?.participantName}</div>
-                        <div><span className="text-text-muted">Roll no:</span> {rollNumber || regSession?.rollNumber}</div>
-                        <div><span className="text-text-muted">Format:</span> {event.eventMode}</div>
-                      </div>
-                    )}
+                    <h4 className="font-display text-lg font-bold text-white">
+                      Registration confirmed
+                    </h4>
                   </>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => setShowRegModal(false)}
-                  className="btn-primary w-full justify-center py-2.5 text-sm"
-                >
-                  Done
-                </button>
               </div>
             )}
           </div>
@@ -1192,5 +1178,4 @@ export const EventDetail = () => {
     </div>
   );
 };
-
 export default EventDetail;
