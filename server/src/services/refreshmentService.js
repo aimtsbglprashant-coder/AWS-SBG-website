@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { EventRegistration } from '../models/EventRegistration.js';
 import { Attendance } from '../models/Attendance.js';
 import { Refreshment } from '../models/Refreshment.js';
+import { Admin } from '../models/Admin.js';
 
 function extractToken(rawInput = '') {
   const trimmed = String(rawInput || '').trim();
@@ -212,7 +213,9 @@ export const refreshmentService = {
   },
 
   async getSummary(eventId) {
-    const regFilter = eventId ? { eventId, registrationStatus: 'PARTICIPANT_CONFIRMED' } : { registrationStatus: 'PARTICIPANT_CONFIRMED' };
+    const regFilter = eventId
+      ? { eventId, registrationStatus: 'PARTICIPANT_CONFIRMED' }
+      : { registrationStatus: 'PARTICIPANT_CONFIRMED' };
     const [approvedRegs, attendanceCount, refreshments] = await Promise.all([
       EventRegistration.find(regFilter).select('_id attendanceStatus').lean(),
       Attendance.countDocuments(eventId ? { eventId } : {}),
@@ -233,13 +236,32 @@ export const refreshmentService = {
   },
 
   async getHistory(eventId) {
-    const filter = eventId ? { eventId, refreshmentStatus: 'RECEIVED' } : { refreshmentStatus: 'RECEIVED' };
+    const filter = eventId
+      ? { eventId, refreshmentStatus: 'RECEIVED' }
+      : { refreshmentStatus: 'RECEIVED' };
+
     const rows = await Refreshment.find(filter)
       .sort({ receivedAt: -1 })
       .limit(200)
       .populate('registrationId', 'participantName fullName rollNumber email')
-      .populate('verifiedBy', 'name email')
       .lean();
+
+    const adminIds = [
+      ...new Set(
+        rows
+          .map((r) => r.verifiedBy)
+          .filter(Boolean)
+          .map((id) => String(id))
+      )
+    ];
+
+    const admins = adminIds.length
+      ? await Admin.find({ _id: { $in: adminIds } }).select('name fullName email').lean()
+      : [];
+
+    const adminMap = new Map(
+      admins.map((a) => [String(a._id), a.name || a.fullName || a.email || 'Admin'])
+    );
 
     return rows.map((r) => ({
       id: r._id,
@@ -248,7 +270,7 @@ export const refreshmentService = {
       rollNumber: r.registrationId?.rollNumber || '',
       status: r.refreshmentStatus,
       receivedAt: r.receivedAt,
-      verifiedBy: r.verifiedBy?.name || r.verifiedBy?.email || String(r.verifiedBy || ''),
+      verifiedBy: r.verifiedBy ? adminMap.get(String(r.verifiedBy)) || String(r.verifiedBy) : '',
       duplicateAttempts: r.duplicateAttempts || 0
     }));
   },

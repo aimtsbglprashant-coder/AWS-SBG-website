@@ -7,7 +7,7 @@ const auditEntrySchema = new mongoose.Schema(
       enum: ['ISSUED', 'DUPLICATE_BLOCKED', 'ADMIN_OVERRIDE'],
       required: true
     },
-    adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },
     reason: { type: String, default: '' },
     at: { type: Date, default: Date.now }
   },
@@ -30,7 +30,7 @@ const refreshmentSchema = new mongoose.Schema(
       index: true
     },
     receivedAt: { type: Date, default: null },
-    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },
     duplicateAttempts: { type: Number, default: 0 },
     auditLogs: { type: [auditEntrySchema], default: [] }
   },

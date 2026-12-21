@@ -12,17 +12,19 @@ import {
 import api from '../../api/axios';
 import { AdminQrScanner } from '../../components/admin/AdminQrScanner';
 
+const EMPTY_SUMMARY = {
+  eligibleCount: 0,
+  distributedCount: 0,
+  pendingCount: 0,
+  duplicateAttempts: 0
+};
+
 export const AdminRefreshment = () => {
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState('');
   const [qrInput, setQrInput] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [summary, setSummary] = useState({
-    eligibleCount: 0,
-    distributedCount: 0,
-    pendingCount: 0,
-    duplicateAttempts: 0
-  });
+  const [summary, setSummary] = useState(EMPTY_SUMMARY);
   const [history, setHistory] = useState([]);
   const [scanResult, setScanResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -30,15 +32,24 @@ export const AdminRefreshment = () => {
   const [error, setError] = useState('');
 
   const loadDashboard = async (targetEventId = eventId) => {
+    setError('');
+    if (!targetEventId) {
+      setSummary(EMPTY_SUMMARY);
+      setHistory([]);
+      return;
+    }
+
     try {
-      const params = targetEventId ? { eventId: targetEventId } : {};
+      const params = { eventId: targetEventId };
       const [sumRes, histRes] = await Promise.all([
         api.get('/api/refreshment/summary', { params }),
         api.get('/api/refreshment/history', { params })
       ]);
-      if (sumRes.data?.data) setSummary(sumRes.data.data);
-      if (Array.isArray(histRes.data?.data)) setHistory(histRes.data.data);
+      setSummary(sumRes.data?.data || EMPTY_SUMMARY);
+      setHistory(Array.isArray(histRes.data?.data) ? histRes.data.data : []);
     } catch (err) {
+      setSummary(EMPTY_SUMMARY);
+      setHistory([]);
       setError(err.response?.data?.message || 'Failed to load refreshment dashboard.');
     }
   };
@@ -50,7 +61,6 @@ export const AdminRefreshment = () => {
         setEvents(list);
       })
       .catch(() => {});
-    loadDashboard('');
   }, []);
 
   const verifyQrToken = async (rawToken) => {
@@ -131,12 +141,14 @@ export const AdminRefreshment = () => {
           <select
             value={eventId}
             onChange={(e) => {
-              setEventId(e.target.value);
-              loadDashboard(e.target.value);
+              const nextId = e.target.value;
+              setEventId(nextId);
+              setScanResult(null);
+              loadDashboard(nextId);
             }}
             className="bg-[#1B2230] border border-white/15 text-white text-sm px-3 py-2"
           >
-            <option value="">All events</option>
+            <option value="">No event selected</option>
             {events.map((ev) => (
               <option key={ev._id} value={ev._id}>{ev.title}</option>
             ))}
@@ -144,7 +156,8 @@ export const AdminRefreshment = () => {
           <button
             type="button"
             onClick={() => loadDashboard(eventId)}
-            className="btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+            disabled={!eventId}
+            className="btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Sync</span>
@@ -282,7 +295,9 @@ export const AdminRefreshment = () => {
             ))}
             {history.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-4 text-center text-text-muted">No refreshments issued yet.</td>
+                <td colSpan={5} className="p-4 text-center text-text-muted">
+                  {eventId ? 'No refreshments issued yet.' : 'Select an event to view refreshment metrics and history.'}
+                </td>
               </tr>
             )}
           </tbody>
