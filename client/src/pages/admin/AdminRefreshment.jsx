@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Coffee,
   CheckCircle2,
@@ -19,6 +19,9 @@ const EMPTY_SUMMARY = {
   duplicateAttempts: 0
 };
 
+const AUTO_SYNC_INTERVAL_MS = 12000;
+const ERROR_BACKOFF_MS = 25000;
+
 export const AdminRefreshment = () => {
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState('');
@@ -31,41 +34,118 @@ export const AdminRefreshment = () => {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
 
-  const loadDashboard = async (targetEventId = eventId) => {
-    setError('');
-    if (!targetEventId) {
-      setSummary(EMPTY_SUMMARY);
-      setHistory([]);
-      return;
-    }
+  const mountedRef = useRef(true);
+  const loadInFlightRef = useRef(false);
+  const mutationInFlightRef = useRef(false);
+  const backoffUntilRef = useRef(0);
 
-    try {
-      const params = { eventId: targetEventId };
-      const [sumRes, histRes] = await Promise.all([
-        api.get('/api/refreshment/summary', { params }),
-        api.get('/api/refreshment/history', { params })
-      ]);
-      setSummary(sumRes.data?.data || EMPTY_SUMMARY);
-      setHistory(Array.isArray(histRes.data?.data) ? histRes.data.data : []);
-    } catch (err) {
-      setSummary(EMPTY_SUMMARY);
-      setHistory([]);
-      setError(err.response?.data?.message || 'Failed to load refreshment dashboard.');
-    }
-  };
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const loadDashboard = useCallback(
+    async (targetEventId = eventId, { silent = false, fromAutoSync = false } = {}) => {
+      if (!targetEventId) {
+        if (mountedRef.current) {
+          if (!fromAutoSync) setError('');
+          setSummary(EMPTY_SUMMARY);
+          setHistory([]);
+        }
+        return;
+      }
+
+      if (loadInFlightRef.current) return;
+      if (fromAutoSync && (mutationInFlightRef.current || document.visibilityState === 'hidden')) {
+        return;
+      }
+
+      loadInFlightRef.current = true;
+      try {
+        if (!silent && mountedRef.current) {
+          setError('');
+        }
+        const params = { eventId: targetEventId };
+        const [sumRes, histRes] = await Promise.all([
+          api.get('/api/refreshment/summary', { params }),
+          api.get('/api/refreshment/history', { params })
+        ]);
+        if (!mountedRef.current) return;
+        setSummary(sumRes.data?.data || EMPTY_SUMMARY);
+        setHistory(Array.isArray(histRes.data?.data) ? histRes.data.data : []);
+        backoffUntilRef.current = 0;
+      } catch (err) {
+        if (!mountedRef.current) return;
+        if (fromAutoSync) {
+          backoffUntilRef.current = Date.now() + ERROR_BACKOFF_MS;
+        } else {
+          setSummary(EMPTY_SUMMARY);
+          setHistory([]);
+          setError(err.response?.data?.message || 'Failed to load refreshment dashboard.');
+        }
+      } finally {
+        loadInFlightRef.current = false;
+      }
+    },
+    [eventId]
+  );
 
   useEffect(() => {
     api.get('/api/events/admin/all')
       .then((res) => {
+        if (!mountedRef.current) return;
         const list = res.data?.events || res.data?.data || [];
         setEvents(list);
       })
       .catch(() => {});
   }, []);
 
+  // Silent live sync for refreshment desk (skips while scanning, typing, confirming, or hidden)
+  useEffect(() => {
+    if (!eventId) return;
+
+    const runAutoSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (
+        scannerOpen ||
+        loading ||
+        confirming ||
+        mutationInFlightRef.current ||
+        loadInFlightRef.current
+      ) {
+        return;
+      }
+      if (Date.now() < backoffUntilRef.current) return;
+
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+        return;
+      }
+
+      loadDashboard(eventId, { silent: true, fromAutoSync: true });
+    };
+
+    const timer = setInterval(runAutoSync, AUTO_SYNC_INTERVAL_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        runAutoSync();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [eventId, scannerOpen, loading, confirming, loadDashboard]);
+
   const verifyQrToken = async (rawToken) => {
     const token = String(rawToken || '').trim();
     if (!token) return;
+    mutationInFlightRef.current = true;
     setQrInput(token);
     setLoading(true);
     setError('');
@@ -74,13 +154,20 @@ export const AdminRefreshment = () => {
         qrToken: token,
         eventId: eventId || undefined
       });
-      setScanResult(res.data);
+      if (mountedRef.current) {
+        setScanResult(res.data);
+      }
     } catch (err) {
       const payload = err.response?.data;
-      setScanResult(payload || null);
-      setError(payload?.message || 'VERIFICATION FAILED – RETRY');
+      if (mountedRef.current) {
+        setScanResult(payload || null);
+        setError(payload?.message || 'VERIFICATION FAILED – RETRY');
+      }
     } finally {
-      setLoading(false);
+      mutationInFlightRef.current = false;
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -91,6 +178,7 @@ export const AdminRefreshment = () => {
 
   const handleConfirm = async () => {
     if (!scanResult?.participant?.registrationId) return;
+    mutationInFlightRef.current = true;
     setConfirming(true);
     setError('');
     try {
@@ -98,6 +186,7 @@ export const AdminRefreshment = () => {
         registrationId: scanResult.participant.registrationId,
         eventId: eventId || undefined
       });
+      if (!mountedRef.current) return;
       setScanResult((prev) => ({
         ...prev,
         eligible: false,
@@ -109,14 +198,20 @@ export const AdminRefreshment = () => {
           receivedAt: res.data?.participant?.receivedAt || new Date().toISOString()
         }
       }));
-      await loadDashboard(eventId);
+      backoffUntilRef.current = 0;
+      await loadDashboard(eventId, { silent: true });
     } catch (err) {
       const payload = err.response?.data;
-      setScanResult((prev) => (prev ? { ...prev, eligible: false, ...(payload || {}) } : payload || null));
-      setError(payload?.message || 'VERIFICATION FAILED – RETRY');
-      await loadDashboard(eventId);
+      if (mountedRef.current) {
+        setScanResult((prev) => (prev ? { ...prev, eligible: false, ...(payload || {}) } : payload || null));
+        setError(payload?.message || 'VERIFICATION FAILED – RETRY');
+      }
+      await loadDashboard(eventId, { silent: true });
     } finally {
-      setConfirming(false);
+      mutationInFlightRef.current = false;
+      if (mountedRef.current) {
+        setConfirming(false);
+      }
     }
   };
 

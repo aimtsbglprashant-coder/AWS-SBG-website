@@ -19,6 +19,9 @@ import {
 } from 'lucide-react';
 import api, { downloadAuthenticatedFile } from '../../api/axios';
 
+// Set to true whenever you want to show the CertifyHub tab/link again
+const SHOW_CERTIFYHUB_TAB = false;
+
 export const AdminOverview = () => {
   const [stats, setStats] = useState(null);
   const [activityLogs, setActivityLogs] = useState([]);
@@ -170,7 +173,13 @@ export const AdminOverview = () => {
             <span>Fast navigation actions</span>
           </h3>
 
-          <div className="grid grid-cols-2 gap-3 text-xs">
+          <div
+            className={
+              SHOW_CERTIFYHUB_TAB
+                ? 'grid grid-cols-2 gap-3 text-xs'
+                : 'grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs'
+            }
+          >
             <Link
               to="/admin/events"
               className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
@@ -187,13 +196,15 @@ export const AdminOverview = () => {
               <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
             </Link>
 
-            <Link
-              to="/admin/certifications"
-              className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
-            >
-              <span>Issue certificates</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
-            </Link>
+            {SHOW_CERTIFYHUB_TAB && (
+              <Link
+                to="/admin/certifications"
+                className="p-3 bg-[#11151D] border border-white/10 hover:border-[#A855F7] transition-colors flex items-center justify-between group"
+              >
+                <span>Issue certificates</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-[#A855F7]" />
+              </Link>
+            )}
 
             <Link
               to="/admin/team"

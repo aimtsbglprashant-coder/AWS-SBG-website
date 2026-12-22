@@ -41,6 +41,9 @@ const AdminAchievements = lazy(() => import('../pages/admin/AdminAchievements'))
 const AdminGallery = lazy(() => import('../pages/admin/AdminGallery'));
 const AdminMessages = lazy(() => import('../pages/admin/AdminMessages'));
 
+// Set to true whenever you want to re-enable the /admin/certifications route
+const SHOW_CERTIFYHUB_ROUTE = false;
+
 const RouteLoader = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 p-6">
     <div className="w-8 h-8 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
@@ -162,7 +165,14 @@ export const AppRoutes = () => {
             <Route path="registrations" element={<AdminRegistrations />} />
             <Route path="attendance" element={<AdminAttendance />} />
             <Route path="refreshment" element={<AdminRefreshment />} />
-            <Route path="certifications" element={<AdminCertifications />} />
+            <Route
+              path="certifications"
+              element={
+                SHOW_CERTIFYHUB_ROUTE
+                  ? <AdminCertifications />
+                  : <Navigate to="/admin" replace />
+              }
+            />
             <Route path="quizzes" element={<AdminQuizzes />} />
             <Route path="quizzes/:id" element={<AdminQuizEditor />} />
             <Route path="team" element={<AdminTeam />} />

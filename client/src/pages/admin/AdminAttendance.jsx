@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Users,
   CheckCircle2,
@@ -16,6 +16,9 @@ import {
 } from 'lucide-react';
 import api, { downloadAuthenticatedFile } from '../../api/axios';
 import { AdminQrScanner } from '../../components/admin/AdminQrScanner';
+
+const AUTO_SYNC_INTERVAL_MS = 12000;
+const ERROR_BACKOFF_MS = 25000;
 
 const formatRegistrationStatus = (status) => {
   switch (status) {
@@ -92,6 +95,18 @@ export const AdminAttendance = () => {
   });
   const [marking, setMarking] = useState(false);
 
+  const mountedRef = useRef(true);
+  const overviewInFlightRef = useRef(false);
+  const mutationInFlightRef = useRef(false);
+  const backoffUntilRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   // Debounce search input to avoid excessive backend queries while typing
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -103,10 +118,12 @@ export const AdminAttendance = () => {
 
   const fetchEvents = useCallback(async () => {
     try {
-      setLoadingEvents(true);
-      setError('');
+      if (mountedRef.current) {
+        setLoadingEvents(true);
+        setError('');
+      }
       const eventsRes = await api.get('/api/events/admin/all');
-      if (eventsRes.data?.success) {
+      if (eventsRes.data?.success && mountedRef.current) {
         const evs = eventsRes.data.events || [];
         setEvents(evs);
         if (evs.length > 0 && !selectedEventId) {
@@ -115,54 +132,81 @@ export const AdminAttendance = () => {
         }
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch events');
+      if (mountedRef.current) {
+        setError(err.response?.data?.message || 'Failed to fetch events');
+      }
     } finally {
-      setLoadingEvents(false);
+      if (mountedRef.current) {
+        setLoadingEvents(false);
+      }
     }
   }, [selectedEventId]);
 
-  const fetchOverview = useCallback(async () => {
-    if (!selectedEventId) return;
-    try {
-      setLoadingOverview(true);
-      setError('');
-      const params = new URLSearchParams({
-        eventId: selectedEventId,
-        status: statusFilter,
-        sort: sortOrder,
-        page: String(page),
-        limit: '25'
-      });
-      if (debouncedSearch) {
-        params.set('search', debouncedSearch);
+  const fetchOverview = useCallback(
+    async ({ silent = false, fromAutoSync = false } = {}) => {
+      if (!selectedEventId) return;
+      if (overviewInFlightRef.current) return;
+      if (fromAutoSync && (mutationInFlightRef.current || document.visibilityState === 'hidden')) {
+        return;
       }
 
-      const res = await api.get(`/api/attendance/admin/overview?${params.toString()}`);
-      if (res.data?.success) {
-        setRecords(res.data.records || []);
-        setStats(
-          res.data.stats || {
-            totalRegistered: 0,
-            totalAttended: 0,
-            totalAbsent: 0,
-            attendancePercentage: 0
-          }
-        );
-        setPagination(
-          res.data.pagination || {
-            total: 0,
-            page: 1,
-            pages: 1,
-            limit: 25
-          }
-        );
+      overviewInFlightRef.current = true;
+      try {
+        if (!silent && mountedRef.current) {
+          setLoadingOverview(true);
+        }
+        if (!fromAutoSync && mountedRef.current) {
+          setError('');
+        }
+
+        const params = new URLSearchParams({
+          eventId: selectedEventId,
+          status: statusFilter,
+          sort: sortOrder,
+          page: String(page),
+          limit: '25'
+        });
+        if (debouncedSearch) {
+          params.set('search', debouncedSearch);
+        }
+
+        const res = await api.get(`/api/attendance/admin/overview?${params.toString()}`);
+        if (res.data?.success && mountedRef.current) {
+          setRecords(res.data.records || []);
+          setStats(
+            res.data.stats || {
+              totalRegistered: 0,
+              totalAttended: 0,
+              totalAbsent: 0,
+              attendancePercentage: 0
+            }
+          );
+          setPagination(
+            res.data.pagination || {
+              total: 0,
+              page: 1,
+              pages: 1,
+              limit: 25
+            }
+          );
+        }
+        backoffUntilRef.current = 0;
+      } catch (err) {
+        if (!mountedRef.current) return;
+        if (fromAutoSync) {
+          backoffUntilRef.current = Date.now() + ERROR_BACKOFF_MS;
+        } else {
+          setError(err.response?.data?.message || 'Failed to fetch attendance overview');
+        }
+      } finally {
+        overviewInFlightRef.current = false;
+        if (!silent && mountedRef.current) {
+          setLoadingOverview(false);
+        }
       }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch attendance overview');
-    } finally {
-      setLoadingOverview(false);
-    }
-  }, [selectedEventId, statusFilter, sortOrder, page, debouncedSearch]);
+    },
+    [selectedEventId, statusFilter, sortOrder, page, debouncedSearch]
+  );
 
   useEffect(() => {
     fetchEvents();
@@ -176,6 +220,43 @@ export const AdminAttendance = () => {
     }
   }, [selectedEventId, events, fetchOverview]);
 
+  // Silent live sync for attendance desk (skips while modal open, typing, mutating, or hidden)
+  useEffect(() => {
+    if (!selectedEventId) return;
+
+    const runAutoSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (showManualModal || marking || mutationInFlightRef.current || overviewInFlightRef.current) {
+        return;
+      }
+      if (Date.now() < backoffUntilRef.current) return;
+
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+        return;
+      }
+      if (document.querySelector('[role="dialog"], [aria-modal="true"]')) {
+        return;
+      }
+
+      fetchOverview({ silent: true, fromAutoSync: true });
+    };
+
+    const timer = setInterval(runAutoSync, AUTO_SYNC_INTERVAL_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        runAutoSync();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [selectedEventId, showManualModal, marking, fetchOverview]);
+
   const handleManualMark = async (e) => {
     e.preventDefault();
     if (!manualForm.rollNumber.trim() || !manualForm.fullName.trim() || !manualForm.email.trim()) {
@@ -183,6 +264,7 @@ export const AdminAttendance = () => {
       return;
     }
 
+    mutationInFlightRef.current = true;
     setMarking(true);
     setError('');
     setSuccess('');
@@ -194,7 +276,7 @@ export const AdminAttendance = () => {
         email: manualForm.email.trim()
       });
 
-      if (res.data?.success) {
+      if (res.data?.success && mountedRef.current) {
         setSuccess(`Attendance marked for ${manualForm.fullName.trim()}`);
         setManualForm({
           rollNumber: '',
@@ -202,12 +284,18 @@ export const AdminAttendance = () => {
           email: ''
         });
         setShowManualModal(false);
-        fetchOverview();
+        backoffUntilRef.current = 0;
+        await fetchOverview({ silent: true });
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to mark manual attendance');
+      if (mountedRef.current) {
+        setError(err.response?.data?.message || 'Failed to mark manual attendance');
+      }
     } finally {
-      setMarking(false);
+      mutationInFlightRef.current = false;
+      if (mountedRef.current) {
+        setMarking(false);
+      }
     }
   };
 
@@ -244,7 +332,7 @@ export const AdminAttendance = () => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={fetchOverview}
+            onClick={() => fetchOverview()}
             disabled={!selectedEventId || loadingOverview}
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5 disabled:opacity-50"
           >
@@ -390,7 +478,7 @@ export const AdminAttendance = () => {
       <AdminQrScanner
         eventId={selectedEventId}
         eventTitle={selectedEvent?.title}
-        onScanSuccess={() => fetchOverview()}
+        onScanSuccess={() => fetchOverview({ silent: true })}
       />
 
       {/* 3 & 4. Participant Records & Attendance History */}

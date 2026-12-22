@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Calendar,
@@ -17,6 +17,10 @@ import api from '../api/axios';
 import { EventQrPassCard } from '../components/events/EventQrPassCard';
 import { optimizeImageUrl } from '../utils/imageOptimize';
 import { classifyEventLifecycle, formatEventCalendarDate } from '../utils/eventLifecycle';
+
+const EVENT_SILENT_SYNC_MS = 45000;
+const APPROVAL_SILENT_SYNC_MS = 15000;
+const ERROR_BACKOFF_MS = 45000;
 
 const getRegStorageKey = (eventId) => `aws_sbg_reg_${eventId}`;
 
@@ -130,6 +134,19 @@ export const EventDetail = () => {
   const [statusFeedback, setStatusFeedback] = useState('');
   const [clockTick, setClockTick] = useState(() => Date.now());
 
+  const mountedRef = useRef(true);
+  const eventFetchInFlightRef = useRef(false);
+  const statusSyncInFlightRef = useRef(false);
+  const eventBackoffUntilRef = useRef(0);
+  const statusBackoffUntilRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     const timer = setInterval(() => setClockTick(Date.now()), 30000);
     return () => clearInterval(timer);
@@ -137,6 +154,7 @@ export const EventDetail = () => {
 
   const syncRegistrationStatus = useCallback(async (targetEventId, sessionCandidate, { silent = true } = {}) => {
     if (!targetEventId || !sessionCandidate) return null;
+    if (statusSyncInFlightRef.current) return null;
 
     const payload =
       sessionCandidate.registrationId && sessionCandidate.continuationToken
@@ -153,9 +171,10 @@ export const EventDetail = () => {
 
     if (!payload) return null;
 
+    statusSyncInFlightRef.current = true;
     try {
       const statusRes = await api.post(`/api/events/${targetEventId}/registration/status`, payload);
-      if (statusRes.data?.success) {
+      if (statusRes.data?.success && mountedRef.current) {
         const nextStatus = statusRes.data.registrationStatus;
         const merged = {
           ...sessionCandidate,
@@ -173,6 +192,7 @@ export const EventDetail = () => {
 
         persistRegSession(targetEventId, merged);
         setRegSession(merged);
+        statusBackoffUntilRef.current = 0;
 
         if (nextStatus === 'PARTICIPANT_CONFIRMED' && statusRes.data.pass) {
           setRegPass(statusRes.data.pass);
@@ -201,58 +221,112 @@ export const EventDetail = () => {
         return statusRes.data;
       }
     } catch (err) {
-      if (err.response?.status === 404) {
+      if (err.response?.status === 404 && mountedRef.current) {
         clearStoredRegSession(targetEventId);
         setRegSession(null);
         setRegPass(null);
         setRegStep(1);
+      } else if (silent) {
+        statusBackoffUntilRef.current = Date.now() + ERROR_BACKOFF_MS;
       }
       if (!silent) {
         throw err;
       }
+    } finally {
+      statusSyncInFlightRef.current = false;
     }
     return null;
   }, []);
 
-  useEffect(() => {
-    const fetchEvent = async () => {
+  const fetchEvent = useCallback(
+    async ({ silent = false, fromAutoSync = false } = {}) => {
+      if (!slug) return;
+      if (eventFetchInFlightRef.current) return;
+      if (fromAutoSync && document.visibilityState === 'hidden') return;
+
+      eventFetchInFlightRef.current = true;
       try {
         const res = await api.get(`/api/events/${slug}`);
-        if (res.data?.success) {
+        if (res.data?.success && mountedRef.current) {
           const loadedEvent = res.data.event;
           setEvent(loadedEvent);
+          setErrorMsg('');
+          eventBackoffUntilRef.current = 0;
 
-          const savedSession = loadStoredRegSession(loadedEvent._id);
-          if (savedSession) {
-            setRegSession(savedSession);
-            if (savedSession.email) setPassLookupEmail(savedSession.email);
-            if (savedSession.rollNumber) setPassLookupRoll(savedSession.rollNumber);
+          if (!silent) {
+            const savedSession = loadStoredRegSession(loadedEvent._id);
+            if (savedSession) {
+              setRegSession(savedSession);
+              if (savedSession.email) setPassLookupEmail(savedSession.email);
+              if (savedSession.rollNumber) setPassLookupRoll(savedSession.rollNumber);
 
-            if (
-              ['PARTICIPANT_CONFIRMED', 'PENDING_ADMIN_APPROVAL', 'REJECTED', 'CANCELLED'].includes(
-                savedSession.status
-              )
-            ) {
-              setRegStep(3);
-            } else if (savedSession.continuationToken) {
-              setRegStep(2);
+              if (
+                ['PARTICIPANT_CONFIRMED', 'PENDING_ADMIN_APPROVAL', 'REJECTED', 'CANCELLED'].includes(
+                  savedSession.status
+                )
+              ) {
+                setRegStep(3);
+              } else if (savedSession.continuationToken) {
+                setRegStep(2);
+              }
+
+              syncRegistrationStatus(loadedEvent._id, savedSession, { silent: true });
+            } else {
+              setRegSession(null);
+              setRegPass(null);
+              setRegStep(1);
             }
-
-            syncRegistrationStatus(loadedEvent._id, savedSession, { silent: true });
-          } else {
-            setRegSession(null);
-            setRegPass(null);
-            setRegStep(1);
           }
         }
       } catch {
-        setErrorMsg('Failed to retrieve event information.');
+        if (!mountedRef.current) return;
+        if (fromAutoSync) {
+          eventBackoffUntilRef.current = Date.now() + ERROR_BACKOFF_MS;
+        } else if (!silent) {
+          setErrorMsg('Failed to retrieve event information.');
+        }
       } finally {
-        setLoading(false);
+        eventFetchInFlightRef.current = false;
+        if (!silent && mountedRef.current) {
+          setLoading(false);
+        }
       }
+    },
+    [slug, syncRegistrationStatus]
+  );
+
+  useEffect(() => {
+    setLoading(true);
+    fetchEvent({ silent: false });
+  }, [fetchEvent]);
+
+  // Silent 45s event-detail sync for 500-user spikes (skips modal/form typing/hidden tab)
+  useEffect(() => {
+    if (!slug) return undefined;
+
+    const runEventSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (showRegModal || showPassLookup || submitting || eventFetchInFlightRef.current) return;
+      if (Date.now() < eventBackoffUntilRef.current) return;
+
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+      if (document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+
+      fetchEvent({ silent: true, fromAutoSync: true });
     };
-    fetchEvent();
-  }, [slug, syncRegistrationStatus]);
+
+    const timer = setInterval(runEventSync, EVENT_SILENT_SYNC_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') runEventSync();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [slug, showRegModal, showPassLookup, submitting, fetchEvent]);
 
   useEffect(() => {
     if (!event?._id || !regSession) return undefined;
@@ -263,7 +337,11 @@ export const EventDetail = () => {
     if (!needsSync) return undefined;
 
     const handleVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible') {
+      if (
+        document.visibilityState === 'visible' &&
+        !statusSyncInFlightRef.current &&
+        Date.now() >= statusBackoffUntilRef.current
+      ) {
         syncRegistrationStatus(event._id, regSession, { silent: true });
       }
     };
@@ -274,8 +352,14 @@ export const EventDetail = () => {
     const pollTimer =
       regSession.status === 'PENDING_ADMIN_APPROVAL'
         ? setInterval(() => {
-            syncRegistrationStatus(event._id, regSession, { silent: true });
-          }, 12000)
+            if (
+              document.visibilityState === 'visible' &&
+              !statusSyncInFlightRef.current &&
+              Date.now() >= statusBackoffUntilRef.current
+            ) {
+              syncRegistrationStatus(event._id, regSession, { silent: true });
+            }
+          }, APPROVAL_SILENT_SYNC_MS)
         : null;
 
     return () => {
@@ -341,7 +425,7 @@ export const EventDetail = () => {
 
       const res = await api.post(`/api/events/${event._id}/register`, payload);
 
-      if (res.data?.success) {
+      if (res.data?.success && mountedRef.current) {
         const sessionData = {
           registrationId: res.data.registrationId,
           continuationToken: res.data.continuationToken,
@@ -378,9 +462,13 @@ export const EventDetail = () => {
           return;
         } catch {}
       }
-      setRegError(errData?.message || 'Failed to initiate event registration.');
+      if (mountedRef.current) {
+        setRegError(errData?.message || 'Failed to initiate event registration.');
+      }
     } finally {
-      setSubmitting(false);
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -399,7 +487,7 @@ export const EventDetail = () => {
         meetupConfirmed: true
       });
 
-      if (res.data?.success) {
+      if (res.data?.success && mountedRef.current) {
         const nextStatus =
           res.data.registration?.registrationStatus ||
           (res.data.pendingApproval ? 'PENDING_ADMIN_APPROVAL' : 'PARTICIPANT_CONFIRMED');
@@ -424,9 +512,13 @@ export const EventDetail = () => {
         }
       }
     } catch (err) {
-      setRegError(err.response?.data?.message || 'Could not confirm Meetup registration.');
+      if (mountedRef.current) {
+        setRegError(err.response?.data?.message || 'Could not confirm Meetup registration.');
+      }
     } finally {
-      setSubmitting(false);
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -463,7 +555,9 @@ export const EventDetail = () => {
         err.response?.data?.message || 'No matching registration found for those details.'
       );
     } finally {
-      setPassLookupLoading(false);
+      if (mountedRef.current) {
+        setPassLookupLoading(false);
+      }
     }
   };
 
@@ -748,6 +842,7 @@ export const EventDetail = () => {
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => {
                   setRegError('');
                   setShowRegModal(true);
@@ -932,6 +1027,7 @@ export const EventDetail = () => {
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowRegModal(false)}
                 className="font-sans text-xs text-text-secondary hover:text-white px-2 py-1"
               >
@@ -1263,4 +1359,5 @@ export const EventDetail = () => {
     </div>
   );
 };
+
 export default EventDetail;

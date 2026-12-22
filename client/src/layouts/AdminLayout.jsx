@@ -22,6 +22,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
+// Set to true whenever you want to show the CertifyHub tab in the admin sidebar again
+const SHOW_CERTIFYHUB_TAB = false;
+
 class AdminErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -99,7 +102,9 @@ export const AdminLayout = () => {
     { name: 'Registrations', path: '/admin/registrations', icon: Users },
     { name: 'Attendance', path: '/admin/attendance', icon: CheckSquare },
     { name: 'Refreshment', path: '/admin/refreshment', icon: Coffee },
-    { name: 'Certifications', path: '/admin/certifications', icon: Award, badge: 'CertifyHub' },
+    ...(SHOW_CERTIFYHUB_TAB
+      ? [{ name: 'Certifications', path: '/admin/certifications', icon: Award, badge: 'CertifyHub' }]
+      : []),
     { name: 'Quiz Challenges', path: '/admin/quizzes', icon: HelpCircle, badge: 'Weekly' },
     { name: 'Team Roster', path: '/admin/team', icon: UserCheck },
     { name: 'Achievements', path: '/admin/achievements', icon: Trophy },
