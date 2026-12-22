@@ -952,6 +952,10 @@ export const EventDetail = () => {
                               crop: 'fill'
                             })}
                             alt={spk.name || 'Speaker'}
+                            width="40"
+                            height="40"
+                            loading="lazy"
+                            decoding="async"
                             className="w-10 h-10 object-cover border border-white/15 shrink-0"
                           />
                         ) : (
