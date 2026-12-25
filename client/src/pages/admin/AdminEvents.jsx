@@ -15,9 +15,11 @@ import {
   AlertCircle,
   Clock,
   MapPin,
+  Lock,
+  Unlock,
   X
 } from 'lucide-react';
-import api from '../../api/axios';
+import api, { eventService } from '../../services/api';
 import { ImageUploadField } from '../../components/common/ImageUploadField';
 import { classifyEventLifecycle, formatEventCalendarDate } from '../../utils/eventLifecycle';
 
@@ -79,6 +81,7 @@ export const AdminEvents = () => {
   const [success, setSuccess] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [togglingEventId, setTogglingEventId] = useState(null);
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -97,6 +100,7 @@ export const AdminEvents = () => {
     mode: 'Offline',
     meetupUrl: '',
     capacity: 100,
+    registrationStatus: 'open',
     registrationMode: 'open',
     publicationStatus: 'published',
     coverImage: '',
@@ -158,6 +162,7 @@ export const AdminEvents = () => {
       mode: ev.eventMode || ev.mode || 'Offline',
       meetupUrl: ev.meetupRegistrationUrl || ev.meetupUrl || '',
       capacity: ev.capacity || 100,
+      registrationStatus: ev.registrationStatus || 'open',
       registrationMode: ev.registrationMode || 'open',
       publicationStatus: ev.publicationStatus || 'published',
       coverImage: ev.coverImage || ev.bannerUrl || '',
@@ -218,6 +223,34 @@ export const AdminEvents = () => {
         }
       };
     });
+  };
+
+  const handleToggleRegistration = async (ev) => {
+    const currentStatus = ev.registrationStatus === 'closed' ? 'closed' : 'open';
+    const nextStatus = currentStatus === 'closed' ? 'open' : 'closed';
+
+    try {
+      setTogglingEventId(ev._id);
+      setError('');
+      const res = await eventService.toggleRegistrationStatus(ev._id, {
+        registrationStatus: nextStatus
+      });
+      if (res.data?.success) {
+        const resolvedStatus = res.data.registrationStatus || nextStatus;
+        setEvents((prev) =>
+          prev.map((item) =>
+            item._id === ev._id ? { ...item, registrationStatus: resolvedStatus } : item
+          )
+        );
+        setSuccess(
+          `Registrations ${resolvedStatus === 'closed' ? 'closed' : 're-opened'} for "${ev.title}".`
+        );
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to toggle registration status');
+    } finally {
+      setTogglingEventId(null);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -430,12 +463,13 @@ export const AdminEvents = () => {
                     Array.isArray(ev.speakers) && ev.speakers.length > 1
                       ? ev.speakers.length - 1
                       : 0;
+                  const isRegClosed = ev.registrationStatus === 'closed';
 
                   return (
                     <tr key={ev._id} className="hover:bg-white/[0.02] transition-colors">
                       <td className="py-3 px-4">
                         <div className="font-bold text-white text-sm">{ev.title}</div>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
                           <span className="text-xs text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
                             {ev.category}
                           </span>
@@ -507,17 +541,48 @@ export const AdminEvents = () => {
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className={`px-2 py-0.5 text-xs font-semibold capitalize border ${
-                          ev.publicationStatus === 'published'
-                            ? 'border-green-500/40 text-green-400 bg-green-950/20'
-                            : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
-                        }`}>
-                          {ev.publicationStatus}
-                        </span>
+                        <div className="flex flex-col gap-1">
+                          <span className={`px-2 py-0.5 text-xs font-semibold capitalize border w-fit ${
+                            ev.publicationStatus === 'published'
+                              ? 'border-green-500/40 text-green-400 bg-green-950/20'
+                              : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
+                          }`}>
+                            {ev.publicationStatus}
+                          </span>
+                          <span className={`px-2 py-0.5 text-[11px] font-semibold border w-fit ${
+                            isRegClosed
+                              ? 'border-rose-500/40 text-rose-300 bg-rose-950/30'
+                              : 'border-emerald-500/40 text-emerald-300 bg-emerald-950/20'
+                          }`}>
+                            Reg: {isRegClosed ? 'Closed' : 'Open'}
+                          </span>
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleToggleRegistration(ev)}
+                            disabled={togglingEventId === ev._id}
+                            className={`px-2 py-1.5 border text-[11px] font-semibold flex items-center gap-1 transition-colors disabled:opacity-50 ${
+                              isRegClosed
+                                ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:bg-emerald-950/70'
+                                : 'bg-rose-950/40 border-rose-500/40 text-rose-300 hover:bg-rose-950/70'
+                            }`}
+                            title={isRegClosed ? 'Re-open Registrations' : 'Close Registrations'}
+                          >
+                            {isRegClosed ? (
+                              <>
+                                <Unlock className="w-3.5 h-3.5" />
+                                <span>Open Reg</span>
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Close Reg</span>
+                              </>
+                            )}
+                          </button>
                           <button
                             onClick={() => setQrModalEvent(ev)}
                             className="p-1.5 bg-[#11151D] border border-white/15 hover:border-[#A855F7] text-[#A855F7]"
@@ -813,6 +878,44 @@ export const AdminEvents = () => {
                     <div className="font-semibold text-xs text-white">Option B: Subject to approval</div>
                     <p className="text-xs text-text-muted mt-1">
                       Collects Department, Branch, Year &amp; Section. Admin approves before QR pass is issued.
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              {/* Registration Intake Status */}
+              <div className="space-y-2">
+                <label className="block font-medium text-text-secondary">
+                  Registration intake status
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, registrationStatus: 'open' })}
+                    className={`p-3 border text-left transition-colors ${
+                      formData.registrationStatus !== 'closed'
+                        ? 'bg-emerald-950/30 border-emerald-500/60 text-white'
+                        : 'bg-[#11151D] border-white/15 text-text-secondary hover:border-white/30'
+                    }`}
+                  >
+                    <div className="font-semibold text-xs text-emerald-300">Open</div>
+                    <p className="text-xs text-text-muted mt-1">
+                      Accepting new Step 1 registrations and confirmations.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, registrationStatus: 'closed' })}
+                    className={`p-3 border text-left transition-colors ${
+                      formData.registrationStatus === 'closed'
+                        ? 'bg-rose-950/30 border-rose-500/60 text-white'
+                        : 'bg-[#11151D] border-white/15 text-text-secondary hover:border-white/30'
+                    }`}
+                  >
+                    <div className="font-semibold text-xs text-rose-300">Closed</div>
+                    <p className="text-xs text-text-muted mt-1">
+                      Blocks new sign-ups while keeping existing participant pass access.
                     </p>
                   </button>
                 </div>

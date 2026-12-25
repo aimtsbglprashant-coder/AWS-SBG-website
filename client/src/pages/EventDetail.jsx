@@ -66,6 +66,12 @@ const sanitizeSingleSection = (rawValue) => {
   return match ? match[0] : '';
 };
 
+const isRegistrationClosedError = (err) => {
+  const status = err?.response?.status;
+  const code = err?.response?.data?.code;
+  return status === 403 && code === 'REGISTRATION_CLOSED';
+};
+
 const normalizeEventSpeakers = (event) => {
   if (!event) return [];
   if (Array.isArray(event.speakers) && event.speakers.length > 0) {
@@ -151,6 +157,13 @@ export const EventDetail = () => {
     const timer = setInterval(() => setClockTick(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (event?.registrationStatus === 'closed' && showRegModal && regSession?.status !== 'PARTICIPANT_CONFIRMED') {
+      setShowRegModal(false);
+      setRegError('Registrations for this event are currently closed.');
+    }
+  }, [event?.registrationStatus, showRegModal, regSession?.status]);
 
   const syncRegistrationStatus = useCallback(async (targetEventId, sessionCandidate, { silent = true } = {}) => {
     if (!targetEventId || !sessionCandidate) return null;
@@ -373,6 +386,12 @@ export const EventDetail = () => {
     e.preventDefault();
     setRegError('');
 
+    if (event?.registrationStatus === 'closed') {
+      setShowRegModal(false);
+      setRegError('Registrations for this event are currently closed.');
+      return;
+    }
+
     const isApprovalMode = event?.registrationMode === 'approval_required';
     const cleanPhone = phone.replace(/\D/g, '').trim();
     const rollDigits = rollNumber.replace(/\D/g, '').trim();
@@ -446,6 +465,13 @@ export const EventDetail = () => {
         setRegStep(2);
       }
     } catch (err) {
+      if (isRegistrationClosedError(err) && mountedRef.current) {
+        setEvent((prev) => (prev ? { ...prev, registrationStatus: 'closed' } : prev));
+        setShowRegModal(false);
+        setRegError(err.response?.data?.message || 'Registrations for this event are currently closed.');
+        return;
+      }
+
       const errData = err.response?.data;
       if ((err.response?.status === 409 || err.response?.status === 400) && errData?.identityMatched && errData?.registrationStatus) {
         try {
@@ -512,6 +538,12 @@ export const EventDetail = () => {
         }
       }
     } catch (err) {
+      if (isRegistrationClosedError(err) && mountedRef.current) {
+        setEvent((prev) => (prev ? { ...prev, registrationStatus: 'closed' } : prev));
+        setShowRegModal(false);
+        setRegError(err.response?.data?.message || 'Registrations are closed. New confirmations are not being accepted.');
+        return;
+      }
       if (mountedRef.current) {
         setRegError(err.response?.data?.message || 'Could not confirm Meetup registration.');
       }
@@ -744,6 +776,12 @@ export const EventDetail = () => {
                     : 'Official two-step registration workflow via AIMT Meetup group.'}
               </p>
             </div>
+
+            {regError && !showRegModal && isClosed && (
+              <div className="p-3 bg-red-950/40 border border-red-500/30 text-red-300 font-sans text-xs text-center">
+                {regError}
+              </div>
+            )}
 
             {regPass ? (
               <div className="space-y-3">

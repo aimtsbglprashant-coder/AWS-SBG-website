@@ -5,7 +5,9 @@ export const eventService = {
   getEvents: (params) => api.get('/api/events', { params }),
   getEventBySlug: (slug) => api.get(`/api/events/${slug}`),
   registerInitiate: (eventId, data) => api.post(`/api/events/${eventId}/register`, data),
-  registerConfirm: (data) => api.post('/api/events/registration/confirm', data)
+  registerConfirm: (data) => api.post('/api/events/registration/confirm', data),
+  toggleRegistrationStatus: (id, data = {}) =>
+    api.patch(`/api/events/admin/${id}/registration-status`, data)
 };
 
 export const certificateService = {

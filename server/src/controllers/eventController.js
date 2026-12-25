@@ -172,7 +172,6 @@ export const eventController = {
         return res.status(404).json({ success: false, message: 'Event is currently not public.' });
       }
 
-      // Guard against oversized raw base64 speakerImage slowing down detail payload
       if (event.speakerImage && event.speakerImage.startsWith('data:') && event.speakerImage.length > 32768) {
         event.speakerImage = '';
       }
@@ -252,6 +251,9 @@ export const eventController = {
         speakerImage
       });
 
+      const normalizedRegStatus =
+        String(registrationStatus || 'open').toLowerCase() === 'closed' ? 'closed' : 'open';
+
       const event = await Event.create({
         title: title.trim(),
         description: description.trim(),
@@ -269,13 +271,12 @@ export const eventController = {
         topics: Array.isArray(topics) ? topics : (topics ? topics.split(',').map(t => t.trim()) : []),
         learningOutcomes: Array.isArray(learningOutcomes) ? learningOutcomes : (learningOutcomes ? learningOutcomes.split(',').map(l => l.trim()) : []),
         meetupRegistrationUrl: meetupRegistrationUrl || meetupUrl || '',
-        registrationStatus: registrationStatus || 'open',
+        registrationStatus: normalizedRegStatus,
         registrationMode: registrationMode === 'approval_required' ? 'approval_required' : 'open',
         publicationStatus: publicationStatus || 'published',
         createdBy: req.admin._id
       });
 
-      // Generate QR Code data URL for attendance
       await qrAttendanceService.generateEventQR(event);
 
       await logActivity({
@@ -350,7 +351,12 @@ export const eventController = {
       }
       if (updates.meetupRegistrationUrl !== undefined) event.meetupRegistrationUrl = updates.meetupRegistrationUrl;
       else if (updates.meetupUrl !== undefined) event.meetupRegistrationUrl = updates.meetupUrl;
-      if (updates.registrationStatus) event.registrationStatus = updates.registrationStatus;
+      if (updates.registrationStatus) {
+        const nextStatus = String(updates.registrationStatus).toLowerCase();
+        if (nextStatus === 'open' || nextStatus === 'closed') {
+          event.registrationStatus = nextStatus;
+        }
+      }
       if (updates.registrationMode === 'open' || updates.registrationMode === 'approval_required') {
         event.registrationMode = updates.registrationMode;
       }
@@ -359,7 +365,6 @@ export const eventController = {
 
       await event.save();
 
-      // Ensure QR Code exists
       if (!event.qrCodeDataUrl) {
         await qrAttendanceService.generateEventQR(event);
       }
@@ -381,6 +386,48 @@ export const eventController = {
   },
 
   /**
+   * Admin: Toggle Event Registration Status (open / closed)
+   */
+  async toggleRegistrationStatus(req, res) {
+    try {
+      const { id } = req.params;
+      const event = await Event.findById(id);
+      if (!event) return res.status(404).json({ success: false, message: 'Event not found.' });
+
+      const requested = String(req.body?.registrationStatus ?? '').toLowerCase();
+      const nextStatus =
+        requested === 'open' || requested === 'closed'
+          ? requested
+          : event.registrationStatus === 'closed'
+            ? 'open'
+            : 'closed';
+
+      event.registrationStatus = nextStatus;
+      event.updatedAt = new Date();
+      await event.save();
+
+      await logActivity({
+        action: 'EVENT_REGISTRATION_TOGGLED',
+        details: { eventId: event._id, title: event.title, registrationStatus: nextStatus },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent'),
+        performedBy: req.admin._id
+      });
+
+      invalidateEventCaches();
+
+      return res.status(200).json({
+        success: true,
+        message: `Event registrations ${nextStatus === 'closed' ? 'closed' : 'opened'}.`,
+        registrationStatus: nextStatus,
+        event
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
+
+  /**
    * Admin: Delete Event
    */
   async deleteEvent(req, res) {
@@ -389,7 +436,6 @@ export const eventController = {
       const event = await Event.findById(id);
       if (!event) return res.status(404).json({ success: false, message: 'Event not found.' });
 
-      // Clean up GridFS certificates for this event
       const { Certificate } = await import('../models/Certificate.js');
       const { storageService } = await import('../services/storageService.js');
       const certs = await Certificate.find({ eventId: id });
@@ -398,7 +444,6 @@ export const eventController = {
       }
       await Certificate.deleteMany({ eventId: id });
 
-      // Clean up registrations & attendance
       const { EventRegistration } = await import('../models/EventRegistration.js');
       const { Attendance } = await import('../models/Attendance.js');
       await EventRegistration.deleteMany({ eventId: id });

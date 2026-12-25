@@ -23,6 +23,7 @@ router.get('/admin/all', requireAdmin, eventController.adminListEvents);
 router.post('/admin', requireAdmin, eventController.createEvent);
 router.post('/admin/create', requireAdmin, eventController.createEvent);
 router.put('/admin/:id', requireAdmin, eventController.updateEvent);
+router.patch('/admin/:id/registration-status', requireAdmin, eventController.toggleRegistrationStatus);
 router.delete('/admin/:id', requireAdmin, eventController.deleteEvent);
 router.post('/admin/:id/qr', requireAdmin, eventController.regenerateQR);
 

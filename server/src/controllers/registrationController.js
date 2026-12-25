@@ -28,6 +28,17 @@ const sanitizeAdminRegistration = (doc) => {
   return obj;
 };
 
+const isEventRegistrationClosed = (eventDoc) => {
+  if (!eventDoc) return false;
+  return (
+    eventDoc.registrationOpen === false ||
+    eventDoc.isRegistrationOpen === false ||
+    eventDoc.registrationClosed === true ||
+    String(eventDoc.registrationStatus || '').toLowerCase() === 'closed' ||
+    String(eventDoc.registrationMode || '').toUpperCase() === 'CLOSED'
+  );
+};
+
 export const registrationController = {
   /**
    * STEP 1: Preliminary Registration (Standard or Extended Academic Details)
@@ -79,6 +90,22 @@ export const registrationController = {
         return res.status(400).json({
           success: false,
           message: 'Section must be a single letter (A-Z).'
+        });
+      }
+
+      const eventDoc = await Event.findById(eventId).lean();
+      if (!eventDoc) {
+        return res.status(404).json({
+          success: false,
+          message: 'Event not found.'
+        });
+      }
+
+      if (isEventRegistrationClosed(eventDoc)) {
+        return res.status(403).json({
+          success: false,
+          code: 'REGISTRATION_CLOSED',
+          message: 'Registrations for this event are currently closed.'
         });
       }
 
@@ -177,6 +204,20 @@ export const registrationController = {
   async confirm(req, res) {
     try {
       const { registrationId, continuationToken, meetupConfirmed } = req.body;
+
+      if (registrationId) {
+        const existingReg = await EventRegistration.findById(registrationId).lean();
+        if (existingReg?.eventId) {
+          const eventDoc = await Event.findById(existingReg.eventId).lean();
+          if (isEventRegistrationClosed(eventDoc) && existingReg.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
+            return res.status(403).json({
+              success: false,
+              code: 'REGISTRATION_CLOSED',
+              message: 'Registrations are closed. New confirmations are not being accepted.'
+            });
+          }
+        }
+      }
 
       const result = await registrationService.confirmRegistration({
         registrationId,
