@@ -14,6 +14,7 @@ import authRoutes from './routes/authRoutes.js';
 import eventRoutes from './routes/eventRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
 import refreshmentRoutes from './routes/refreshmentRoutes.js';
+import deskRoutes from './routes/deskRoutes.js';
 import certificateRoutes from './routes/certificateRoutes.js';
 import teamRoutes from './routes/teamRoutes.js';
 import achievementRoutes from './routes/achievementRoutes.js';
@@ -80,6 +81,8 @@ const isSensitiveApiPath = (reqPath) => {
     reqPath.startsWith('/attendance/') ||
     reqPath === '/refreshment' ||
     reqPath.startsWith('/refreshment/') ||
+    reqPath === '/desk' ||
+    reqPath.startsWith('/desk/') ||
     reqPath === '/dashboard/stats' ||
     reqPath === '/dashboard/recent-activity'
   ) {
@@ -153,6 +156,7 @@ app.use('/api/admin', authRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/refreshment', refreshmentRoutes);
+app.use('/api/desk', deskRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/achievements', achievementRoutes);

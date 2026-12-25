@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Mail, ShieldCheck, Terminal, ArrowUpRight, MessageCircle, Linkedin, Instagram, Calendar } from 'lucide-react';
+import { MapPin, Mail, ShieldCheck, QrCode, Terminal, ArrowUpRight, MessageCircle, Linkedin, Instagram, Calendar } from 'lucide-react';
 
 export const Footer = () => {
   return (
@@ -213,12 +213,19 @@ export const Footer = () => {
               </div>
             </div>
 
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-stretch gap-2">
+              <Link
+                to="/desk/login"
+                className="inline-flex flex-1 min-w-fit items-center justify-center gap-1.5 font-sans text-xs font-medium text-text-secondary hover:text-white transition-colors px-3 py-1.5 border border-white/15 bg-white/[0.02] hover:border-[#A855F7]/40 whitespace-nowrap"
+              >
+                <QrCode className="w-3.5 h-3.5 shrink-0 text-[#A855F7]" />
+                <span>Scan Desk</span>
+              </Link>
               <Link
                 to="/admin/login"
-                className="inline-flex items-center gap-2 font-sans text-xs font-medium text-text-secondary hover:text-white transition-colors px-3 py-1.5 border border-white/15 bg-white/[0.02] hover:border-[#A855F7]/40 w-full justify-center"
+                className="inline-flex flex-[1.5] min-w-[145px] items-center justify-center gap-1.5 font-sans text-xs font-medium text-text-secondary hover:text-white transition-colors px-2.5 py-1.5 border border-white/15 bg-white/[0.02] hover:border-[#A855F7]/40 text-center leading-tight"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#A855F7]" />
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#A855F7]" />
                 <span>Organizer management login</span>
               </Link>
             </div>

@@ -41,6 +41,10 @@ const AdminAchievements = lazy(() => import('../pages/admin/AdminAchievements'))
 const AdminGallery = lazy(() => import('../pages/admin/AdminGallery'));
 const AdminMessages = lazy(() => import('../pages/admin/AdminMessages'));
 
+// Lazy-loaded Isolated Scan Desk Bundle (never downloaded by public visitors or main admin)
+const DeskLogin = lazy(() => import('../pages/desk/DeskLogin'));
+const DeskPortal = lazy(() => import('../pages/desk/DeskPortal'));
+
 // Set to true whenever you want to re-enable the /admin/certifications route
 const SHOW_CERTIFYHUB_ROUTE = false;
 
@@ -208,6 +212,11 @@ export const AppRoutes = () => {
             <Route path="gallery" element={<AdminGallery />} />
             <Route path="messages" element={<AdminMessages />} />
           </Route>
+
+          {/* Isolated Team Scan Desk Routes (auth validated inside DeskPortal via deskApi) */}
+          <Route path="/desk/login" element={<DeskLogin />} />
+          <Route path="/desk" element={<DeskPortal />} />
+          <Route path="/desk/*" element={<Navigate to="/desk" replace />} />
         </Routes>
       </Suspense>
     </>
