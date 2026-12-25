@@ -1,11 +1,6 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import {
-  Admin,
-  MAX_FAILED_ATTEMPTS,
-  LOCKOUT_DURATION_MS,
-  validateStrongPassword
-} from '../models/Admin.js';
+import { Admin, validateStrongPassword } from '../models/Admin.js';
 import { logActivity } from '../services/activityLogger.js';
 import {
   getJwtSecret,
@@ -69,57 +64,21 @@ export const authController = {
 
       const admin = await Admin.findOne({ email: normalizedEmail });
 
-      if (admin && admin.isLocked()) {
-        const remainingMinutes = Math.max(
-          1,
-          Math.ceil((admin.lockUntil.getTime() - Date.now()) / 60000)
-        );
-        await logActivity({
-          action: 'ADMIN_LOGIN_LOCKED',
-          details: { adminEmail: admin.email, remainingMinutes },
-          ipAddress: req.ip,
-          userAgent: req.get('User-Agent'),
-          performedBy: admin._id
-        });
-        return res.status(423).json({
-          success: false,
-          code: 'ACCOUNT_LOCKED',
-          message: `Too many failed attempts. Account temporarily locked for ${remainingMinutes} minute(s).`
-        });
-      }
-
       const isMatch = admin
         ? await admin.comparePassword(password)
         : await bcrypt.compare(password, DUMMY_BCRYPT_HASH).then(() => false);
 
       if (!admin || !isMatch) {
         if (admin) {
-          const nextFailedCount = (admin.failedLoginAttempts || 0) + 1;
-          admin.failedLoginAttempts = nextFailedCount;
-          const shouldLock = nextFailedCount >= MAX_FAILED_ATTEMPTS;
-          if (shouldLock) {
-            admin.lockUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-          }
-          await admin.save();
-
           await logActivity({
-            action: shouldLock ? 'ADMIN_ACCOUNT_LOCKED' : 'ADMIN_LOGIN_FAILED',
+            action: 'ADMIN_LOGIN_FAILED',
             details: {
-              adminEmail: admin.email,
-              failedLoginAttempts: nextFailedCount
+              adminEmail: admin.email
             },
             ipAddress: req.ip,
             userAgent: req.get('User-Agent'),
             performedBy: admin._id
           });
-
-          if (shouldLock) {
-            return res.status(423).json({
-              success: false,
-              code: 'ACCOUNT_LOCKED',
-              message: 'Too many failed attempts. Account locked for 15 minutes.'
-            });
-          }
         }
 
         return res.status(401).json({
