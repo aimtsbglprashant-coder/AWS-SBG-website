@@ -12,13 +12,21 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 
-const SCANNER_REGION_ID = 'aws-sbg-qr-scanner-region';
+const DEFAULT_SCANNER_REGION_ID = 'aws-sbg-qr-scanner-region';
 
 /**
  * AdminQrScanner
- * Live camera & image QR scanner for marking registered participant attendance.
+ * Live camera & image QR scanner.
+ * Defaults to marking attendance via /api/attendance/admin/scan,
+ * or delegates raw decoded tokens when `onTokenDecoded` is provided.
  */
-export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
+export const AdminQrScanner = ({
+  eventId,
+  eventTitle,
+  onScanSuccess,
+  onTokenDecoded,
+  regionId = DEFAULT_SCANNER_REGION_ID
+}) => {
   const [scanning, setScanning] = useState(false);
   const [starting, setStarting] = useState(false);
   const [cameras, setCameras] = useState([]);
@@ -54,14 +62,13 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
     };
   }, []);
 
-  // Reset transient result when target event switches
   useEffect(() => {
     setScanResult(null);
     lastScanRef.current = { token: '', timestamp: 0 };
   }, [eventId]);
 
   const submitScannedToken = async (rawToken) => {
-    if (!eventId) {
+    if (!onTokenDecoded && !eventId) {
       setScanResult({
         type: 'error',
         title: 'No event selected',
@@ -81,6 +88,11 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
     setVerifying(true);
 
     try {
+      if (onTokenDecoded) {
+        await onTokenDecoded(rawToken);
+        return;
+      }
+
       const res = await api.post('/api/attendance/admin/scan', {
         eventId,
         qrToken: rawToken
@@ -125,7 +137,7 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
   };
 
   const startScanner = async () => {
-    if (!eventId) {
+    if (!onTokenDecoded && !eventId) {
       setCameraError('Select an event first before starting the camera scanner.');
       return;
     }
@@ -135,7 +147,7 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
     await stopScanner();
 
     try {
-      const instance = new Html5Qrcode(SCANNER_REGION_ID);
+      const instance = new Html5Qrcode(regionId);
       scannerRef.current = instance;
 
       let availableCameras = cameras;
@@ -190,7 +202,7 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
 
     setCameraError('');
     try {
-      const reader = new Html5Qrcode(SCANNER_REGION_ID);
+      const reader = new Html5Qrcode(regionId);
       const decodedText = await reader.scanFile(file, false);
       await submitScannedToken(decodedText);
       try {
@@ -209,15 +221,18 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
 
   return (
     <div className="bg-[#1B2230] border border-white/15 p-5 sm:p-6 space-y-5 font-sans">
-      {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-[#A855F7]">
             <QrCode className="w-4 h-4" />
-            <span>Live event check-in scanner</span>
+            <span>{onTokenDecoded ? 'Refreshment QR scanner' : 'Live event check-in scanner'}</span>
           </div>
           <h2 className="font-display text-lg font-bold text-white mt-0.5">
-            {eventTitle ? `Scanning: ${eventTitle}` : 'Select an event to scan passes'}
+            {eventTitle
+              ? `Scanning: ${eventTitle}`
+              : onTokenDecoded
+                ? 'Scan pass across all events or select one'
+                : 'Select an event to scan passes'}
           </h2>
         </div>
 
@@ -240,7 +255,7 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
             <button
               type="button"
               onClick={startScanner}
-              disabled={starting || !eventId}
+              disabled={starting || (!onTokenDecoded && !eventId)}
               className="btn-primary py-2 px-4 text-xs disabled:opacity-50"
             >
               <Camera className="w-4 h-4" />
@@ -267,7 +282,7 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            disabled={!eventId || scanning}
+            disabled={(!onTokenDecoded && !eventId) || scanning}
             title="Scan a saved QR pass image when no camera is active"
             className="btn-secondary py-2 px-3.5 text-xs disabled:opacity-50"
           >
@@ -284,16 +299,15 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
         </div>
       )}
 
-      {/* Camera Viewport + Immediate Feedback Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-6">
+        <div className={onTokenDecoded ? 'lg:col-span-12' : 'lg:col-span-6'}>
           <div className="bg-[#11151D] border border-white/15 p-3 relative min-h-[280px] flex flex-col items-center justify-center">
-            <div id={SCANNER_REGION_ID} className="w-full max-w-[360px] mx-auto" />
+            <div id={regionId} className="w-full max-w-[360px] mx-auto" />
             {!scanning && (
               <div className="text-center space-y-2 py-8 px-4">
                 <Camera className="w-10 h-10 text-text-muted mx-auto" />
                 <p className="text-xs text-text-secondary">
-                  Click <strong>Start scanner</strong> to request camera access and scan participant QR passes continuously.
+                  Click <strong>Start scanner</strong> to request camera access or upload a QR image.
                 </p>
               </div>
             )}
@@ -306,101 +320,102 @@ export const AdminQrScanner = ({ eventId, eventTitle, onScanSuccess }) => {
           </div>
         </div>
 
-        {/* Immediate Verification Result Card */}
-        <div className="lg:col-span-6">
-          {!scanResult ? (
-            <div className="bg-[#11151D] border border-white/10 p-6 min-h-[280px] flex flex-col items-center justify-center text-center space-y-2">
-              <QrCode className="w-9 h-9 text-text-muted" />
-              <h3 className="font-display text-sm font-bold text-white">Ready for verification</h3>
-              <p className="text-xs text-text-secondary max-w-sm">
-                Scan results appear here immediately. You do not need to refresh between participant check-ins.
-              </p>
-            </div>
-          ) : scanResult.type === 'success' ? (
-            <div className="bg-emerald-950/30 border-2 border-emerald-500/60 p-6 space-y-4">
-              <div className="flex items-center gap-2.5 text-emerald-400">
-                <CheckCircle2 className="w-6 h-6 shrink-0" />
-                <h3 className="font-display text-lg font-bold">{scanResult.title}</h3>
+        {!onTokenDecoded && (
+          <div className="lg:col-span-6">
+            {!scanResult ? (
+              <div className="bg-[#11151D] border border-white/10 p-6 min-h-[280px] flex flex-col items-center justify-center text-center space-y-2">
+                <QrCode className="w-9 h-9 text-text-muted" />
+                <h3 className="font-display text-sm font-bold text-white">Ready for verification</h3>
+                <p className="text-xs text-text-secondary max-w-sm">
+                  Scan results appear here immediately. You do not need to refresh between participant check-ins.
+                </p>
               </div>
-              {scanResult.participant && (
-                <div className="bg-[#11151D]/80 border border-emerald-500/20 p-4 space-y-2 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-text-muted">Participant</span>
-                    <span className="text-white font-bold">{scanResult.participant.participantName}</span>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-text-muted">Roll number</span>
-                    <span className="text-white font-semibold">{scanResult.participant.rollNumber}</span>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-text-muted">Event</span>
-                    <span className="text-text-secondary truncate">{scanResult.participant.eventName}</span>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-text-muted">Check-in time</span>
-                    <span className="text-emerald-400 font-semibold">
-                      {scanResult.participant.attendedAt
-                        ? new Date(scanResult.participant.attendedAt).toLocaleString()
-                        : 'Just now'}
-                    </span>
-                  </div>
+            ) : scanResult.type === 'success' ? (
+              <div className="bg-emerald-950/30 border-2 border-emerald-500/60 p-6 space-y-4">
+                <div className="flex items-center gap-2.5 text-emerald-400">
+                  <CheckCircle2 className="w-6 h-6 shrink-0" />
+                  <h3 className="font-display text-lg font-bold">{scanResult.title}</h3>
                 </div>
-              )}
-            </div>
-          ) : scanResult.type === 'duplicate' ? (
-            <div className="bg-amber-950/30 border-2 border-amber-500/60 p-6 space-y-4">
-              <div className="flex items-center gap-2.5 text-amber-300">
-                <AlertTriangle className="w-6 h-6 shrink-0" />
-                <div>
-                  <h3 className="font-display text-base font-bold">{scanResult.title}</h3>
-                  <p className="text-xs text-amber-200/80">{scanResult.message}</p>
-                </div>
-              </div>
-              {scanResult.participant && (
-                <div className="bg-[#11151D]/80 border border-amber-500/20 p-4 space-y-2 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-text-muted">Participant</span>
-                    <span className="text-white font-bold">{scanResult.participant.participantName}</span>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-text-muted">Roll number</span>
-                    <span className="text-white font-semibold">{scanResult.participant.rollNumber}</span>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-text-muted">Original check-in</span>
-                    <span className="text-amber-300 font-semibold">
-                      {scanResult.participant.attendedAt
-                        ? new Date(scanResult.participant.attendedAt).toLocaleString()
-                        : 'Recorded earlier'}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="bg-red-950/30 border-2 border-red-500/60 p-6 space-y-3">
-              <div className="flex items-center gap-2.5 text-red-400">
-                <XCircle className="w-6 h-6 shrink-0" />
-                <h3 className="font-display text-base font-bold">{scanResult.title}</h3>
-              </div>
-              <p className="text-xs text-red-200">{scanResult.message}</p>
-              {scanResult.participant && (
-                <div className="bg-[#11151D]/80 border border-red-500/20 p-3 text-xs space-y-1">
-                  <div>
-                    <span className="text-text-muted">Holder:</span>{' '}
-                    <span className="text-white font-semibold">{scanResult.participant.participantName}</span> ({scanResult.participant.rollNumber})
-                  </div>
-                  {scanResult.participant.eventName && (
-                    <div>
-                      <span className="text-text-muted">Pass event:</span>{' '}
-                      <span className="text-red-300">{scanResult.participant.eventName}</span>
+                {scanResult.participant && (
+                  <div className="bg-[#11151D]/80 border border-emerald-500/20 p-4 space-y-2 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Participant</span>
+                      <span className="text-white font-bold">{scanResult.participant.participantName}</span>
                     </div>
-                  )}
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Roll number</span>
+                      <span className="text-white font-semibold">{scanResult.participant.rollNumber}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Event</span>
+                      <span className="text-text-secondary truncate">{scanResult.participant.eventName}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Check-in time</span>
+                      <span className="text-emerald-400 font-semibold">
+                        {scanResult.participant.attendedAt
+                          ? new Date(scanResult.participant.attendedAt).toLocaleString()
+                          : 'Just now'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : scanResult.type === 'duplicate' ? (
+              <div className="bg-amber-950/30 border-2 border-amber-500/60 p-6 space-y-4">
+                <div className="flex items-center gap-2.5 text-amber-300">
+                  <AlertTriangle className="w-6 h-6 shrink-0" />
+                  <div>
+                    <h3 className="font-display text-base font-bold">{scanResult.title}</h3>
+                    <p className="text-xs text-amber-200/80">{scanResult.message}</p>
+                  </div>
                 </div>
-              )}
-            </div>
-          )}
-        </div>
+                {scanResult.participant && (
+                  <div className="bg-[#11151D]/80 border border-amber-500/20 p-4 space-y-2 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Participant</span>
+                      <span className="text-white font-bold">{scanResult.participant.participantName}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Roll number</span>
+                      <span className="text-white font-semibold">{scanResult.participant.rollNumber}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Original check-in</span>
+                      <span className="text-amber-300 font-semibold">
+                        {scanResult.participant.attendedAt
+                          ? new Date(scanResult.participant.attendedAt).toLocaleString()
+                          : 'Recorded earlier'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-red-950/30 border-2 border-red-500/60 p-6 space-y-3">
+                <div className="flex items-center gap-2.5 text-red-400">
+                  <XCircle className="w-6 h-6 shrink-0" />
+                  <h3 className="font-display text-base font-bold">{scanResult.title}</h3>
+                </div>
+                <p className="text-xs text-red-200">{scanResult.message}</p>
+                {scanResult.participant && (
+                  <div className="bg-[#11151D]/80 border border-red-500/20 p-3 text-xs space-y-1">
+                    <div>
+                      <span className="text-text-muted">Holder:</span>{' '}
+                      <span className="text-white font-semibold">{scanResult.participant.participantName}</span> ({scanResult.participant.rollNumber})
+                    </div>
+                    {scanResult.participant.eventName && (
+                      <div>
+                        <span className="text-text-muted">Pass event:</span>{' '}
+                        <span className="text-red-300">{scanResult.participant.eventName}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Search,
   Download,
@@ -35,6 +35,9 @@ const STATUS_BADGE = {
   }
 };
 
+const AUTO_SYNC_INTERVAL_MS = 12000;
+const ERROR_BACKOFF_MS = 25000;
+
 export const AdminRegistrations = () => {
   const [registrations, setRegistrations] = useState([]);
   const [events, setEvents] = useState([]);
@@ -46,12 +49,33 @@ export const AdminRegistrations = () => {
   const [error, setError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
 
-  const fetchData = async ({ silent = false } = {}) => {
+  const mountedRef = useRef(true);
+  const fetchInFlightRef = useRef(false);
+  const mutationInFlightRef = useRef(false);
+  const backoffUntilRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const fetchData = useCallback(async ({ silent = false, fromAutoSync = false } = {}) => {
+    if (fetchInFlightRef.current) return;
+    if (fromAutoSync && (mutationInFlightRef.current || document.visibilityState === 'hidden')) {
+      return;
+    }
+
+    fetchInFlightRef.current = true;
     try {
-      if (!silent) {
+      if (!silent && mountedRef.current) {
         setLoading(true);
       }
-      setError('');
+      if (!fromAutoSync && mountedRef.current) {
+        setError('');
+      }
+
       const [regRes, eventsRes] = await Promise.all([
         api.get('/api/events/admin/registrations', {
           params: { limit: 500, _t: Date.now() }
@@ -61,95 +85,120 @@ export const AdminRegistrations = () => {
         })
       ]);
 
+      if (!mountedRef.current) return;
+
       if (regRes.data?.success) {
         setRegistrations(regRes.data.registrations || []);
       }
       if (eventsRes.data?.success) {
         setEvents(eventsRes.data.events || []);
       }
+      backoffUntilRef.current = 0;
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch registrations data');
+      if (!mountedRef.current) return;
+      if (fromAutoSync) {
+        backoffUntilRef.current = Date.now() + ERROR_BACKOFF_MS;
+      } else {
+        setError(err.response?.data?.message || 'Failed to fetch registrations data');
+      }
     } finally {
-      if (!silent) {
+      fetchInFlightRef.current = false;
+      if (!silent && mountedRef.current) {
         setLoading(false);
       }
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
-  const handleApprove = async (id) => {
+  // Silent live sync for admin desk (skips while typing, mutating, or tab hidden)
+  useEffect(() => {
+    const runAutoSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (mutationInFlightRef.current || fetchInFlightRef.current) return;
+      if (Date.now() < backoffUntilRef.current) return;
+
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+        return;
+      }
+
+      fetchData({ silent: true, fromAutoSync: true });
+    };
+
+    const timer = setInterval(runAutoSync, AUTO_SYNC_INTERVAL_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        runAutoSync();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [fetchData]);
+
+  const runStatusMutation = async ({ id, requestFn, fallbackSuccess, fallbackError }) => {
+    mutationInFlightRef.current = true;
     try {
       setBusyId(id);
       setError('');
       setActionSuccess('');
-      const res = await api.post(`/api/events/admin/registrations/${id}/approve`);
-      if (res.data?.success) {
+      const res = await requestFn();
+      if (res.data?.success && mountedRef.current) {
         const persisted = res.data.registration;
-        setActionSuccess(res.data.message || 'Application approved and QR code issued.');
+        setActionSuccess(res.data.message || fallbackSuccess);
         if (persisted) {
           setRegistrations((prev) =>
             prev.map((r) => (r._id === id ? { ...r, ...persisted } : r))
           );
         }
+        backoffUntilRef.current = 0;
         await fetchData({ silent: true });
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to approve registration');
+      if (mountedRef.current) {
+        setError(err.response?.data?.message || fallbackError);
+      }
     } finally {
-      setBusyId('');
+      mutationInFlightRef.current = false;
+      if (mountedRef.current) {
+        setBusyId('');
+      }
     }
   };
 
-  const handleReject = async (id) => {
-    try {
-      setBusyId(id);
-      setError('');
-      setActionSuccess('');
-      const res = await api.post(`/api/events/admin/registrations/${id}/reject`);
-      if (res.data?.success) {
-        const persisted = res.data.registration;
-        setActionSuccess(res.data.message || 'Application rejected.');
-        if (persisted) {
-          setRegistrations((prev) =>
-            prev.map((r) => (r._id === id ? { ...r, ...persisted } : r))
-          );
-        }
-        await fetchData({ silent: true });
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to reject registration');
-    } finally {
-      setBusyId('');
-    }
-  };
+  const handleApprove = (id) =>
+    runStatusMutation({
+      id,
+      requestFn: () => api.post(`/api/events/admin/registrations/${id}/approve`),
+      fallbackSuccess: 'Application approved and QR code issued.',
+      fallbackError: 'Failed to approve registration'
+    });
 
-  const handleStatusChange = async (id, newStatus) => {
-    try {
-      setBusyId(id);
-      setError('');
-      setActionSuccess('');
-      const res = await api.patch(`/api/events/admin/registrations/${id}/status`, {
-        status: newStatus
-      });
-      if (res.data?.success) {
-        const persisted = res.data.registration;
-        setActionSuccess(res.data.message || `Registration updated to ${newStatus}`);
-        if (persisted) {
-          setRegistrations((prev) =>
-            prev.map((r) => (r._id === id ? { ...r, ...persisted } : r))
-          );
-        }
-        await fetchData({ silent: true });
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update registration status');
-    } finally {
-      setBusyId('');
-    }
-  };
+  const handleReject = (id) =>
+    runStatusMutation({
+      id,
+      requestFn: () => api.post(`/api/events/admin/registrations/${id}/reject`),
+      fallbackSuccess: 'Application rejected.',
+      fallbackError: 'Failed to reject registration'
+    });
+
+  const handleStatusChange = (id, newStatus) =>
+    runStatusMutation({
+      id,
+      requestFn: () =>
+        api.patch(`/api/events/admin/registrations/${id}/status`, {
+          status: newStatus
+        }),
+      fallbackSuccess: `Registration updated to ${newStatus}`,
+      fallbackError: 'Failed to update registration status'
+    });
 
   const handleExport = (format = 'csv') => {
     const isXlsx = format === 'xlsx';
@@ -229,6 +278,7 @@ export const AdminRegistrations = () => {
             <span>Export Excel</span>
           </button>
           <button
+            type="button"
             onClick={() => fetchData()}
             className="btn-secondary py-2 px-3 text-xs flex items-center gap-1.5"
           >
@@ -244,7 +294,9 @@ export const AdminRegistrations = () => {
             <CheckCircle2 className="w-4 h-4 text-[#A855F7]" />
             <span>{actionSuccess}</span>
           </div>
-          <button onClick={() => setActionSuccess('')}><X className="w-4 h-4" /></button>
+          <button type="button" onClick={() => setActionSuccess('')}>
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
@@ -254,7 +306,9 @@ export const AdminRegistrations = () => {
             <AlertCircle className="w-4 h-4 text-red-400" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError('')}><X className="w-4 h-4" /></button>
+          <button type="button" onClick={() => setError('')}>
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 

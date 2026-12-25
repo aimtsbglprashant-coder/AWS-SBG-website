@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, User, ArrowRight, ExternalLink, MapPin } from 'lucide-react';
+import { Calendar, User, ArrowRight, MapPin } from 'lucide-react';
 import api from '../../api/axios';
 import { SectionHeading } from '../common/grid/SectionHeading';
 import { classifyEventLifecycle, formatEventCalendarDate } from '../../utils/eventLifecycle';
@@ -82,6 +82,7 @@ export const UpcomingEventsSection = ({ initialLive, initialUpcoming, initialPas
             {featuredSessions.map((event) => {
               const eventDateStr = formatEventCalendarDate(event.eventDate);
               const isLiveNow = event._phase === 'live';
+              const eventTarget = `/events/${event.slug || event._id}`;
 
               return (
                 <div
@@ -133,31 +134,19 @@ export const UpcomingEventsSection = ({ initialLive, initialUpcoming, initialPas
                   {/* Actions Bar */}
                   <div className="pt-6 mt-6 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
                     <Link
-                      to={`/events/${event.slug}`}
+                      to={eventTarget}
                       className="font-sans text-xs font-semibold text-slate-900 dark:text-white hover:text-[#A855F7] transition-colors flex items-center gap-1.5"
                     >
                       <span>Session brief</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
 
-                    {event.meetupRegistrationUrl ? (
-                      <a
-                        href={event.meetupRegistrationUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-primary py-2 px-3.5 text-xs"
-                      >
-                        <span>Meetup register</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    ) : (
-                      <Link
-                        to={`/events/${event.slug}`}
-                        className="btn-primary py-2 px-3.5 text-xs"
-                      >
-                        <span>Register now</span>
-                      </Link>
-                    )}
+                    <Link
+                      to={eventTarget}
+                      className="btn-primary py-2 px-3.5 text-xs"
+                    >
+                      <span>Register now</span>
+                    </Link>
                   </div>
                 </div>
               );

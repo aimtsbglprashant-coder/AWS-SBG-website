@@ -21,6 +21,57 @@ import api from '../../api/axios';
 import { ImageUploadField } from '../../components/common/ImageUploadField';
 import { classifyEventLifecycle, formatEventCalendarDate } from '../../utils/eventLifecycle';
 
+const createEmptySpeaker = () => ({
+  name: '',
+  designation: '',
+  organization: '',
+  bio: '',
+  photoUrl: '',
+  profileUrl: ''
+});
+
+const mapEventSpeakersToForm = (ev) => {
+  if (Array.isArray(ev.speakers) && ev.speakers.length > 0) {
+    return ev.speakers.map((s) => ({
+      name: s?.name || '',
+      designation: s?.designation || s?.title || '',
+      organization: s?.organization || s?.company || '',
+      bio: s?.bio || '',
+      photoUrl: s?.photoUrl || s?.avatarUrl || '',
+      profileUrl: s?.profileUrl || s?.linkedinUrl || ''
+    }));
+  }
+
+  const legacyName = ev.speakerName || ev.speaker?.name || '';
+  const legacyDesignation = ev.speakerDesignation || ev.speaker?.title || ev.speaker?.designation || '';
+  const legacyOrganization = ev.speaker?.company || ev.speaker?.organization || '';
+  const legacyBio = ev.speaker?.bio || '';
+  const legacyPhoto = ev.speakerImage || ev.speaker?.avatarUrl || ev.speaker?.photoUrl || '';
+  const legacyProfile = ev.speaker?.linkedinUrl || ev.speaker?.profileUrl || '';
+
+  if (
+    legacyName ||
+    legacyDesignation ||
+    legacyOrganization ||
+    legacyBio ||
+    legacyPhoto ||
+    legacyProfile
+  ) {
+    return [
+      {
+        name: legacyName,
+        designation: legacyDesignation,
+        organization: legacyOrganization,
+        bio: legacyBio,
+        photoUrl: legacyPhoto,
+        profileUrl: legacyProfile
+      }
+    ];
+  }
+
+  return [createEmptySpeaker()];
+};
+
 export const AdminEvents = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,6 +101,7 @@ export const AdminEvents = () => {
     publicationStatus: 'published',
     coverImage: '',
     innerPosterImage: '',
+    speakers: [createEmptySpeaker()],
     speaker: {
       name: '',
       title: '',
@@ -82,12 +134,19 @@ export const AdminEvents = () => {
 
   const openCreateModal = () => {
     setEditingEventId(null);
-    setFormData(initialForm);
+    setFormData({
+      ...initialForm,
+      speakers: [createEmptySpeaker()],
+      speaker: { ...initialForm.speaker }
+    });
     setIsModalOpen(true);
   };
 
   const openEditModal = (ev) => {
     setEditingEventId(ev._id);
+    const mappedSpeakers = mapEventSpeakersToForm(ev);
+    const primary = mappedSpeakers[0] || createEmptySpeaker();
+
     setFormData({
       title: ev.title || '',
       slug: ev.slug || '',
@@ -103,15 +162,62 @@ export const AdminEvents = () => {
       publicationStatus: ev.publicationStatus || 'published',
       coverImage: ev.coverImage || ev.bannerUrl || '',
       innerPosterImage: ev.innerPosterImage || '',
+      speakers: mappedSpeakers,
       speaker: {
-        name: ev.speakerName || ev.speaker?.name || '',
-        title: ev.speakerDesignation || ev.speaker?.title || '',
-        company: ev.speaker?.company || '',
-        bio: ev.speaker?.bio || '',
-        avatarUrl: ev.speakerImage || ev.speaker?.avatarUrl || ''
+        name: primary.name,
+        title: primary.designation,
+        company: primary.organization,
+        bio: primary.bio,
+        avatarUrl: primary.photoUrl
       }
     });
     setIsModalOpen(true);
+  };
+
+  const updateSpeakerField = (idx, field, value) => {
+    setFormData((prev) => {
+      const nextSpeakers = (prev.speakers || []).map((spk, i) =>
+        i === idx ? { ...spk, [field]: value } : spk
+      );
+      const primary = nextSpeakers[0] || createEmptySpeaker();
+      return {
+        ...prev,
+        speakers: nextSpeakers,
+        speaker: {
+          name: primary.name,
+          title: primary.designation,
+          company: primary.organization,
+          bio: primary.bio,
+          avatarUrl: primary.photoUrl
+        }
+      };
+    });
+  };
+
+  const addSpeakerRow = () => {
+    setFormData((prev) => ({
+      ...prev,
+      speakers: [...(prev.speakers || []), createEmptySpeaker()]
+    }));
+  };
+
+  const removeSpeakerRow = (idx) => {
+    setFormData((prev) => {
+      const filtered = (prev.speakers || []).filter((_, i) => i !== idx);
+      const nextSpeakers = filtered.length > 0 ? filtered : [createEmptySpeaker()];
+      const primary = nextSpeakers[0] || createEmptySpeaker();
+      return {
+        ...prev,
+        speakers: nextSpeakers,
+        speaker: {
+          name: primary.name,
+          title: primary.designation,
+          company: primary.organization,
+          bio: primary.bio,
+          avatarUrl: primary.photoUrl
+        }
+      };
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -121,18 +227,62 @@ export const AdminEvents = () => {
       return;
     }
 
+    const cleanedSpeakers = (formData.speakers || [])
+      .map((s) => ({
+        name: (s.name || '').trim(),
+        designation: (s.designation || '').trim(),
+        organization: (s.organization || '').trim(),
+        bio: (s.bio || '').trim(),
+        photoUrl: (s.photoUrl || '').trim(),
+        profileUrl: (s.profileUrl || '').trim()
+      }))
+      .filter(
+        (s) =>
+          s.name ||
+          s.designation ||
+          s.organization ||
+          s.bio ||
+          s.photoUrl ||
+          s.profileUrl
+      );
+
+    const primary = cleanedSpeakers[0] || {
+      name: '',
+      designation: '',
+      organization: '',
+      bio: '',
+      photoUrl: '',
+      profileUrl: ''
+    };
+
+    const payload = {
+      ...formData,
+      speakers: cleanedSpeakers,
+      speakerName: primary.name,
+      speakerDesignation: primary.designation,
+      speakerImage: primary.photoUrl,
+      speaker: {
+        name: primary.name,
+        title: primary.designation,
+        company: primary.organization,
+        bio: primary.bio,
+        avatarUrl: primary.photoUrl,
+        linkedinUrl: primary.profileUrl
+      }
+    };
+
     try {
       setSubmitting(true);
       setError('');
       if (editingEventId) {
-        const res = await api.put(`/api/events/admin/${editingEventId}`, formData);
+        const res = await api.put(`/api/events/admin/${editingEventId}`, payload);
         if (res.data?.success) {
           setSuccess(`Event "${formData.title}" updated successfully.`);
           setIsModalOpen(false);
           fetchEvents();
         }
       } else {
-        const res = await api.post('/api/events/admin/create', formData);
+        const res = await api.post('/api/events/admin/create', payload);
         if (res.data?.success) {
           setSuccess(`Event "${formData.title}" published successfully.`);
           setIsModalOpen(false);
@@ -170,7 +320,6 @@ export const AdminEvents = () => {
 
   return (
     <div className="space-y-6 font-sans text-xs">
-      
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
         <div>
@@ -178,7 +327,7 @@ export const AdminEvents = () => {
             Curriculum operations
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
-            Events & workshops
+            Events &amp; workshops
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Create, schedule, and manage technical sessions, Meetup URLs, and QR check-in assets.
@@ -257,116 +406,144 @@ export const AdminEvents = () => {
               <thead>
                 <tr className="bg-[#11151D] border-b border-white/10 text-xs font-semibold text-text-muted">
                   <th className="py-3 px-4">Event details</th>
-                  <th className="py-3 px-4">Date & mode</th>
+                  <th className="py-3 px-4">Date &amp; mode</th>
                   <th className="py-3 px-4">Speaker</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-text-secondary">
-                {filteredEvents.map((ev) => (
-                  <tr key={ev._id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-white text-sm">{ev.title}</div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
-                          {ev.category}
-                        </span>
-                        <span
-                          className={`text-xs px-1.5 py-0.5 border ${
-                            ev.registrationMode === 'approval_required'
-                              ? 'border-amber-500/40 text-amber-300 bg-amber-950/30'
-                              : 'border-emerald-500/30 text-emerald-300 bg-emerald-950/20'
-                          }`}
-                        >
-                          {ev.registrationMode === 'approval_required' ? 'Subject to approval' : 'Open for all'}
-                        </span>
-                        {(ev.meetupRegistrationUrl || ev.meetupUrl) && (
-                          <a
-                            href={ev.meetupRegistrationUrl || ev.meetupUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-text-muted hover:text-white flex items-center gap-1"
+                {filteredEvents.map((ev) => {
+                  const primarySpeaker =
+                    Array.isArray(ev.speakers) && ev.speakers.length > 0
+                      ? ev.speakers[0]
+                      : null;
+                  const speakerDisplayName =
+                    primarySpeaker?.name || ev.speakerName || ev.speaker?.name || 'TBD';
+                  const speakerDisplayRole =
+                    primarySpeaker?.designation ||
+                    ev.speakerDesignation ||
+                    ev.speaker?.title ||
+                    primarySpeaker?.organization ||
+                    '';
+                  const extraSpeakerCount =
+                    Array.isArray(ev.speakers) && ev.speakers.length > 1
+                      ? ev.speakers.length - 1
+                      : 0;
+
+                  return (
+                    <tr key={ev._id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-white text-sm">{ev.title}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-xs text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
+                            {ev.category}
+                          </span>
+                          <span
+                            className={`text-xs px-1.5 py-0.5 border ${
+                              ev.registrationMode === 'approval_required'
+                                ? 'border-amber-500/40 text-amber-300 bg-amber-950/30'
+                                : 'border-emerald-500/30 text-emerald-300 bg-emerald-950/20'
+                            }`}
                           >
-                            Meetup <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </div>
-                    </td>
+                            {ev.registrationMode === 'approval_required' ? 'Subject to approval' : 'Open for all'}
+                          </span>
+                          {(ev.meetupRegistrationUrl || ev.meetupUrl) && (
+                            <a
+                              href={ev.meetupRegistrationUrl || ev.meetupUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-text-muted hover:text-white flex items-center gap-1"
+                            >
+                              Meetup <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      </td>
 
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="text-white font-bold">
-                          {ev.eventDate ? formatEventCalendarDate(ev.eventDate) : 'TBD'}
-                        </span>
-                        {ev.eventDate && (() => {
-                          const phase = classifyEventLifecycle(ev.eventDate);
-                          if (phase === 'live') {
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="text-white font-bold">
+                            {ev.eventDate ? formatEventCalendarDate(ev.eventDate) : 'TBD'}
+                          </span>
+                          {ev.eventDate && (() => {
+                            const phase = classifyEventLifecycle(ev.eventDate);
+                            if (phase === 'live') {
+                              return (
+                                <span className="text-[11px] px-1.5 py-0.5 border border-emerald-500/40 text-emerald-300 bg-emerald-950/30 font-semibold">
+                                  Live
+                                </span>
+                              );
+                            }
+                            if (phase === 'upcoming') {
+                              return (
+                                <span className="text-[11px] px-1.5 py-0.5 border border-[#A855F7]/40 text-[#C084FC] bg-[#A855F7]/10 font-semibold">
+                                  Upcoming
+                                </span>
+                              );
+                            }
                             return (
-                              <span className="text-[11px] px-1.5 py-0.5 border border-emerald-500/40 text-emerald-300 bg-emerald-950/30 font-semibold">
-                                Live
+                              <span className="text-[11px] px-1.5 py-0.5 border border-white/15 text-text-muted bg-[#11151D]">
+                                Completed
                               </span>
                             );
-                          }
-                          if (phase === 'upcoming') {
-                            return (
-                              <span className="text-[11px] px-1.5 py-0.5 border border-[#A855F7]/40 text-[#C084FC] bg-[#A855F7]/10 font-semibold">
-                                Upcoming
-                              </span>
-                            );
-                          }
-                          return (
-                            <span className="text-[11px] px-1.5 py-0.5 border border-white/15 text-text-muted bg-[#11151D]">
-                              Completed
+                          })()}
+                        </div>
+                        <div className="text-xs text-text-muted">{ev.eventMode || ev.mode || 'TBD'} • {ev.startTime || ev.time || 'TBD'}</div>
+                      </td>
+
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="text-white flex items-center gap-1.5">
+                          <span>{speakerDisplayName}</span>
+                          {extraSpeakerCount > 0 && (
+                            <span className="text-[11px] px-1.5 py-0.2 border border-[#A855F7]/30 text-[#C084FC] bg-[#A855F7]/10">
+                              +{extraSpeakerCount}
                             </span>
-                          );
-                        })()}
-                      </div>
-                      <div className="text-xs text-text-muted">{ev.eventMode || ev.mode || 'TBD'} • {ev.startTime || ev.time || 'TBD'}</div>
-                    </td>
+                          )}
+                        </div>
+                        {speakerDisplayRole && (
+                          <div className="text-xs text-text-muted">{speakerDisplayRole}</div>
+                        )}
+                      </td>
 
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="text-white">{ev.speakerName || ev.speaker?.name || 'TBD'}</div>
-                      <div className="text-xs text-text-muted">{ev.speakerDesignation || ev.speaker?.title || 'Instructor'}</div>
-                    </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span className={`px-2 py-0.5 text-xs font-semibold capitalize border ${
+                          ev.publicationStatus === 'published'
+                            ? 'border-green-500/40 text-green-400 bg-green-950/20'
+                            : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
+                        }`}>
+                          {ev.publicationStatus}
+                        </span>
+                      </td>
 
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 text-xs font-semibold capitalize border ${
-                        ev.publicationStatus === 'published'
-                          ? 'border-green-500/40 text-green-400 bg-green-950/20'
-                          : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
-                      }`}>
-                        {ev.publicationStatus}
-                      </span>
-                    </td>
-
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => setQrModalEvent(ev)}
-                          className="p-1.5 bg-[#11151D] border border-white/15 hover:border-[#A855F7] text-[#A855F7]"
-                          title="View Attendance QR"
-                        >
-                          <QrCode className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => openEditModal(ev)}
-                          className="p-1.5 bg-[#11151D] border border-white/15 hover:border-yellow-400 text-yellow-400"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(ev._id, ev.title)}
-                          className="p-1.5 bg-[#11151D] border border-white/15 hover:border-red-400 text-red-400"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => setQrModalEvent(ev)}
+                            className="p-1.5 bg-[#11151D] border border-white/15 hover:border-[#A855F7] text-[#A855F7]"
+                            title="View Attendance QR"
+                          >
+                            <QrCode className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => openEditModal(ev)}
+                            className="p-1.5 bg-[#11151D] border border-white/15 hover:border-yellow-400 text-yellow-400"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(ev._id, ev.title)}
+                            className="p-1.5 bg-[#11151D] border border-white/15 hover:border-red-400 text-red-400"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -492,6 +669,117 @@ export const AdminEvents = () => {
                 />
               </div>
 
+              {/* Dynamic Speaker Details Section */}
+              <div className="space-y-3 border border-white/15 bg-[#11151D] p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-semibold text-white">Speaker details</h3>
+                    <p className="text-[11px] text-text-muted">
+                      Add one or more speakers. If left empty, the event detail page shows an announcement placeholder.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addSpeakerRow}
+                    className="px-2.5 py-1 bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#C084FC] hover:bg-[#A855F7]/25 text-xs font-semibold flex items-center gap-1 shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add speaker</span>
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {(formData.speakers || []).map((spk, idx) => (
+                    <div
+                      key={idx}
+                      className="space-y-3 border-t border-white/10 pt-3 first:border-t-0 first:pt-0"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-[#A855F7]">
+                          Speaker #{idx + 1}
+                        </span>
+                        {(formData.speakers || []).length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeSpeakerRow(idx)}
+                            className="text-[11px] text-red-400 hover:underline flex items-center gap-1"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Remove</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-medium text-text-secondary mb-1">Full name</label>
+                          <input
+                            type="text"
+                            value={spk.name}
+                            onChange={(e) => updateSpeakerField(idx, 'name', e.target.value)}
+                            placeholder="e.g. Ananya Sharma"
+                            className="w-full px-3 py-2 bg-[#1B2230] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-text-secondary mb-1">Designation / role</label>
+                          <input
+                            type="text"
+                            value={spk.designation}
+                            onChange={(e) => updateSpeakerField(idx, 'designation', e.target.value)}
+                            placeholder="e.g. Senior Cloud Architect"
+                            className="w-full px-3 py-2 bg-[#1B2230] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-medium text-text-secondary mb-1">Organization / company</label>
+                          <input
+                            type="text"
+                            value={spk.organization}
+                            onChange={(e) => updateSpeakerField(idx, 'organization', e.target.value)}
+                            placeholder="e.g. AWS Community / AIMT"
+                            className="w-full px-3 py-2 bg-[#1B2230] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-medium text-text-secondary mb-1">LinkedIn / profile URL</label>
+                          <input
+                            type="url"
+                            value={spk.profileUrl}
+                            onChange={(e) => updateSpeakerField(idx, 'profileUrl', e.target.value)}
+                            placeholder="https://www.linkedin.com/in/..."
+                            className="w-full px-3 py-2 bg-[#1B2230] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block font-medium text-text-secondary mb-1">Professional bio / talk summary</label>
+                        <textarea
+                          rows={2}
+                          value={spk.bio}
+                          onChange={(e) => updateSpeakerField(idx, 'bio', e.target.value)}
+                          placeholder="Short background, certifications, or session focus..."
+                          className="w-full px-3 py-2 bg-[#1B2230] border border-white/15 text-white focus:outline-none focus:border-[#A855F7] resize-none"
+                        />
+                      </div>
+
+                      <ImageUploadField
+                        label="Speaker avatar / photo URL (optional)"
+                        hint="Square 1:1 recommended"
+                        folderKey="speakers"
+                        value={spk.photoUrl}
+                        onChange={(url) => updateSpeakerField(idx, 'photoUrl', url)}
+                        placeholder="https://res.cloudinary.com/..."
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* Registration Access Policy */}
               <div className="space-y-2">
                 <label className="block font-medium text-text-secondary">
@@ -585,7 +873,6 @@ export const AdminEvents = () => {
           </div>
         </div>
       )}
-
     </div>
   );
 };

@@ -32,6 +32,7 @@ const AdminOverview = lazy(() => import('../pages/admin/AdminOverview'));
 const AdminEvents = lazy(() => import('../pages/admin/AdminEvents'));
 const AdminRegistrations = lazy(() => import('../pages/admin/AdminRegistrations'));
 const AdminAttendance = lazy(() => import('../pages/admin/AdminAttendance'));
+const AdminRefreshment = lazy(() => import('../pages/admin/AdminRefreshment'));
 const AdminCertifications = lazy(() => import('../pages/admin/AdminCertifications'));
 const AdminQuizzes = lazy(() => import('../pages/admin/AdminQuizzes'));
 const AdminQuizEditor = lazy(() => import('../pages/admin/AdminQuizEditor'));
@@ -39,6 +40,9 @@ const AdminTeam = lazy(() => import('../pages/admin/AdminTeam'));
 const AdminAchievements = lazy(() => import('../pages/admin/AdminAchievements'));
 const AdminGallery = lazy(() => import('../pages/admin/AdminGallery'));
 const AdminMessages = lazy(() => import('../pages/admin/AdminMessages'));
+
+// Set to true whenever you want to re-enable the /admin/certifications route
+const SHOW_CERTIFYHUB_ROUTE = false;
 
 const RouteLoader = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 p-6">
@@ -160,7 +164,15 @@ export const AppRoutes = () => {
             <Route path="events" element={<AdminEvents />} />
             <Route path="registrations" element={<AdminRegistrations />} />
             <Route path="attendance" element={<AdminAttendance />} />
-            <Route path="certifications" element={<AdminCertifications />} />
+            <Route path="refreshment" element={<AdminRefreshment />} />
+            <Route
+              path="certifications"
+              element={
+                SHOW_CERTIFYHUB_ROUTE
+                  ? <AdminCertifications />
+                  : <Navigate to="/admin" replace />
+              }
+            />
             <Route path="quizzes" element={<AdminQuizzes />} />
             <Route path="quizzes/:id" element={<AdminQuizEditor />} />
             <Route path="team" element={<AdminTeam />} />

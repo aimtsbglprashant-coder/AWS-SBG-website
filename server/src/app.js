@@ -13,6 +13,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import eventRoutes from './routes/eventRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
+import refreshmentRoutes from './routes/refreshmentRoutes.js';
 import certificateRoutes from './routes/certificateRoutes.js';
 import teamRoutes from './routes/teamRoutes.js';
 import achievementRoutes from './routes/achievementRoutes.js';
@@ -77,6 +78,8 @@ const isSensitiveApiPath = (reqPath) => {
     reqPath.startsWith('/uploads/') ||
     reqPath === '/attendance' ||
     reqPath.startsWith('/attendance/') ||
+    reqPath === '/refreshment' ||
+    reqPath.startsWith('/refreshment/') ||
     reqPath === '/dashboard/stats' ||
     reqPath === '/dashboard/recent-activity'
   ) {
@@ -149,6 +152,7 @@ app.get('/health', (req, res) => {
 app.use('/api/admin', authRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/refreshment', refreshmentRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/achievements', achievementRoutes);

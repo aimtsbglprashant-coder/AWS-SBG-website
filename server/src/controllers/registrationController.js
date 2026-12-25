@@ -30,22 +30,62 @@ export const registrationController = {
   async initiate(req, res) {
     try {
       const { id: eventId } = req.params;
-      const { participantName, email, rollNumber, department, branch, year, section } = req.body;
+      const { participantName, email, phone, rollNumber, department, branch, year, section } = req.body;
+
+      const cleanName = String(participantName ?? '').trim();
+      const cleanEmail = String(email ?? '').trim();
+      const cleanPhone = String(phone ?? '').replace(/\D/g, '').trim();
+      const cleanRollNumber = String(rollNumber ?? '').replace(/\D/g, '').trim();
+      const cleanDepartment = String(department ?? '').trim();
+      const cleanBranch = String(branch ?? '').trim();
+      const cleanYear = String(year ?? '').trim();
+      const cleanSection = String(section ?? '').trim().toUpperCase();
+
+      if (!/^\d{10}$/.test(cleanPhone)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Phone number must be a valid 10-digit number.'
+        });
+      }
+
+      if (!/^\d{13}$/.test(cleanRollNumber)) {
+        return res.status(400).json({
+          success: false,
+          message: 'College roll number must be exactly 13 digits.'
+        });
+      }
+
+      if (cleanSection && !/^[A-Z]$/.test(cleanSection)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Section must be a single letter (A-Z).'
+        });
+      }
 
       const result = await registrationService.initiateRegistration({
         eventId,
-        participantName,
-        email,
-        rollNumber,
-        department,
-        branch,
-        year,
-        section
+        participantName: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        rollNumber: cleanRollNumber,
+        department: cleanDepartment,
+        branch: cleanBranch,
+        year: cleanYear,
+        section: cleanSection
       });
 
       await logActivity({
         action: 'REGISTRATION_INITIATE',
-        details: { eventId, participantName, email, department, branch, year, section },
+        details: {
+          eventId,
+          participantName: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          department: cleanDepartment,
+          branch: cleanBranch,
+          year: cleanYear,
+          section: cleanSection
+        },
         ipAddress: req.ip,
         userAgent: req.get('User-Agent')
       });
@@ -106,6 +146,7 @@ export const registrationController = {
           eventId: result.registration.eventId?._id || result.registration.eventId,
           participantName: result.registration.participantName,
           email: result.registration.email,
+          phone: result.registration.phone || '',
           rollNumber: result.registration.rollNumber,
           department: result.registration.department || '',
           branch: result.registration.branch || '',
@@ -225,6 +266,7 @@ export const registrationController = {
         query.$or = [
           { participantName: regex },
           { email: regex },
+          { phone: regex },
           { rollNumber: regex },
           { department: regex },
           { branch: regex }
@@ -281,7 +323,8 @@ export const registrationController = {
           'Participant Name',
           'Email',
           'Roll Number',
-          'Department',
+          'Phone',
+          'Course',
           'Branch',
           'Year',
           'Section',
@@ -294,6 +337,7 @@ export const registrationController = {
           r.participantName ?? '',
           r.email ?? '',
           r.rollNumber ?? '',
+          r.phone ?? '',
           r.department ?? '',
           r.branch ?? '',
           r.year ?? '',
@@ -303,7 +347,7 @@ export const registrationController = {
           r.createdAt ? new Date(r.createdAt).toISOString() : '',
           r.confirmedAt ? new Date(r.confirmedAt).toISOString() : ''
         ]),
-        textCols: [2]
+        textCols: [2, 3]
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: error.message });
