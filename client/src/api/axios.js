@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getOrCreateDeviceId } from '../utils/deviceId';
 
 const normalizeBaseOrigin = (rawUrl) => {
   if (!rawUrl) return '';
@@ -20,15 +21,47 @@ const api = axios.create({
   }
 });
 
-api.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem('aws_sbg_admin_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-}, (error) => {
-  return Promise.reject(error);
-});
+api.interceptors.request.use(
+  (config) => {
+    config.headers = config.headers || {};
+
+    // Attach persistent per-browser device ID on every request
+    const deviceId = getOrCreateDeviceId();
+    if (deviceId) {
+      if (typeof config.headers.set === 'function') {
+        config.headers.set('x-device-id', deviceId);
+      } else {
+        config.headers['x-device-id'] = deviceId;
+      }
+
+      // Also include deviceId in login JSON bodies as a fallback
+      const reqUrl = String(config.url || '');
+      const isLoginRequest =
+        reqUrl.includes('/admin/login') || reqUrl.includes('/desk/login');
+      if (
+        isLoginRequest &&
+        config.data &&
+        typeof config.data === 'object' &&
+        !(config.data instanceof FormData) &&
+        !config.data.deviceId
+      ) {
+        config.data = { ...config.data, deviceId };
+      }
+    }
+
+    const token = sessionStorage.getItem('aws_sbg_admin_token');
+    if (token) {
+      if (typeof config.headers.set === 'function') {
+        config.headers.set('Authorization', `Bearer ${token}`);
+      } else {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 api.interceptors.response.use(
   (response) => response,

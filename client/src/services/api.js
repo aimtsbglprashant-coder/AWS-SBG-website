@@ -1,5 +1,8 @@
 // Services API layer
 import api from '../api/axios';
+import { getOrCreateDeviceId } from '../utils/deviceId';
+
+export { getOrCreateDeviceId };
 
 export const eventService = {
   getEvents: (params) => api.get('/api/events', { params }),

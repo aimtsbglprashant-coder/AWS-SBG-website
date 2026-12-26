@@ -2,6 +2,50 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { QrCode, Lock, Mail, Eye, EyeOff, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { deskAuthApi, setDeskToken, clearDeskToken, getDeskToken } from '../../api/deskApi';
+import { getOrCreateDeviceId } from '../../utils/deviceId';
+
+const LOCK_STORAGE_PREFIX = 'aws_sbg_desk_lock_v1';
+
+const getLockStorageKey = (email) => {
+  const normalizedEmail = (email || '').trim().toLowerCase() || 'default';
+  const deviceId = getOrCreateDeviceId() || 'no-device';
+  return `${LOCK_STORAGE_PREFIX}:${normalizedEmail}:${deviceId}`;
+};
+
+const readStoredLockUntil = (email) => {
+  try {
+    const raw = sessionStorage.getItem(getLockStorageKey(email));
+    if (!raw) return 0;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= Date.now()) {
+      sessionStorage.removeItem(getLockStorageKey(email));
+      return 0;
+    }
+    return parsed;
+  } catch {
+    return 0;
+  }
+};
+
+const writeStoredLockUntil = (email, lockUntilMs) => {
+  try {
+    const key = getLockStorageKey(email);
+    if (!lockUntilMs || lockUntilMs <= Date.now()) {
+      sessionStorage.removeItem(key);
+      return;
+    }
+    sessionStorage.setItem(key, String(lockUntilMs));
+  } catch {
+    // Ignore storage errors
+  }
+};
+
+const formatRemainingTime = (remainingMs) => {
+  const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins}m ${String(secs).padStart(2, '0')}s`;
+};
 
 const DeskLogin = () => {
   const navigate = useNavigate();
@@ -12,6 +56,9 @@ const DeskLogin = () => {
   const [checkingSession, setCheckingSession] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [sessionCapNotice, setSessionCapNotice] = useState('');
+  const [lockUntilMs, setLockUntilMs] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Agar pehle se valid desk session hai toh seedha /desk bhejo,
   // warna purana token clear karke login form dikhao.
@@ -43,13 +90,47 @@ const DeskLogin = () => {
     };
   }, [navigate]);
 
+  useEffect(() => {
+    const stored = readStoredLockUntil(email);
+    setLockUntilMs(stored);
+    setNowMs(Date.now());
+  }, [email]);
+
+  useEffect(() => {
+    if (!lockUntilMs) return undefined;
+
+    const tick = () => {
+      const current = Date.now();
+      setNowMs(current);
+      if (lockUntilMs <= current) {
+        writeStoredLockUntil(email, 0);
+        setLockUntilMs(0);
+      }
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockUntilMs, email]);
+
+  const isLocked = !sessionCapNotice && lockUntilMs > nowMs;
+  const remainingLockMs = isLocked ? lockUntilMs - nowMs : 0;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSessionCapNotice('');
 
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !password) {
       setError('Please enter both email and password.');
+      return;
+    }
+
+    const currentLock = readStoredLockUntil(trimmedEmail);
+    if (currentLock > Date.now()) {
+      setLockUntilMs(currentLock);
+      setNowMs(Date.now());
       return;
     }
 
@@ -61,6 +142,8 @@ const DeskLogin = () => {
       });
 
       if (res.data?.success) {
+        writeStoredLockUntil(trimmedEmail, 0);
+        setLockUntilMs(0);
         if (res.data.token) {
           setDeskToken(res.data.token);
         }
@@ -70,7 +153,42 @@ const DeskLogin = () => {
       }
     } catch (err) {
       const status = err.response?.status;
-      const serverMsg = err.response?.data?.message;
+      const data = err.response?.data || {};
+      const serverMsg = data.message;
+
+      // Concurrent scan-desk session cap (15 operators): show slot-full notice with NO timer/lock
+      if (status === 409 || data.code === 'MAX_SESSIONS_REACHED') {
+        setError('');
+        writeStoredLockUntil(trimmedEmail, 0);
+        setLockUntilMs(0);
+        setSessionCapNotice(
+          serverMsg ||
+            'Maximum 15 active scan desk sessions reached. A slot opens immediately when someone logs out.'
+        );
+        return;
+      }
+
+      // Per-device 423 lockout (wrong password only): persist exact backend lockUntil
+      if (status === 423) {
+        const retryAfterSec = Number(data.retryAfterSeconds);
+        const parsedLockUntil = data.lockUntil ? Date.parse(data.lockUntil) : NaN;
+        const resolvedLockUntil =
+          Number.isFinite(parsedLockUntil) && parsedLockUntil > Date.now()
+            ? parsedLockUntil
+            : Number.isFinite(retryAfterSec) && retryAfterSec > 0
+              ? Date.now() + retryAfterSec * 1000
+              : Date.now() + 25 * 60 * 1000;
+
+        writeStoredLockUntil(trimmedEmail, resolvedLockUntil);
+        setLockUntilMs(resolvedLockUntil);
+        setNowMs(Date.now());
+        setSessionCapNotice('');
+        setError(
+          serverMsg ||
+            'This device is temporarily locked due to multiple failed attempts.'
+        );
+        return;
+      }
 
       if (status === 429) {
         setError(
@@ -117,7 +235,27 @@ const DeskLogin = () => {
           onSubmit={handleSubmit}
           className="bg-[#1B2230] border border-white/15 p-6 sm:p-7 space-y-5"
         >
-          {error && (
+          {sessionCapNotice && (
+            <div className="p-3 bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <span>{sessionCapNotice}</span>
+            </div>
+          )}
+
+          {isLocked && (
+            <div className="p-3 bg-red-950/40 border border-red-500/40 text-red-300 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+              <span>
+                This device is locked. Try again in{' '}
+                <strong className="font-semibold text-white">
+                  {formatRemainingTime(remainingLockMs)}
+                </strong>
+                .
+              </span>
+            </div>
+          )}
+
+          {!isLocked && !sessionCapNotice && error && (
             <div className="p-3 bg-red-950/40 border border-red-500/40 text-red-300 text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
               <span>{error}</span>
@@ -174,7 +312,7 @@ const DeskLogin = () => {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || isLocked}
             className="w-full btn-primary py-2.5 text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {submitting ? (
@@ -182,6 +320,8 @@ const DeskLogin = () => {
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Signing in...</span>
               </>
+            ) : isLocked ? (
+              <span>Locked ({formatRemainingTime(remainingLockMs)})</span>
             ) : (
               <span>Sign in to Scan Desk</span>
             )}

@@ -9,12 +9,12 @@ import {
 
 const router = Router();
 
-// Public desk sign-in
+// Public desk sign-in (brute-force checks before capacity notice)
 router.post(
   '/login',
-  deskCapacityLimiter,
   deskIpCapLimiter,
   deskLoginLimiter,
+  deskCapacityLimiter,
   deskController.login
 );
 

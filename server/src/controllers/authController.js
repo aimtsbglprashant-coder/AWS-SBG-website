@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { Admin, validateStrongPassword } from '../models/Admin.js';
+import { PortalState } from '../models/PortalState.js';
 import { logActivity } from '../services/activityLogger.js';
 import {
   getJwtSecret,
@@ -17,11 +18,149 @@ import {
 } from '../middleware/rateLimiter.js';
 
 const MAX_FAILED_ATTEMPTS = 5;
-const ACCOUNT_LOCKOUT_MS = 25 * 60 * 1000; // 25 minutes
+const ACCOUNT_LOCKOUT_MS = 25 * 60 * 1000; // 25 minutes (wrong password device lockout only)
+const MAX_ADMIN_SESSIONS = 4;
 const ADMIN_SESSION_COOKIE = 'aws_sbg_admin_sid';
+const DEVICE_LOCK_KIND = 'admin_device_lock';
 
 // Constant-time mitigation hash when email does not match any admin record
 const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO6Q4V0gJ0e4c8P0R6S2tF8jL3Y5X9e1a';
+
+// Write-through fallback cache when MongoDB is temporarily unreachable
+const deviceLockCache = new Map(); // key -> { attempts, lockUntilMs, expiresAtMs }
+
+const getClientIp = (req) => {
+  if (typeof req.ip === 'string' && req.ip.trim()) {
+    return req.ip.replace(/^::ffff:/, '').trim();
+  }
+  const forwarded = req.headers?.['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || 'unknown';
+};
+
+const getDeviceLockKey = (req, normalizedEmail) => {
+  const ip = getClientIp(req);
+  const rawDeviceId = req.headers?.['x-device-id'] || req.body?.deviceId || '';
+  const deviceId = typeof rawDeviceId === 'string' ? rawDeviceId.trim().slice(0, 80) : '';
+  return `${normalizedEmail}:${ip}:${deviceId || 'no-device-id'}`;
+};
+
+const pruneDeviceLockCache = (nowMs = Date.now()) => {
+  for (const [key, entry] of deviceLockCache.entries()) {
+    if ((entry?.expiresAtMs || 0) <= nowMs) {
+      deviceLockCache.delete(key);
+    }
+  }
+};
+
+const getDeviceLockState = async (key, nowMs = Date.now()) => {
+  pruneDeviceLockCache(nowMs);
+  const cached = deviceLockCache.get(key);
+
+  try {
+    const doc = await PortalState.findOne(
+      { portal: 'admin', kind: DEVICE_LOCK_KIND, key, expiresAt: { $gt: new Date(nowMs) } },
+      { attempts: 1, lockUntil: 1, expiresAt: 1 }
+    ).lean();
+
+    if (doc) {
+      const lockUntilMs = doc.lockUntil ? new Date(doc.lockUntil).getTime() : 0;
+      const expiresAtMs = doc.expiresAt ? new Date(doc.expiresAt).getTime() : nowMs + ACCOUNT_LOCKOUT_MS;
+      const state = {
+        attempts: Number(doc.attempts) || 0,
+        lockUntilMs: lockUntilMs > nowMs ? lockUntilMs : 0,
+        expiresAtMs
+      };
+      deviceLockCache.set(key, state);
+      return state;
+    }
+  } catch {
+    // Fallback to local cache if MongoDB blips
+  }
+
+  if (cached && cached.expiresAtMs > nowMs) {
+    return {
+      attempts: cached.attempts || 0,
+      lockUntilMs: (cached.lockUntilMs || 0) > nowMs ? cached.lockUntilMs : 0,
+      expiresAtMs: cached.expiresAtMs
+    };
+  }
+
+  return { attempts: 0, lockUntilMs: 0, expiresAtMs: 0 };
+};
+
+const recordDeviceFailedAttempt = async (key, nowMs = Date.now()) => {
+  const current = await getDeviceLockState(key, nowMs);
+  const attempts = current.attempts + 1;
+  const shouldLock = attempts >= MAX_FAILED_ATTEMPTS;
+  const lockUntilMs = shouldLock ? nowMs + ACCOUNT_LOCKOUT_MS : 0;
+  const expiresAtMs = shouldLock ? lockUntilMs : nowMs + ACCOUNT_LOCKOUT_MS;
+
+  const nextState = { attempts, lockUntilMs, expiresAtMs };
+  deviceLockCache.set(key, nextState);
+
+  try {
+    await PortalState.updateOne(
+      { portal: 'admin', kind: DEVICE_LOCK_KIND, key },
+      {
+        $set: {
+          attempts,
+          lockUntil: shouldLock ? new Date(lockUntilMs) : null,
+          expiresAt: new Date(expiresAtMs)
+        }
+      },
+      { upsert: true }
+    );
+  } catch {
+    // Fallback cache remains active
+  }
+
+  return nextState;
+};
+
+const clearDeviceLockState = async (key) => {
+  deviceLockCache.delete(key);
+  try {
+    await PortalState.deleteOne({ portal: 'admin', kind: DEVICE_LOCK_KIND, key });
+  } catch {
+    // Ignore transient DB errors
+  }
+};
+
+const buildLockResponse = (lockUntilMs, nowMs) => {
+  const remainingMs = Math.max(1000, lockUntilMs - nowMs);
+  const retryAfterSeconds = Math.ceil(remainingMs / 1000);
+  const minsLeft = Math.max(1, Math.ceil(remainingMs / 60000));
+  return {
+    success: false,
+    code: 'DEVICE_LOCKED',
+    lockUntil: new Date(lockUntilMs).toISOString(),
+    retryAfterSeconds,
+    message: `This device is temporarily locked due to 5 failed password attempts. Try again in ${minsLeft} minute(s).`
+  };
+};
+
+const isSessionSlotFull = (registrationResult) => {
+  if (registrationResult === false) return true;
+  if (registrationResult && typeof registrationResult === 'object') {
+    if (registrationResult.allowed === false || registrationResult.registered === false) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const extractSessionId = (req) => {
+  const fromCookie = req.cookies?.[ADMIN_SESSION_COOKIE];
+  if (typeof fromCookie === 'string' && fromCookie.trim()) return fromCookie.trim();
+  const fromHeader = req.headers?.['x-admin-session-id'];
+  if (typeof fromHeader === 'string' && fromHeader.trim()) return fromHeader.trim();
+  const fromBody = req.body?.sessionId;
+  if (typeof fromBody === 'string' && fromBody.trim()) return fromBody.trim();
+  return null;
+};
 
 const issueAdminSessionToken = (admin) =>
   jwt.sign(
@@ -81,41 +220,40 @@ export const authController = {
         });
       }
 
-      const admin = await Admin.findOne({ email: normalizedEmail });
+      const nowMs = Date.now();
+      const deviceLockKey = getDeviceLockKey(req, normalizedEmail);
+      const deviceLock = await getDeviceLockState(deviceLockKey, nowMs);
 
-      // Account-level lockout check (works across all IPs & PM2 restarts)
-      if (admin && admin.lockUntil && admin.lockUntil > new Date()) {
-        const minsLeft = Math.max(1, Math.ceil((admin.lockUntil.getTime() - Date.now()) / 60000));
-        return res.status(423).json({
-          success: false,
-          message: `Account is temporarily locked due to multiple failed attempts. Try again in ${minsLeft} minute(s).`
-        });
+      if (deviceLock.lockUntilMs > nowMs) {
+        return res.status(423).json(buildLockResponse(deviceLock.lockUntilMs, nowMs));
       }
+
+      const admin = await Admin.findOne({ email: normalizedEmail });
 
       const isMatch = admin
         ? await admin.comparePassword(password)
         : await bcrypt.compare(password, DUMMY_BCRYPT_HASH).then(() => false);
 
       if (!admin || !isMatch) {
-        if (admin) {
-          const attempts = (admin.failedLoginAttempts || 0) + 1;
-          admin.failedLoginAttempts = attempts;
-          if (attempts >= MAX_FAILED_ATTEMPTS) {
-            admin.lockUntil = new Date(Date.now() + ACCOUNT_LOCKOUT_MS);
-          }
-          await admin.save();
+        const updatedLock = await recordDeviceFailedAttempt(deviceLockKey, nowMs);
 
+        if (admin) {
           await logActivity({
             action: 'ADMIN_LOGIN_FAILED',
             details: {
               adminEmail: admin.email,
-              failedAttempts: attempts,
-              locked: attempts >= MAX_FAILED_ATTEMPTS
+              deviceLockKey,
+              failedAttempts: updatedLock.attempts,
+              locked: updatedLock.lockUntilMs > nowMs
             },
-            ipAddress: req.ip,
+            ipAddress: getClientIp(req),
             userAgent: req.get('User-Agent'),
             performedBy: admin._id
           });
+        }
+
+        if (updatedLock.lockUntilMs > nowMs) {
+          return res.status(423).json(buildLockResponse(updatedLock.lockUntilMs, nowMs));
         }
 
         return res.status(401).json({
@@ -124,24 +262,34 @@ export const authController = {
         });
       }
 
+      await clearDeviceLockState(deviceLockKey);
+
+      // Unique session slot per login; no cooldown/timer on capacity full
+      const sessionId = crypto.randomUUID();
+      const sessionRegistration = await registerPortalSession('admin', sessionId, ADMIN_COOKIE_MAX_AGE_MS);
+      if (isSessionSlotFull(sessionRegistration)) {
+        return res.status(409).json({
+          success: false,
+          code: 'MAX_SESSIONS_REACHED',
+          maxSessions: MAX_ADMIN_SESSIONS,
+          message: `Maximum ${MAX_ADMIN_SESSIONS} active admin sessions reached. A slot opens immediately when someone logs out.`
+        });
+      }
+
       admin.failedLoginAttempts = 0;
       admin.lockUntil = null;
       admin.lastLoginAt = new Date();
-      admin.lastLoginIp = req.ip || '';
+      admin.lastLoginIp = getClientIp(req);
       await admin.save();
 
       const token = issueAdminSessionToken(admin);
       setAuthCookie(res, token);
-
-      // Unique session slot per device/login (supports shared email up to max 4)
-      const sessionId = crypto.randomUUID();
-      await registerPortalSession('admin', sessionId, ADMIN_COOKIE_MAX_AGE_MS);
       setSessionCookie(res, sessionId);
 
       await logActivity({
         action: 'ADMIN_LOGIN',
-        details: { adminEmail: admin.email, role: admin.role },
-        ipAddress: req.ip,
+        details: { adminEmail: admin.email, role: admin.role, deviceLockKey },
+        ipAddress: getClientIp(req),
         userAgent: req.get('User-Agent'),
         performedBy: admin._id
       });
@@ -150,6 +298,7 @@ export const authController = {
         success: true,
         message: 'Admin authentication successful',
         token,
+        sessionId,
         expiresIn: ADMIN_JWT_EXPIRES_IN,
         admin: {
           id: admin._id,
@@ -169,14 +318,13 @@ export const authController = {
     try {
       const isProduction = process.env.NODE_ENV === 'production';
 
-      // Release this exact device's concurrent session slot immediately
-      const sessionId = req.cookies?.[ADMIN_SESSION_COOKIE];
+      // Release this session slot immediately (supports cookie, header, or sendBeacon body)
+      const sessionId = extractSessionId(req);
       if (sessionId) {
         await removePortalSession('admin', sessionId);
       }
 
       if (req.admin) {
-        // Increment tokenVersion to immediately revoke the active JWT server-side
         await Admin.updateOne(
           { _id: req.admin._id },
           { $inc: { tokenVersion: 1 } }
@@ -185,7 +333,7 @@ export const authController = {
         await logActivity({
           action: 'ADMIN_LOGOUT',
           details: { adminEmail: req.admin.email },
-          ipAddress: req.ip,
+          ipAddress: getClientIp(req),
           userAgent: req.get('User-Agent'),
           performedBy: req.admin._id
         });
@@ -257,7 +405,7 @@ export const authController = {
       const freshToken = issueAdminSessionToken(admin);
       setAuthCookie(res, freshToken);
 
-      const previousSessionId = req.cookies?.[ADMIN_SESSION_COOKIE];
+      const previousSessionId = extractSessionId(req);
       if (previousSessionId) {
         await removePortalSession('admin', previousSessionId);
       }
@@ -268,7 +416,7 @@ export const authController = {
       await logActivity({
         action: 'ADMIN_PASSWORD_ROTATED',
         details: { adminEmail: admin.email },
-        ipAddress: req.ip,
+        ipAddress: getClientIp(req),
         userAgent: req.get('User-Agent'),
         performedBy: admin._id
       });
@@ -276,7 +424,8 @@ export const authController = {
       return res.status(200).json({
         success: true,
         message: 'Password updated and previous sessions invalidated.',
-        token: freshToken
+        token: freshToken,
+        sessionId: freshSessionId
       });
     } catch (error) {
       return res.status(400).json({

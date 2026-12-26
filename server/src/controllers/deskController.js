@@ -24,6 +24,27 @@ const PASS_TOKEN_PREFIX = 'sbg_pass_';
 const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO6Q4V0gJ0e4c8P0R6S2tF8jL3Y5X9e1a';
 const DESK_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const DESK_SESSION_COOKIE = 'aws_sbg_desk_sid';
+const MAX_DESK_SESSIONS = 15;
+
+const isSessionSlotFull = (registrationResult) => {
+  if (registrationResult === false) return true;
+  if (registrationResult && typeof registrationResult === 'object') {
+    if (registrationResult.allowed === false || registrationResult.registered === false) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const extractDeskSessionId = (req) => {
+  const fromCookie = req.cookies?.[DESK_SESSION_COOKIE];
+  if (typeof fromCookie === 'string' && fromCookie.trim()) return fromCookie.trim();
+  const fromHeader = req.headers?.['x-desk-session-id'];
+  if (typeof fromHeader === 'string' && fromHeader.trim()) return fromHeader.trim();
+  const fromBody = req.body?.sessionId;
+  if (typeof fromBody === 'string' && fromBody.trim()) return fromBody.trim();
+  return null;
+};
 
 const setDeskSessionCookie = (res, sessionId) => {
   const isProduction = process.env.NODE_ENV === 'production';
@@ -166,26 +187,34 @@ export const deskController = {
         });
       }
 
+      // Unique session slot per device/login (supports shared email up to max 15; no cooldown/timer on cap)
+      const sessionId = crypto.randomUUID();
+      const sessionRegistration = await registerPortalSession('desk', sessionId, DESK_SESSION_TTL_MS);
+      if (isSessionSlotFull(sessionRegistration)) {
+        return res.status(409).json({
+          success: false,
+          code: 'MAX_SESSIONS_REACHED',
+          maxSessions: MAX_DESK_SESSIONS,
+          message: `Maximum ${MAX_DESK_SESSIONS} active scan desk sessions reached. A slot opens immediately when someone logs out.`
+        });
+      }
+
       desk.lastLoginAt = new Date();
       desk.lastLoginIp = req.ip || '';
       await desk.save();
 
       const token = issueDeskSessionToken(desk);
       setDeskAuthCookie(res, token);
-
-      // Unique session slot per device/login (supports shared email up to max 15)
-      const sessionId = crypto.randomUUID();
-      await registerPortalSession('desk', sessionId, DESK_SESSION_TTL_MS);
       setDeskSessionCookie(res, sessionId);
 
       req.desk = desk;
-      // Fire-and-forget audit log so DB logging latency does not block login reply
       void safeLogDeskActivity('DESK_LOGIN', {}, req);
 
       return res.status(200).json({
         success: true,
         message: 'Desk authentication successful.',
         token,
+        sessionId,
         expiresIn: DESK_JWT_EXPIRES_IN,
         desk: sanitizeDeskUser(desk)
       });
@@ -200,8 +229,8 @@ export const deskController = {
 
   async logout(req, res) {
     try {
-      // Release this exact device's concurrent session slot immediately
-      const sessionId = req.cookies?.[DESK_SESSION_COOKIE];
+      // Release this exact device's concurrent session slot immediately (cookie, header, or sendBeacon body)
+      const sessionId = extractDeskSessionId(req);
       if (sessionId) {
         await removePortalSession('desk', sessionId);
       }
