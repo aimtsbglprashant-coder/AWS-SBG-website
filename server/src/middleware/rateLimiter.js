@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import { PortalState } from '../models/PortalState.js';
 
 export const ADMIN_MAX_CONCURRENT_SESSIONS = 4;
 export const DESK_MAX_CONCURRENT_SESSIONS = 15;
@@ -7,23 +8,28 @@ export const LOGIN_LOCKOUT_MS = 25 * 60 * 1000; // 25 minutes
 export const LOGIN_MAX_FAILED_ATTEMPTS = 5;
 export const LOGIN_IP_CAP_MAX_FAILED_ATTEMPTS = 25; // Fallback cap per IP
 
-// In-memory trackers for active sessions and 15-min overflow blocks
-const activeSessions = {
-  admin: new Map(), // unique sessionId -> expiresAtMs
-  desk: new Map()   // unique sessionId -> expiresAtMs
+// Write-through in-memory cache + fallback when MongoDB is temporarily unreachable
+const stateCache = {
+  session: {
+    admin: new Map(), // sessionId -> expiresAtMs
+    desk: new Map()
+  },
+  overflow: {
+    admin: new Map(), // `${ip}:${deviceId}` -> blockedUntilMs
+    desk: new Map()
+  }
 };
 
-const overflowBlocks = {
-  admin: new Map(), // `${ip}:${deviceId}` -> blockedUntilMs
-  desk: new Map()   // `${ip}:${deviceId}` -> blockedUntilMs
-};
-
+// Rely on Express's validated trust-proxy IP first to avoid spoofed X-Forwarded-For bypasses
 const getClientIp = (req) => {
+  if (typeof req.ip === 'string' && req.ip.trim()) {
+    return req.ip.replace(/^::ffff:/, '').trim();
+  }
   const forwarded = req.headers?.['x-forwarded-for'];
   if (typeof forwarded === 'string' && forwarded.trim()) {
     return forwarded.split(',')[0].trim();
   }
-  return req.ip || req.socket?.remoteAddress || 'unknown';
+  return req.socket?.remoteAddress || 'unknown';
 };
 
 // Shared Email + Shared WiFi safe key: combines IP + per-browser deviceId
@@ -34,46 +40,119 @@ const getDeviceKey = (req) => {
   return deviceId ? `${ip}:${deviceId}` : ip;
 };
 
-const pruneExpired = (map, now = Date.now()) => {
-  for (const [key, expiresAt] of map.entries()) {
-    if (expiresAt <= now) {
+const pruneExpiredMap = (map, nowMs = Date.now()) => {
+  for (const [key, expiresAtMs] of map.entries()) {
+    if (expiresAtMs <= nowMs) {
       map.delete(key);
     }
   }
 };
 
-export const getActiveSessionCount = (portal) => {
-  const store = activeSessions[portal];
-  if (!store) return 0;
-  pruneExpired(store);
-  return store.size;
+const countCachedActiveSessions = (portal, nowMs = Date.now()) => {
+  const map = stateCache.session[portal];
+  if (!map) return 0;
+  pruneExpiredMap(map, nowMs);
+  return map.size;
 };
 
-export const registerPortalSession = (portal, sessionId, ttlMs) => {
-  const store = activeSessions[portal];
-  if (!store || !sessionId) return;
-  pruneExpired(store);
-  store.set(String(sessionId), Date.now() + ttlMs);
+export const getActiveSessionCount = async (portal) => {
+  const now = new Date();
+  if (!stateCache.session[portal]) return 0;
+
+  try {
+    return await PortalState.countDocuments({
+      portal,
+      kind: 'session',
+      expiresAt: { $gt: now }
+    });
+  } catch {
+    return countCachedActiveSessions(portal, now.getTime());
+  }
 };
 
-export const removePortalSession = (portal, sessionId) => {
-  const store = activeSessions[portal];
-  if (!store || !sessionId) return;
-  store.delete(String(sessionId));
+export const registerPortalSession = async (portal, sessionId, ttlMs) => {
+  const map = stateCache.session[portal];
+  if (!map || !sessionId) return;
+
+  const key = String(sessionId);
+  const expiresAtMs = Date.now() + ttlMs;
+  const expiresAt = new Date(expiresAtMs);
+
+  pruneExpiredMap(map, Date.now());
+  map.set(key, expiresAtMs);
+
+  try {
+    await PortalState.updateOne(
+      { portal, kind: 'session', key },
+      { $set: { expiresAt } },
+      { upsert: true }
+    );
+  } catch {
+    // Fallback cache remains active if DB write blips
+  }
 };
 
-const createCapacityMiddleware = (portal, maxConcurrent, label) => (req, res, next) => {
+export const removePortalSession = async (portal, sessionId) => {
+  const map = stateCache.session[portal];
+  if (!map || !sessionId) return;
+
+  const key = String(sessionId);
+  map.delete(key);
+
+  try {
+    await PortalState.deleteOne({ portal, kind: 'session', key });
+  } catch {
+    // Ignore transient DB errors
+  }
+};
+
+const getOverflowBlockUntil = async (portal, key, nowMs) => {
+  const map = stateCache.overflow[portal];
+  if (!map) return 0;
+
+  try {
+    const doc = await PortalState.findOne(
+      { portal, kind: 'overflow', key, expiresAt: { $gt: new Date(nowMs) } },
+      { expiresAt: 1 }
+    ).lean();
+
+    if (doc?.expiresAt) {
+      const expiresAtMs = new Date(doc.expiresAt).getTime();
+      map.set(key, expiresAtMs);
+      return expiresAtMs;
+    }
+  } catch {
+    // Fallback to local cache
+  }
+
+  pruneExpiredMap(map, nowMs);
+  return map.get(key) || 0;
+};
+
+const setOverflowBlockUntil = async (portal, key, blockedUntilMs) => {
+  const map = stateCache.overflow[portal];
+  if (!map) return;
+
+  map.set(key, blockedUntilMs);
+
+  try {
+    await PortalState.updateOne(
+      { portal, kind: 'overflow', key },
+      { $set: { expiresAt: new Date(blockedUntilMs) } },
+      { upsert: true }
+    );
+  } catch {
+    // Ignore transient DB errors
+  }
+};
+
+const createCapacityMiddleware = (portal, maxConcurrent, label) => async (req, res, next) => {
   const now = Date.now();
-  const blocks = overflowBlocks[portal];
-  const sessions = activeSessions[portal];
   const key = getDeviceKey(req);
 
-  pruneExpired(blocks, now);
-  pruneExpired(sessions, now);
-
-  // 1. Check if this IP+deviceId is currently in a 15-minute overflow block
-  const blockedUntil = blocks.get(key);
-  if (blockedUntil && blockedUntil > now) {
+  // 1. Check if this IP+deviceId is currently in a 15-minute overflow block (DB-backed)
+  const blockedUntil = await getOverflowBlockUntil(portal, key, now);
+  if (blockedUntil > now) {
     const minsLeft = Math.max(1, Math.ceil((blockedUntil - now) / 60000));
     return res.status(429).json({
       success: false,
@@ -81,9 +160,10 @@ const createCapacityMiddleware = (portal, maxConcurrent, label) => (req, res, ne
     });
   }
 
-  // 2. If capacity is full, block only this device for 15 minutes
-  if (sessions.size >= maxConcurrent) {
-    blocks.set(key, now + OVERFLOW_BLOCK_MS);
+  // 2. If active session capacity is full, block only this device for 15 minutes
+  const activeCount = await getActiveSessionCount(portal);
+  if (activeCount >= maxConcurrent) {
+    await setOverflowBlockUntil(portal, key, now + OVERFLOW_BLOCK_MS);
     return res.status(429).json({
       success: false,
       message: `${label} has reached its maximum limit of ${maxConcurrent} active users. Please try again after 15 minutes.`

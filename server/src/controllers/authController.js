@@ -135,7 +135,7 @@ export const authController = {
 
       // Unique session slot per device/login (supports shared email up to max 4)
       const sessionId = crypto.randomUUID();
-      registerPortalSession('admin', sessionId, ADMIN_COOKIE_MAX_AGE_MS);
+      await registerPortalSession('admin', sessionId, ADMIN_COOKIE_MAX_AGE_MS);
       setSessionCookie(res, sessionId);
 
       await logActivity({
@@ -172,7 +172,7 @@ export const authController = {
       // Release this exact device's concurrent session slot immediately
       const sessionId = req.cookies?.[ADMIN_SESSION_COOKIE];
       if (sessionId) {
-        removePortalSession('admin', sessionId);
+        await removePortalSession('admin', sessionId);
       }
 
       if (req.admin) {
@@ -259,10 +259,10 @@ export const authController = {
 
       const previousSessionId = req.cookies?.[ADMIN_SESSION_COOKIE];
       if (previousSessionId) {
-        removePortalSession('admin', previousSessionId);
+        await removePortalSession('admin', previousSessionId);
       }
       const freshSessionId = crypto.randomUUID();
-      registerPortalSession('admin', freshSessionId, ADMIN_COOKIE_MAX_AGE_MS);
+      await registerPortalSession('admin', freshSessionId, ADMIN_COOKIE_MAX_AGE_MS);
       setSessionCookie(res, freshSessionId);
 
       await logActivity({

@@ -175,7 +175,7 @@ export const deskController = {
 
       // Unique session slot per device/login (supports shared email up to max 15)
       const sessionId = crypto.randomUUID();
-      registerPortalSession('desk', sessionId, DESK_SESSION_TTL_MS);
+      await registerPortalSession('desk', sessionId, DESK_SESSION_TTL_MS);
       setDeskSessionCookie(res, sessionId);
 
       req.desk = desk;
@@ -202,7 +202,7 @@ export const deskController = {
       // Release this exact device's concurrent session slot immediately
       const sessionId = req.cookies?.[DESK_SESSION_COOKIE];
       if (sessionId) {
-        removePortalSession('desk', sessionId);
+        await removePortalSession('desk', sessionId);
       }
 
       if (req.desk) {
