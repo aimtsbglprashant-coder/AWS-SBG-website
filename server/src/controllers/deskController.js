@@ -179,7 +179,8 @@ export const deskController = {
       setDeskSessionCookie(res, sessionId);
 
       req.desk = desk;
-      await safeLogDeskActivity('DESK_LOGIN', {}, req);
+      // Fire-and-forget audit log so DB logging latency does not block login reply
+      void safeLogDeskActivity('DESK_LOGIN', {}, req);
 
       return res.status(200).json({
         success: true,
