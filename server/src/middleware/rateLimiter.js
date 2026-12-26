@@ -5,6 +5,7 @@ export const DESK_MAX_CONCURRENT_SESSIONS = 15;
 export const OVERFLOW_BLOCK_MS = 15 * 60 * 1000; // 15 minutes
 export const LOGIN_LOCKOUT_MS = 25 * 60 * 1000; // 25 minutes
 export const LOGIN_MAX_FAILED_ATTEMPTS = 5;
+export const LOGIN_IP_CAP_MAX_FAILED_ATTEMPTS = 25; // Fallback cap per IP
 
 // In-memory trackers for active sessions and 15-min overflow blocks
 const activeSessions = {
@@ -142,6 +143,33 @@ export const downloadLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, message: 'Download limit exceeded. Please try again shortly.' }
+});
+
+// Fallback cap per IP (prevents attackers from bypassing limit with random x-device-id headers)
+export const adminIpCapLimiter = rateLimit({
+  windowMs: LOGIN_LOCKOUT_MS,
+  max: LOGIN_IP_CAP_MAX_FAILED_ATTEMPTS,
+  skipSuccessfulRequests: true,
+  keyGenerator: getClientIp,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many failed admin login attempts from this network. Blocked for 25 minutes.'
+  }
+});
+
+export const deskIpCapLimiter = rateLimit({
+  windowMs: LOGIN_LOCKOUT_MS,
+  max: LOGIN_IP_CAP_MAX_FAILED_ATTEMPTS,
+  skipSuccessfulRequests: true,
+  keyGenerator: getClientIp,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many failed Scan Desk login attempts from this network. Blocked for 25 minutes.'
+  }
 });
 
 // Admin login: >5 failed attempts per IP+deviceId => 25 min block

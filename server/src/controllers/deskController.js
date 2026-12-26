@@ -30,7 +30,7 @@ const setDeskSessionCookie = (res, sessionId) => {
   res.cookie(DESK_SESSION_COOKIE, sessionId, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: DESK_SESSION_TTL_MS
   });
 };
@@ -40,7 +40,7 @@ const clearDeskSessionCookie = (res) => {
   res.clearCookie(DESK_SESSION_COOKIE, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax'
+    sameSite: 'lax'
   });
 };
 

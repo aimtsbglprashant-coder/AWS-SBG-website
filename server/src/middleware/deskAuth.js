@@ -31,7 +31,7 @@ export const setDeskAuthCookie = (res, token) => {
   res.cookie(DESK_COOKIE_NAME, token, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: DESK_COOKIE_MAX_AGE_MS
   });
 };
@@ -41,7 +41,7 @@ export const clearDeskAuthCookie = (res) => {
   res.clearCookie(DESK_COOKIE_NAME, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax'
+    sameSite: 'lax'
   });
 };
 

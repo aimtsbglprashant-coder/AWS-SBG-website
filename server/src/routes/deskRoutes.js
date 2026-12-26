@@ -3,13 +3,20 @@ import { deskController } from '../controllers/deskController.js';
 import { requireDesk } from '../middleware/deskAuth.js';
 import {
   deskCapacityLimiter,
+  deskIpCapLimiter,
   deskLoginLimiter
 } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
 // Public desk sign-in
-router.post('/login', deskCapacityLimiter, deskLoginLimiter, deskController.login);
+router.post(
+  '/login',
+  deskCapacityLimiter,
+  deskIpCapLimiter,
+  deskLoginLimiter,
+  deskController.login
+);
 
 // Everything below requires a valid isolated desk session token
 router.use(requireDesk);

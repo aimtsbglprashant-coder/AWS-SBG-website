@@ -46,7 +46,7 @@ const setAuthCookie = (res, token) => {
   res.cookie('aws_sbg_admin_token', token, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: ADMIN_COOKIE_MAX_AGE_MS
   });
 };
@@ -56,7 +56,7 @@ const setSessionCookie = (res, sessionId) => {
   res.cookie(ADMIN_SESSION_COOKIE, sessionId, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
     maxAge: ADMIN_COOKIE_MAX_AGE_MS
   });
 };
@@ -194,13 +194,13 @@ export const authController = {
       res.clearCookie('aws_sbg_admin_token', {
         httpOnly: true,
         secure: isProduction,
-        sameSite: isProduction ? 'none' : 'lax'
+        sameSite: 'lax'
       });
 
       res.clearCookie(ADMIN_SESSION_COOKIE, {
         httpOnly: true,
         secure: isProduction,
-        sameSite: isProduction ? 'none' : 'lax'
+        sameSite: 'lax'
       });
 
       return res.status(200).json({ success: true, message: 'Logged out successfully' });
