@@ -74,6 +74,69 @@ const mapEventSpeakersToForm = (ev) => {
   return [createEmptySpeaker()];
 };
 
+const formatTime24To12 = (time24) => {
+  if (!time24 || !/^([01]?\d|2[0-3]):([0-5]\d)$/.test(time24)) return '';
+  const [hStr, mStr] = time24.split(':');
+  let h = Number(hStr);
+  const period = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${String(h).padStart(2, '0')}:${mStr} ${period}`;
+};
+
+const parseTimeTo24 = (raw) => {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  const match24 = s.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  if (match24) {
+    return `${String(match24[1]).padStart(2, '0')}:${match24[2]}`;
+  }
+  const match12 = s.match(/^(\d{1,2})(?::([0-5]\d))?\s*(AM|PM)$/i);
+  if (match12) {
+    let h = Number(match12[1]);
+    const m = match12[2] || '00';
+    const period = match12[3].toUpperCase();
+    if (h >= 1 && h <= 12) {
+      if (h === 12) h = period === 'AM' ? 0 : 12;
+      else if (period === 'PM') h += 12;
+      return `${String(h).padStart(2, '0')}:${m}`;
+    }
+  }
+  return '';
+};
+
+const extractStartEnd24 = (startRaw, endRaw) => {
+  const startStr = (startRaw || '').trim();
+  const rangeParts = startStr.split(/\s*(?:[-–—]|\bto\b)\s*/i);
+  if (rangeParts.length === 2 && rangeParts[0] && rangeParts[1]) {
+    return {
+      startTime: parseTimeTo24(rangeParts[0]) || '14:00',
+      endTime: parseTimeTo24(rangeParts[1]) || parseTimeTo24(endRaw) || '16:30'
+    };
+  }
+  return {
+    startTime: parseTimeTo24(startStr) || '14:00',
+    endTime: parseTimeTo24(endRaw) || '16:30'
+  };
+};
+
+const formatTableTimeRange = (startRaw, endRaw) => {
+  const start = (startRaw || '').trim();
+  const end = (endRaw || '').trim();
+  if (!start && !end) return 'TBD';
+  if (start && /(?:\s(?:[-–—]|to)\s|\d\s*[-–—]\s*\d)/i.test(start)) {
+    return start;
+  }
+  return end ? `${start || 'TBD'} - ${end}` : start || 'TBD';
+};
+
+const openNativePicker = (e) => {
+  try {
+    e.currentTarget.showPicker?.();
+  } catch {
+    // Fallback: browser native icon click
+  }
+};
+
 export const AdminEvents = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +158,8 @@ export const AdminEvents = () => {
     description: '',
     category: 'Cloud Architecture',
     eventDate: '',
-    time: '',
+    startTime: '14:00',
+    endTime: '16:30',
     venue: 'Seminar Hall 1, CSE Dept, AIMT Lucknow',
     mode: 'Offline',
     meetupUrl: '',
@@ -137,6 +201,7 @@ export const AdminEvents = () => {
   }, []);
 
   const openCreateModal = () => {
+    setError('');
     setEditingEventId(null);
     setFormData({
       ...initialForm,
@@ -147,9 +212,14 @@ export const AdminEvents = () => {
   };
 
   const openEditModal = (ev) => {
+    setError('');
     setEditingEventId(ev._id);
     const mappedSpeakers = mapEventSpeakersToForm(ev);
     const primary = mappedSpeakers[0] || createEmptySpeaker();
+    const { startTime, endTime } = extractStartEnd24(
+      ev.startTime || ev.time,
+      ev.endTime
+    );
 
     setFormData({
       title: ev.title || '',
@@ -157,7 +227,8 @@ export const AdminEvents = () => {
       description: ev.description || '',
       category: ev.category || 'Cloud Architecture',
       eventDate: ev.eventDate ? ev.eventDate.split('T')[0] : '',
-      time: ev.startTime || ev.time || '',
+      startTime,
+      endTime,
       venue: ev.venue || '',
       mode: ev.eventMode || ev.mode || 'Offline',
       meetupUrl: ev.meetupRegistrationUrl || ev.meetupUrl || '',
@@ -260,6 +331,19 @@ export const AdminEvents = () => {
       return;
     }
 
+    if (!formData.startTime || !formData.endTime) {
+      setError('Please select both start time and end time.');
+      return;
+    }
+
+    if (formData.endTime <= formData.startTime) {
+      setError('End time must be after start time.');
+      return;
+    }
+
+    const formattedStart = formatTime24To12(formData.startTime) || '11:00 AM';
+    const formattedEnd = formatTime24To12(formData.endTime) || '01:00 PM';
+
     const cleanedSpeakers = (formData.speakers || [])
       .map((s) => ({
         name: (s.name || '').trim(),
@@ -290,6 +374,9 @@ export const AdminEvents = () => {
 
     const payload = {
       ...formData,
+      startTime: formattedStart,
+      endTime: formattedEnd,
+      time: formattedStart,
       speakers: cleanedSpeakers,
       speakerName: primary.name,
       speakerDesignation: primary.designation,
@@ -523,7 +610,9 @@ export const AdminEvents = () => {
                             );
                           })()}
                         </div>
-                        <div className="text-xs text-text-muted">{ev.eventMode || ev.mode || 'TBD'} • {ev.startTime || ev.time || 'TBD'}</div>
+                        <div className="text-xs text-text-muted">
+                          {ev.eventMode || ev.mode || 'TBD'} • {formatTableTimeRange(ev.startTime || ev.time, ev.endTime)}
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -655,6 +744,13 @@ export const AdminEvents = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div className="p-3 bg-red-950/40 border border-red-500/30 text-red-300 flex items-center gap-2 text-xs">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
               <div>
                 <label className="block font-medium text-text-secondary mb-1">Session title *</label>
                 <input
@@ -691,26 +787,50 @@ export const AdminEvents = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">Event date</label>
-                  <input
-                    type="date"
-                    value={formData.eventDate}
-                    onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                  />
+              {/* Event date + Native Start/End Time Pickers */}
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block font-medium text-text-secondary mb-1">Event date</label>
+                    <input
+                      type="date"
+                      value={formData.eventDate}
+                      onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
+                      onClick={openNativePicker}
+                      className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white [color-scheme:dark] cursor-pointer focus:outline-none focus:border-[#A855F7]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-text-secondary mb-1">Start time *</label>
+                    <input
+                      type="time"
+                      required
+                      value={formData.startTime}
+                      onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                      onClick={openNativePicker}
+                      className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white [color-scheme:dark] cursor-pointer focus:outline-none focus:border-[#A855F7]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-text-secondary mb-1">End time *</label>
+                    <input
+                      type="time"
+                      required
+                      value={formData.endTime}
+                      onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                      onClick={openNativePicker}
+                      className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white [color-scheme:dark] cursor-pointer focus:outline-none focus:border-[#A855F7]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">Time range</label>
-                  <input
-                    type="text"
-                    value={formData.time}
-                    onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                    placeholder="02:00 PM - 04:30 PM"
-                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                  />
-                </div>
+                {formData.startTime && formData.endTime && (
+                  <p className="text-[11px] text-text-muted">
+                    Selected slot:{' '}
+                    <span className="text-[#C084FC] font-medium">
+                      {formatTime24To12(formData.startTime)} - {formatTime24To12(formData.endTime)}
+                    </span>
+                  </p>
+                )}
               </div>
 
               <div>
@@ -878,44 +998,6 @@ export const AdminEvents = () => {
                     <div className="font-semibold text-xs text-white">Option B: Subject to approval</div>
                     <p className="text-xs text-text-muted mt-1">
                       Collects Department, Branch, Year &amp; Section. Admin approves before QR pass is issued.
-                    </p>
-                  </button>
-                </div>
-              </div>
-
-              {/* Registration Intake Status */}
-              <div className="space-y-2">
-                <label className="block font-medium text-text-secondary">
-                  Registration intake status
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, registrationStatus: 'open' })}
-                    className={`p-3 border text-left transition-colors ${
-                      formData.registrationStatus !== 'closed'
-                        ? 'bg-emerald-950/30 border-emerald-500/60 text-white'
-                        : 'bg-[#11151D] border-white/15 text-text-secondary hover:border-white/30'
-                    }`}
-                  >
-                    <div className="font-semibold text-xs text-emerald-300">Open</div>
-                    <p className="text-xs text-text-muted mt-1">
-                      Accepting new Step 1 registrations and confirmations.
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, registrationStatus: 'closed' })}
-                    className={`p-3 border text-left transition-colors ${
-                      formData.registrationStatus === 'closed'
-                        ? 'bg-rose-950/30 border-rose-500/60 text-white'
-                        : 'bg-[#11151D] border-white/15 text-text-secondary hover:border-white/30'
-                    }`}
-                  >
-                    <div className="font-semibold text-xs text-rose-300">Closed</div>
-                    <p className="text-xs text-text-muted mt-1">
-                      Blocks new sign-ups while keeping existing participant pass access.
                     </p>
                   </button>
                 </div>

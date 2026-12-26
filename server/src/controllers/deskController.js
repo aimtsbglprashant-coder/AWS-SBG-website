@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { DeskAccount } from '../models/DeskAccount.js';
@@ -14,9 +15,34 @@ import {
   clearDeskAuthCookie,
   DESK_JWT_EXPIRES_IN
 } from '../middleware/deskAuth.js';
+import {
+  registerPortalSession,
+  removePortalSession
+} from '../middleware/rateLimiter.js';
 
 const PASS_TOKEN_PREFIX = 'sbg_pass_';
 const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO6Q4V0gJ0e4c8P0R6S2tF8jL3Y5X9e1a';
+const DESK_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const DESK_SESSION_COOKIE = 'aws_sbg_desk_sid';
+
+const setDeskSessionCookie = (res, sessionId) => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.cookie(DESK_SESSION_COOKIE, sessionId, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    maxAge: DESK_SESSION_TTL_MS
+  });
+};
+
+const clearDeskSessionCookie = (res) => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.clearCookie(DESK_SESSION_COOKIE, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax'
+  });
+};
 
 const extractPassToken = (rawInput) => {
   if (!rawInput || typeof rawInput !== 'string') return '';
@@ -147,6 +173,11 @@ export const deskController = {
       const token = issueDeskSessionToken(desk);
       setDeskAuthCookie(res, token);
 
+      // Unique session slot per device/login (supports shared email up to max 15)
+      const sessionId = crypto.randomUUID();
+      registerPortalSession('desk', sessionId, DESK_SESSION_TTL_MS);
+      setDeskSessionCookie(res, sessionId);
+
       req.desk = desk;
       await safeLogDeskActivity('DESK_LOGIN', {}, req);
 
@@ -168,6 +199,12 @@ export const deskController = {
 
   async logout(req, res) {
     try {
+      // Release this exact device's concurrent session slot immediately
+      const sessionId = req.cookies?.[DESK_SESSION_COOKIE];
+      if (sessionId) {
+        removePortalSession('desk', sessionId);
+      }
+
       if (req.desk) {
         await DeskAccount.updateOne(
           { _id: req.desk._id },
@@ -176,12 +213,14 @@ export const deskController = {
         await safeLogDeskActivity('DESK_LOGOUT', {}, req);
       }
       clearDeskAuthCookie(res);
+      clearDeskSessionCookie(res);
       return res.status(200).json({
         success: true,
         message: 'Signed out from scan desk.'
       });
     } catch {
       clearDeskAuthCookie(res);
+      clearDeskSessionCookie(res);
       return res.status(500).json({
         success: false,
         message: 'Logout failed.'
@@ -409,7 +448,7 @@ export const deskController = {
         }
         if (!a.attendedAt) return 1;
         if (!b.attendedAt) return -1;
-        return new Date(b.attendedAt) - new Date(a.attendedAt);
+        return new Date(a.attendedAt) - new Date(b.attendedAt);
       });
 
       const pageNum = Math.max(1, parseInt(page, 10) || 1);

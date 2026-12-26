@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/axios';
+import { getOrCreateDeviceId } from '../utils/deviceId';
 
 const AuthContext = createContext(null);
 const TOKEN_STORAGE_KEY = 'aws_sbg_admin_token';
@@ -43,7 +44,15 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = async (email, password) => {
-    const res = await api.post('/api/admin/login', { email, password });
+    const res = await api.post(
+      '/api/admin/login',
+      { email, password },
+      {
+        headers: {
+          'x-device-id': getOrCreateDeviceId()
+        }
+      }
+    );
     if (res.data?.success) {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       if (res.data.token) {

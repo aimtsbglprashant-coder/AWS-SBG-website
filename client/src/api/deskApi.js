@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getOrCreateDeviceId } from '../utils/deviceId';
 
 const DESK_TOKEN_STORAGE_KEY = 'aws_sbg_desk_token';
 
@@ -49,6 +50,7 @@ deskApi.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    config.headers['x-device-id'] = getOrCreateDeviceId();
     return config;
   },
   (error) => Promise.reject(error)

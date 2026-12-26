@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { Admin, validateStrongPassword } from '../models/Admin.js';
@@ -10,6 +11,14 @@ import {
   ADMIN_JWT_EXPIRES_IN,
   ADMIN_COOKIE_MAX_AGE_MS
 } from '../config/jwt.js';
+import {
+  registerPortalSession,
+  removePortalSession
+} from '../middleware/rateLimiter.js';
+
+const MAX_FAILED_ATTEMPTS = 5;
+const ACCOUNT_LOCKOUT_MS = 25 * 60 * 1000; // 25 minutes
+const ADMIN_SESSION_COOKIE = 'aws_sbg_admin_sid';
 
 // Constant-time mitigation hash when email does not match any admin record
 const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO6Q4V0gJ0e4c8P0R6S2tF8jL3Y5X9e1a';
@@ -42,6 +51,16 @@ const setAuthCookie = (res, token) => {
   });
 };
 
+const setSessionCookie = (res, sessionId) => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.cookie(ADMIN_SESSION_COOKIE, sessionId, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    maxAge: ADMIN_COOKIE_MAX_AGE_MS
+  });
+};
+
 export const authController = {
   async login(req, res) {
     try {
@@ -64,16 +83,34 @@ export const authController = {
 
       const admin = await Admin.findOne({ email: normalizedEmail });
 
+      // Account-level lockout check (works across all IPs & PM2 restarts)
+      if (admin && admin.lockUntil && admin.lockUntil > new Date()) {
+        const minsLeft = Math.max(1, Math.ceil((admin.lockUntil.getTime() - Date.now()) / 60000));
+        return res.status(423).json({
+          success: false,
+          message: `Account is temporarily locked due to multiple failed attempts. Try again in ${minsLeft} minute(s).`
+        });
+      }
+
       const isMatch = admin
         ? await admin.comparePassword(password)
         : await bcrypt.compare(password, DUMMY_BCRYPT_HASH).then(() => false);
 
       if (!admin || !isMatch) {
         if (admin) {
+          const attempts = (admin.failedLoginAttempts || 0) + 1;
+          admin.failedLoginAttempts = attempts;
+          if (attempts >= MAX_FAILED_ATTEMPTS) {
+            admin.lockUntil = new Date(Date.now() + ACCOUNT_LOCKOUT_MS);
+          }
+          await admin.save();
+
           await logActivity({
             action: 'ADMIN_LOGIN_FAILED',
             details: {
-              adminEmail: admin.email
+              adminEmail: admin.email,
+              failedAttempts: attempts,
+              locked: attempts >= MAX_FAILED_ATTEMPTS
             },
             ipAddress: req.ip,
             userAgent: req.get('User-Agent'),
@@ -95,6 +132,11 @@ export const authController = {
 
       const token = issueAdminSessionToken(admin);
       setAuthCookie(res, token);
+
+      // Unique session slot per device/login (supports shared email up to max 4)
+      const sessionId = crypto.randomUUID();
+      registerPortalSession('admin', sessionId, ADMIN_COOKIE_MAX_AGE_MS);
+      setSessionCookie(res, sessionId);
 
       await logActivity({
         action: 'ADMIN_LOGIN',
@@ -125,6 +167,14 @@ export const authController = {
 
   async logout(req, res) {
     try {
+      const isProduction = process.env.NODE_ENV === 'production';
+
+      // Release this exact device's concurrent session slot immediately
+      const sessionId = req.cookies?.[ADMIN_SESSION_COOKIE];
+      if (sessionId) {
+        removePortalSession('admin', sessionId);
+      }
+
       if (req.admin) {
         // Increment tokenVersion to immediately revoke the active JWT server-side
         await Admin.updateOne(
@@ -141,9 +191,13 @@ export const authController = {
         });
       }
 
-      const isProduction = process.env.NODE_ENV === 'production';
-
       res.clearCookie('aws_sbg_admin_token', {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax'
+      });
+
+      res.clearCookie(ADMIN_SESSION_COOKIE, {
         httpOnly: true,
         secure: isProduction,
         sameSite: isProduction ? 'none' : 'lax'
@@ -202,6 +256,14 @@ export const authController = {
 
       const freshToken = issueAdminSessionToken(admin);
       setAuthCookie(res, freshToken);
+
+      const previousSessionId = req.cookies?.[ADMIN_SESSION_COOKIE];
+      if (previousSessionId) {
+        removePortalSession('admin', previousSessionId);
+      }
+      const freshSessionId = crypto.randomUUID();
+      registerPortalSession('admin', freshSessionId, ADMIN_COOKIE_MAX_AGE_MS);
+      setSessionCookie(res, freshSessionId);
 
       await logActivity({
         action: 'ADMIN_PASSWORD_ROTATED',
