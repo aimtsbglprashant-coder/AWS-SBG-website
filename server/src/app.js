@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 
 import { generalLimiter } from './middleware/rateLimiter.js';
+import { sanitizeInput } from './middleware/sanitizeInput.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 import authRoutes from './routes/authRoutes.js';
@@ -37,38 +38,43 @@ app.set('etag', false);
 app.set('trust proxy', 1);
 
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: false
 }));
 
-const configuredOrigins = (process.env.CLIENT_URL || 'http://localhost:5174')
+const configuredOrigins = (process.env.CLIENT_URL || 'https://aws-sbg-aimt-api.duckdns.org,http://localhost:5174')
   .split(',')
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
-const allowedOrigins = [
+const allowedOrigins = Array.from(new Set([
   ...configuredOrigins,
+  'https://aws-sbg-aimt-api.duckdns.org',
+  'http://localhost:5174',
   'http://127.0.0.1:5174',
   'http://localhost:5050',
   'http://127.0.0.1:5050'
-];
+]));
 
-app.use(cors({
+const corsOptions = {
   origin: function (origin, callback) {
     const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
     if (!origin || allowedOrigins.includes(cleanOrigin) || /\.vercel\.app$/.test(cleanOrigin)) {
-      callback(null, true);
-    } else {
-      callback(null, true);
+      return callback(null, true);
     }
+    return callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-device-id', 'x-request-id']
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(sanitizeInput);
 app.use(cookieParser());
 app.use(compression({ threshold: 1024 }));
 
