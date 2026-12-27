@@ -18,7 +18,12 @@ import {
   ChevronRight,
   ArrowLeft
 } from 'lucide-react';
-import { deskAuthApi, deskOpsApi, clearDeskToken } from '../../api/deskApi';
+import {
+  deskAuthApi,
+  deskOpsApi,
+  getDeskSessionId,
+  clearDeskToken
+} from '../../api/deskApi';
 import { DeskQrScanner } from '../../components/desk/DeskQrScanner';
 
 const EMPTY_ATTENDANCE_STATS = {
@@ -43,6 +48,9 @@ export const DeskPortal = () => {
 
   const [deskUser, setDeskUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState('');
+  const [authRetryTick, setAuthRetryTick] = useState(0);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [mode, setMode] = useState('attendance'); // 'attendance' | 'refreshment'
 
   const [events, setEvents] = useState([]);
@@ -79,9 +87,12 @@ export const DeskPortal = () => {
     };
   }, []);
 
-  // Validate isolated desk session
+  // Validate isolated desk session (preserve stored sessionId on transient network/5xx errors)
   useEffect(() => {
     let active = true;
+    setAuthLoading(true);
+    setAuthError('');
+
     deskAuthApi
       .me()
       .then(async (res) => {
@@ -104,10 +115,18 @@ export const DeskPortal = () => {
           // Events stay empty if fetch fails; operator can retry
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
-        clearDeskToken();
-        navigate('/desk/login', { replace: true });
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+          clearDeskToken();
+          navigate('/desk/login', { replace: true });
+          return;
+        }
+        setAuthError(
+          err?.response?.data?.message ||
+            'Unable to verify scan desk session right now. Please check your connection and retry.'
+        );
       })
       .finally(() => {
         if (active) setAuthLoading(false);
@@ -116,7 +135,7 @@ export const DeskPortal = () => {
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, authRetryTick]);
 
   const handleUnauthorized = useCallback(
     (err) => {
@@ -282,10 +301,15 @@ export const DeskPortal = () => {
   }, [deskUser, eventId, mode, scannerOpen, refLoading, confirming, loadAttendance, loadRefreshment]);
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    // Capture sessionId before clearing so backend releases the exact MongoDB slot even without cross-origin cookies
+    const sessionId = getDeskSessionId();
+
     try {
-      await deskAuthApi.logout();
+      await deskAuthApi.logout(sessionId);
     } catch {
-      // clear local token even if server session already expired
+      // Clear local token and sessionId even if server session already expired
     } finally {
       clearDeskToken();
       navigate('/desk/login', { replace: true });
@@ -358,11 +382,11 @@ export const DeskPortal = () => {
       setRefResult((prev) => ({
         ...prev,
         eligible: false,
-        statusCode: 'RECEIVED',
+        statusCode: res.data?.statusCode || 'RECEIVED',
         message: res.data?.message || 'REFRESHMENT SUCCESSFULLY ISSUED',
         participant: {
           ...prev?.participant,
-          refreshmentStatus: 'RECEIVED',
+          refreshmentStatus: res.data?.participant?.refreshmentStatus || 'RECEIVED',
           receivedAt: res.data?.participant?.receivedAt || new Date().toISOString()
         }
       }));
@@ -391,6 +415,36 @@ export const DeskPortal = () => {
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#11151D] gap-4 font-sans">
         <div className="w-10 h-10 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
         <p className="text-xs text-text-secondary">Validating scan desk credentials...</p>
+      </div>
+    );
+  }
+
+  if (authError && !deskUser) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#11151D] px-4 font-sans">
+        <div className="max-w-md w-full bg-[#1B2230] border border-white/15 p-6 space-y-4 text-center">
+          <ShieldAlert className="w-8 h-8 text-amber-400 mx-auto" />
+          <p className="text-sm text-white font-medium">{authError}</p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setAuthRetryTick((n) => n + 1)}
+              className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{loggingOut ? 'Signing out...' : 'Sign out'}</span>
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -458,10 +512,11 @@ export const DeskPortal = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5 border-red-500/30 text-red-300 hover:border-red-400"
+              disabled={loggingOut}
+              className="btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5 border-red-500/30 text-red-300 hover:border-red-400 disabled:opacity-50"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign out</span>
+              <span>{loggingOut ? 'Signing out...' : 'Sign out'}</span>
             </button>
           </div>
         </div>

@@ -6,19 +6,24 @@ import { getOrCreateDeviceId } from '../../utils/deviceId';
 
 const LOCK_STORAGE_PREFIX = 'aws_sbg_desk_lock_v1';
 
-const getLockStorageKey = (email) => {
-  const normalizedEmail = (email || '').trim().toLowerCase() || 'default';
-  const deviceId = getOrCreateDeviceId() || 'no-device';
-  return `${LOCK_STORAGE_PREFIX}:${normalizedEmail}:${deviceId}`;
+const getLockStorageKey = () => {
+  let deviceId = 'no-device';
+  try {
+    deviceId = getOrCreateDeviceId() || 'no-device';
+  } catch {
+    deviceId = 'no-device';
+  }
+  return `${LOCK_STORAGE_PREFIX}:${deviceId}`;
 };
 
-const readStoredLockUntil = (email) => {
+const readStoredLockUntil = () => {
   try {
-    const raw = sessionStorage.getItem(getLockStorageKey(email));
+    const key = getLockStorageKey();
+    const raw = window.localStorage?.getItem(key);
     if (!raw) return 0;
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed <= Date.now()) {
-      sessionStorage.removeItem(getLockStorageKey(email));
+      window.localStorage?.removeItem(key);
       return 0;
     }
     return parsed;
@@ -27,14 +32,14 @@ const readStoredLockUntil = (email) => {
   }
 };
 
-const writeStoredLockUntil = (email, lockUntilMs) => {
+const writeStoredLockUntil = (lockUntilMs) => {
   try {
-    const key = getLockStorageKey(email);
+    const key = getLockStorageKey();
     if (!lockUntilMs || lockUntilMs <= Date.now()) {
-      sessionStorage.removeItem(key);
+      window.localStorage?.removeItem(key);
       return;
     }
-    sessionStorage.setItem(key, String(lockUntilMs));
+    window.localStorage?.setItem(key, String(lockUntilMs));
   } catch {
     // Ignore storage errors
   }
@@ -60,8 +65,7 @@ const DeskLogin = () => {
   const [lockUntilMs, setLockUntilMs] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  // Agar pehle se valid desk session hai toh seedha /desk bhejo,
-  // warna purana token clear karke login form dikhao.
+  // Validate existing desk session without wiping sessionId on unmount or transient network/5xx errors
   useEffect(() => {
     let active = true;
     const verifyExistingSession = async () => {
@@ -72,13 +76,23 @@ const DeskLogin = () => {
           return;
         }
         const res = await deskAuthApi.me();
-        if (active && res.data?.success) {
+        if (!active) return;
+        if (res.data?.success) {
           navigate('/desk', { replace: true });
           return;
         }
         clearDeskToken();
-      } catch {
-        clearDeskToken();
+      } catch (err) {
+        if (!active) return;
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+          clearDeskToken();
+        } else {
+          setError(
+            err?.response?.data?.message ||
+              'Unable to verify existing session right now. Please try again.'
+          );
+        }
       } finally {
         if (active) setCheckingSession(false);
       }
@@ -90,11 +104,22 @@ const DeskLogin = () => {
     };
   }, [navigate]);
 
+  // Restore device-scoped lock deadline and keep it synced across tabs
   useEffect(() => {
-    const stored = readStoredLockUntil(email);
-    setLockUntilMs(stored);
-    setNowMs(Date.now());
-  }, [email]);
+    const syncLock = () => {
+      setLockUntilMs(readStoredLockUntil());
+      setNowMs(Date.now());
+    };
+    const handleStorage = (e) => {
+      if (!e.key || e.key === getLockStorageKey()) {
+        syncLock();
+      }
+    };
+
+    syncLock();
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   useEffect(() => {
     if (!lockUntilMs) return undefined;
@@ -103,7 +128,7 @@ const DeskLogin = () => {
       const current = Date.now();
       setNowMs(current);
       if (lockUntilMs <= current) {
-        writeStoredLockUntil(email, 0);
+        writeStoredLockUntil(0);
         setLockUntilMs(0);
       }
     };
@@ -111,7 +136,7 @@ const DeskLogin = () => {
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [lockUntilMs, email]);
+  }, [lockUntilMs]);
 
   const isLocked = !sessionCapNotice && lockUntilMs > nowMs;
   const remainingLockMs = isLocked ? lockUntilMs - nowMs : 0;
@@ -127,7 +152,7 @@ const DeskLogin = () => {
       return;
     }
 
-    const currentLock = readStoredLockUntil(trimmedEmail);
+    const currentLock = readStoredLockUntil();
     if (currentLock > Date.now()) {
       setLockUntilMs(currentLock);
       setNowMs(Date.now());
@@ -142,11 +167,12 @@ const DeskLogin = () => {
       });
 
       if (res.data?.success) {
-        writeStoredLockUntil(trimmedEmail, 0);
+        writeStoredLockUntil(0);
         setLockUntilMs(0);
         if (res.data.token) {
           setDeskToken(res.data.token);
         }
+        // sessionId is auto-captured by deskApi.js response interceptor
         navigate('/desk', { replace: true });
       } else {
         setError(res.data?.message || 'Login failed. Please try again.');
@@ -156,14 +182,13 @@ const DeskLogin = () => {
       const data = err.response?.data || {};
       const serverMsg = data.message;
 
-      // Concurrent scan-desk session cap (15 operators): show slot-full notice with NO timer/lock
+      // Concurrent scan-desk session cap: show slot-full notice with NO timer/lock
       if (status === 409 || data.code === 'MAX_SESSIONS_REACHED') {
         setError('');
-        writeStoredLockUntil(trimmedEmail, 0);
+        writeStoredLockUntil(0);
         setLockUntilMs(0);
         setSessionCapNotice(
-          serverMsg ||
-            'Maximum 15 active scan desk sessions reached. A slot opens immediately when someone logs out.'
+          serverMsg || 'Portal capacity is currently full. Try again after an active session ends.'
         );
         return;
       }
@@ -179,13 +204,12 @@ const DeskLogin = () => {
               ? Date.now() + retryAfterSec * 1000
               : Date.now() + 25 * 60 * 1000;
 
-        writeStoredLockUntil(trimmedEmail, resolvedLockUntil);
+        writeStoredLockUntil(resolvedLockUntil);
         setLockUntilMs(resolvedLockUntil);
         setNowMs(Date.now());
         setSessionCapNotice('');
         setError(
-          serverMsg ||
-            'This device is temporarily locked due to multiple failed attempts.'
+          serverMsg || 'This device is temporarily locked due to multiple failed attempts.'
         );
         return;
       }
@@ -193,7 +217,7 @@ const DeskLogin = () => {
       if (status === 429) {
         setError(
           serverMsg ||
-            'Too many failed attempts from this device. Please wait before trying again.'
+            'Too many failed login attempts detected from this network. Please wait before trying again.'
         );
       } else {
         setError(serverMsg || 'Invalid credentials or server error. Please try again.');

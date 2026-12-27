@@ -72,6 +72,10 @@ const corsOptions = {
     'X-Requested-With',
     'x-device-id',
     'X-Device-Id',
+    'x-admin-session-id',
+    'X-Admin-Session-Id',
+    'x-desk-session-id',
+    'X-Desk-Session-Id',
     'x-request-id',
     'X-Request-Id'
   ],
@@ -159,7 +163,20 @@ app.use('/api/', (req, res, next) => {
   next();
 });
 
-app.use('/api/', generalLimiter);
+// Keep generic 15-min API limiter off auth login/logout endpoints so per-device lockout, 409 slot checks & instant logout release stay authoritative
+app.use('/api/', (req, res, next) => {
+  const cleanPath = req.path.replace(/\/+$/, '');
+  if (
+    req.method === 'HEAD' ||
+    cleanPath === '/admin/login' ||
+    cleanPath === '/desk/login' ||
+    cleanPath === '/admin/logout' ||
+    cleanPath === '/desk/logout'
+  ) {
+    return next();
+  }
+  return generalLimiter(req, res, next);
+});
 
 // Health check
 app.get('/health', (req, res) => {

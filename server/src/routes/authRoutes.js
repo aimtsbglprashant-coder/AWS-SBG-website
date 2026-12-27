@@ -2,18 +2,17 @@ import { Router } from 'express';
 import { authController } from '../controllers/authController.js';
 import { requireAdmin } from '../middleware/authMiddleware.js';
 import {
-  adminCapacityLimiter,
   adminIpCapLimiter,
   adminLoginLimiter
 } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
+// Order: device-scoped 423 lock check -> high-threshold rotating-device IP guard -> password-first login + atomic slot cap (409)
 router.post(
   '/login',
-  adminCapacityLimiter,
-  adminIpCapLimiter,
   adminLoginLimiter,
+  adminIpCapLimiter,
   authController.login
 );
 router.post('/logout', requireAdmin, authController.logout);

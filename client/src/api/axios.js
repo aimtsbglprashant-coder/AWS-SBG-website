@@ -67,10 +67,15 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status;
-    const reqUrl = error.config?.url || '';
-    if (status === 401 && !reqUrl.includes('/api/admin/login')) {
+    const reqUrl = String(error.config?.url || '');
+    const isAuthAttempt =
+      reqUrl.includes('/admin/login') || reqUrl.includes('/admin/change-password');
+
+    if (status === 401 && !isAuthAttempt) {
       sessionStorage.removeItem('aws_sbg_admin_token');
+      sessionStorage.removeItem('aws_sbg_admin_sid');
       localStorage.removeItem('aws_sbg_admin_token');
+      localStorage.removeItem('aws_sbg_admin_sid');
     }
     return Promise.reject(error);
   }

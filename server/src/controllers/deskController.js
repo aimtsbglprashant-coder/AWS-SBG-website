@@ -16,6 +16,12 @@ import {
   DESK_JWT_EXPIRES_IN
 } from '../middleware/deskAuth.js';
 import {
+  getClientIp,
+  getDeviceLockKey,
+  getDeviceLockState,
+  recordFailedLoginAttempt,
+  clearDeviceLockState,
+  buildLockResponse,
   registerPortalSession,
   removePortalSession
 } from '../middleware/rateLimiter.js';
@@ -24,7 +30,6 @@ const PASS_TOKEN_PREFIX = 'sbg_pass_';
 const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO6Q4V0gJ0e4c8P0R6S2tF8jL3Y5X9e1a';
 const DESK_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const DESK_SESSION_COOKIE = 'aws_sbg_desk_sid';
-const MAX_DESK_SESSIONS = 15;
 
 const isSessionSlotFull = (registrationResult) => {
   if (registrationResult === false) return true;
@@ -35,6 +40,13 @@ const isSessionSlotFull = (registrationResult) => {
   }
   return false;
 };
+
+const getBaseCookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/'
+});
 
 const extractDeskSessionId = (req) => {
   const fromCookie = req.cookies?.[DESK_SESSION_COOKIE];
@@ -47,22 +59,14 @@ const extractDeskSessionId = (req) => {
 };
 
 const setDeskSessionCookie = (res, sessionId) => {
-  const isProduction = process.env.NODE_ENV === 'production';
   res.cookie(DESK_SESSION_COOKIE, sessionId, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: 'lax',
+    ...getBaseCookieOptions(),
     maxAge: DESK_SESSION_TTL_MS
   });
 };
 
 const clearDeskSessionCookie = (res) => {
-  const isProduction = process.env.NODE_ENV === 'production';
-  res.clearCookie(DESK_SESSION_COOKIE, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: 'lax'
-  });
+  res.clearCookie(DESK_SESSION_COOKIE, getBaseCookieOptions());
 };
 
 const extractPassToken = (rawInput) => {
@@ -141,7 +145,7 @@ const safeLogDeskActivity = async (action, details, req) => {
         deskName: req.desk?.name || '',
         ...details
       },
-      ipAddress: req.ip,
+      ipAddress: getClientIp(req),
       userAgent: req.get('User-Agent')
     });
   } catch (err) {
@@ -151,6 +155,8 @@ const safeLogDeskActivity = async (action, details, req) => {
 
 export const deskController = {
   async login(req, res) {
+    let claimedSessionId = null;
+
     try {
       const { email, password } = req.body || {};
       if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
@@ -168,17 +174,53 @@ export const deskController = {
         });
       }
 
+      const nowMs = Date.now();
+      const deviceLockKey = getDeviceLockKey(req);
+      const deviceLock = await getDeviceLockState('desk', deviceLockKey, nowMs);
+
+      if (deviceLock.lockUntilMs > nowMs) {
+        const lockPayload = buildLockResponse(deviceLock.lockUntilMs, nowMs, 'Scan Desk');
+        res.setHeader('Retry-After', String(lockPayload.retryAfterSeconds));
+        return res.status(423).json(lockPayload);
+      }
+
       const desk = await DeskAccount.findOne({ email: normalizedEmail });
       const isMatch = desk
         ? await desk.comparePassword(password)
         : await bcrypt.compare(password, DUMMY_BCRYPT_HASH).then(() => false);
 
       if (!desk || !isMatch) {
+        const updatedLock = await recordFailedLoginAttempt('desk', req, nowMs);
+
+        if (desk) {
+          await safeLogDeskActivity(
+            'DESK_LOGIN_FAILED',
+            {
+              deskAccountId: String(desk._id),
+              deskEmail: desk.email,
+              deskName: desk.name,
+              deviceLockKey: updatedLock.deviceLockKey,
+              failedAttempts: updatedLock.attempts,
+              locked: updatedLock.lockUntilMs > nowMs
+            },
+            req
+          );
+        }
+
+        if (updatedLock.lockUntilMs > nowMs) {
+          const lockPayload = buildLockResponse(updatedLock.lockUntilMs, nowMs, 'Scan Desk');
+          res.setHeader('Retry-After', String(lockPayload.retryAfterSeconds));
+          return res.status(423).json(lockPayload);
+        }
+
         return res.status(401).json({
           success: false,
           message: 'Invalid desk credentials. Access denied.'
         });
       }
+
+      // Valid password clears this device's wrong-password counter even if disabled or slots are full
+      await clearDeviceLockState('desk', deviceLockKey);
 
       if (!desk.isActive) {
         return res.status(403).json({
@@ -187,20 +229,21 @@ export const deskController = {
         });
       }
 
-      // Unique session slot per device/login (supports shared email up to max 15; no cooldown/timer on cap)
+      // Atomic fixed-slot allocation (supports shared email up to max 15; no cooldown/lock on full)
       const sessionId = crypto.randomUUID();
       const sessionRegistration = await registerPortalSession('desk', sessionId, DESK_SESSION_TTL_MS);
       if (isSessionSlotFull(sessionRegistration)) {
         return res.status(409).json({
           success: false,
           code: 'MAX_SESSIONS_REACHED',
-          maxSessions: MAX_DESK_SESSIONS,
-          message: `Maximum ${MAX_DESK_SESSIONS} active scan desk sessions reached. A slot opens immediately when someone logs out.`
+          message: 'Portal capacity is currently full. Try again after an active session ends.'
         });
       }
 
+      claimedSessionId = sessionId;
+
       desk.lastLoginAt = new Date();
-      desk.lastLoginIp = req.ip || '';
+      desk.lastLoginIp = getClientIp(req);
       await desk.save();
 
       const token = issueDeskSessionToken(desk);
@@ -208,7 +251,7 @@ export const deskController = {
       setDeskSessionCookie(res, sessionId);
 
       req.desk = desk;
-      void safeLogDeskActivity('DESK_LOGIN', {}, req);
+      void safeLogDeskActivity('DESK_LOGIN', { deviceLockKey }, req);
 
       return res.status(200).json({
         success: true,
@@ -219,6 +262,9 @@ export const deskController = {
         desk: sanitizeDeskUser(desk)
       });
     } catch (error) {
+      if (claimedSessionId) {
+        await removePortalSession('desk', claimedSessionId);
+      }
       console.error('[Desk Login] Error:', error);
       return res.status(500).json({
         success: false,
@@ -229,19 +275,16 @@ export const deskController = {
 
   async logout(req, res) {
     try {
-      // Release this exact device's concurrent session slot immediately (cookie, header, or sendBeacon body)
+      // Release only this device's exact slot immediately (do not bump tokenVersion so shared-email operators stay logged in)
       const sessionId = extractDeskSessionId(req);
       if (sessionId) {
         await removePortalSession('desk', sessionId);
       }
 
       if (req.desk) {
-        await DeskAccount.updateOne(
-          { _id: req.desk._id },
-          { $inc: { tokenVersion: 1 } }
-        );
         await safeLogDeskActivity('DESK_LOGOUT', {}, req);
       }
+
       clearDeskAuthCookie(res);
       clearDeskSessionCookie(res);
       return res.status(200).json({
@@ -313,7 +356,7 @@ export const deskController = {
         eventId,
         qrToken: normalizedToken,
         admin: { _id: null, email: req.desk.email },
-        ipAddress: req.ip,
+        ipAddress: getClientIp(req),
         userAgent: req.get('User-Agent')
       });
 

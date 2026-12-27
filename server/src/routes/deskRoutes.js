@@ -2,19 +2,17 @@ import { Router } from 'express';
 import { deskController } from '../controllers/deskController.js';
 import { requireDesk } from '../middleware/deskAuth.js';
 import {
-  deskCapacityLimiter,
   deskIpCapLimiter,
   deskLoginLimiter
 } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
-// Public desk sign-in (brute-force checks before capacity notice)
+// Order: device-scoped 423 lock check -> high-threshold rotating-device IP guard -> password-first login + atomic slot cap (409)
 router.post(
   '/login',
-  deskIpCapLimiter,
   deskLoginLimiter,
-  deskCapacityLimiter,
+  deskIpCapLimiter,
   deskController.login
 );
 

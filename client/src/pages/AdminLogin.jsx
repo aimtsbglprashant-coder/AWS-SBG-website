@@ -14,19 +14,24 @@ import { getOrCreateDeviceId } from '../utils/deviceId';
 
 const LOCK_STORAGE_PREFIX = 'aws_sbg_admin_lock_v1';
 
-const getLockStorageKey = (email) => {
-  const normalizedEmail = (email || '').trim().toLowerCase() || 'default';
-  const deviceId = getOrCreateDeviceId() || 'no-device';
-  return `${LOCK_STORAGE_PREFIX}:${normalizedEmail}:${deviceId}`;
+const getLockStorageKey = () => {
+  let deviceId = 'no-device';
+  try {
+    deviceId = getOrCreateDeviceId() || 'no-device';
+  } catch {
+    deviceId = 'no-device';
+  }
+  return `${LOCK_STORAGE_PREFIX}:${deviceId}`;
 };
 
-const readStoredLockUntil = (email) => {
+const readStoredLockUntil = () => {
   try {
-    const raw = sessionStorage.getItem(getLockStorageKey(email));
+    const key = getLockStorageKey();
+    const raw = window.localStorage?.getItem(key);
     if (!raw) return 0;
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed <= Date.now()) {
-      sessionStorage.removeItem(getLockStorageKey(email));
+      window.localStorage?.removeItem(key);
       return 0;
     }
     return parsed;
@@ -35,14 +40,14 @@ const readStoredLockUntil = (email) => {
   }
 };
 
-const writeStoredLockUntil = (email, lockUntilMs) => {
+const writeStoredLockUntil = (lockUntilMs) => {
   try {
-    const key = getLockStorageKey(email);
+    const key = getLockStorageKey();
     if (!lockUntilMs || lockUntilMs <= Date.now()) {
-      sessionStorage.removeItem(key);
+      window.localStorage?.removeItem(key);
       return;
     }
-    sessionStorage.setItem(key, String(lockUntilMs));
+    window.localStorage?.setItem(key, String(lockUntilMs));
   } catch {
     // Ignore storage errors
   }
@@ -70,19 +75,33 @@ const AdminLogin = () => {
   const location = useLocation();
 
   const from = location.state?.from?.pathname || '/admin';
+  const target =
+    from && from !== '/admin/login' && from !== '/admin/dashboard' && from.startsWith('/admin')
+      ? from
+      : '/admin';
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/admin', { replace: true });
+      navigate(target, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, target]);
 
-  // Restore persisted lock deadline on email change or page refresh
+  // Restore device-scoped lock deadline and keep it synced across tabs
   useEffect(() => {
-    const stored = readStoredLockUntil(email);
-    setLockUntilMs(stored);
-    setNowMs(Date.now());
-  }, [email]);
+    const syncLock = () => {
+      setLockUntilMs(readStoredLockUntil());
+      setNowMs(Date.now());
+    };
+    const handleStorage = (e) => {
+      if (!e.key || e.key === getLockStorageKey()) {
+        syncLock();
+      }
+    };
+
+    syncLock();
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   // Live countdown ticker only while locked
   useEffect(() => {
@@ -92,7 +111,7 @@ const AdminLogin = () => {
       const current = Date.now();
       setNowMs(current);
       if (lockUntilMs <= current) {
-        writeStoredLockUntil(email, 0);
+        writeStoredLockUntil(0);
         setLockUntilMs(0);
       }
     };
@@ -100,13 +119,16 @@ const AdminLogin = () => {
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [lockUntilMs, email]);
+  }, [lockUntilMs]);
 
   const isLocked = !sessionCapNotice && lockUntilMs > nowMs;
   const remainingLockMs = isLocked ? lockUntilMs - nowMs : 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setSessionCapNotice('');
+
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!normalizedEmail || !password) {
@@ -114,7 +136,7 @@ const AdminLogin = () => {
       return;
     }
 
-    const currentLock = readStoredLockUntil(normalizedEmail);
+    const currentLock = readStoredLockUntil();
     if (currentLock > Date.now()) {
       setLockUntilMs(currentLock);
       setNowMs(Date.now());
@@ -123,30 +145,22 @@ const AdminLogin = () => {
 
     try {
       setSubmitting(true);
-      setError('');
-      setSessionCapNotice('');
       await login(normalizedEmail, password);
 
-      writeStoredLockUntil(normalizedEmail, 0);
+      writeStoredLockUntil(0);
       setLockUntilMs(0);
-
-      const target =
-        from && from !== '/admin/login' && from !== '/admin/dashboard' && from.startsWith('/admin')
-          ? from
-          : '/admin';
       navigate(target, { replace: true });
     } catch (err) {
       const status = err.response?.status;
       const data = err.response?.data || {};
 
-      // Concurrent session cap (4 admins): show slot-full notice with NO timer/lock
+      // Concurrent session cap: show slot-full notice with NO timer/lock
       if (status === 409 || data.code === 'MAX_SESSIONS_REACHED') {
         setError('');
-        writeStoredLockUntil(normalizedEmail, 0);
+        writeStoredLockUntil(0);
         setLockUntilMs(0);
         setSessionCapNotice(
-          data.message ||
-            'Maximum 4 active admin sessions reached. A slot opens immediately when someone logs out.'
+          data.message || 'Portal capacity is currently full. Try again after an active session ends.'
         );
         return;
       }
@@ -162,13 +176,20 @@ const AdminLogin = () => {
               ? Date.now() + retryAfterSec * 1000
               : Date.now() + 25 * 60 * 1000;
 
-        writeStoredLockUntil(normalizedEmail, resolvedLockUntil);
+        writeStoredLockUntil(resolvedLockUntil);
         setLockUntilMs(resolvedLockUntil);
         setNowMs(Date.now());
         setSessionCapNotice('');
         setError(
+          data.message || 'This device is temporarily locked due to multiple failed attempts.'
+        );
+        return;
+      }
+
+      if (status === 429) {
+        setError(
           data.message ||
-            'This device is temporarily locked due to multiple failed attempts.'
+            'Too many failed login attempts detected from this network. Please wait before trying again.'
         );
         return;
       }
