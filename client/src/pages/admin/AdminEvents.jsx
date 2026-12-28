@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Calendar,
   Plus,
@@ -17,10 +18,13 @@ import {
   MapPin,
   Lock,
   Unlock,
+  User,
+  Users,
   X
 } from 'lucide-react';
 import api, { eventService } from '../../services/api';
 import { ImageUploadField } from '../../components/common/ImageUploadField';
+import { optimizeImageUrl } from '../../utils/imageOptimize';
 import { classifyEventLifecycle, formatEventCalendarDate } from '../../utils/eventLifecycle';
 
 const createEmptySpeaker = () => ({
@@ -510,199 +514,256 @@ export const AdminEvents = () => {
         </div>
       </div>
 
-      {/* Events Table */}
-      <div className="bg-[#1B2230] border border-white/15 overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center text-text-secondary">
-            Fetching Session Catalog...
-          </div>
-        ) : filteredEvents.length === 0 ? (
-          <div className="p-8 text-center text-text-muted">
-            No events match your criteria.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#11151D] border-b border-white/10 text-xs font-semibold text-text-muted">
-                  <th className="py-3 px-4">Event details</th>
-                  <th className="py-3 px-4">Date &amp; mode</th>
-                  <th className="py-3 px-4">Speaker</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-text-secondary">
-                {filteredEvents.map((ev) => {
-                  const primarySpeaker =
-                    Array.isArray(ev.speakers) && ev.speakers.length > 0
-                      ? ev.speakers[0]
-                      : null;
-                  const speakerDisplayName =
-                    primarySpeaker?.name || ev.speakerName || ev.speaker?.name || 'TBD';
-                  const speakerDisplayRole =
-                    primarySpeaker?.designation ||
-                    ev.speakerDesignation ||
-                    ev.speaker?.title ||
-                    primarySpeaker?.organization ||
-                    '';
-                  const extraSpeakerCount =
-                    Array.isArray(ev.speakers) && ev.speakers.length > 1
-                      ? ev.speakers.length - 1
-                      : 0;
-                  const isRegClosed = ev.registrationStatus === 'closed';
+      {/* Events Vertical Grid */}
+      {loading ? (
+        <div className="bg-[#1B2230] border border-white/15 p-8 text-center text-text-secondary">
+          Fetching Session Catalog...
+        </div>
+      ) : filteredEvents.length === 0 ? (
+        <div className="bg-[#1B2230] border border-white/15 p-8 text-center text-text-muted">
+          No events match your criteria.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {filteredEvents.map((ev) => {
+            const primarySpeaker =
+              Array.isArray(ev.speakers) && ev.speakers.length > 0
+                ? ev.speakers[0]
+                : null;
+            const speakerDisplayName =
+              primarySpeaker?.name || ev.speakerName || ev.speaker?.name || 'TBD';
+            const speakerDisplayRole =
+              primarySpeaker?.designation ||
+              ev.speakerDesignation ||
+              ev.speaker?.title ||
+              primarySpeaker?.organization ||
+              '';
+            const extraSpeakerCount =
+              Array.isArray(ev.speakers) && ev.speakers.length > 1
+                ? ev.speakers.length - 1
+                : 0;
+            const isRegClosed = ev.registrationStatus === 'closed';
+            const phase = ev.eventDate ? classifyEventLifecycle(ev.eventDate) : 'upcoming';
+            const topAccentClass =
+              phase === 'live'
+                ? 'bg-emerald-500'
+                : phase === 'upcoming'
+                  ? 'bg-[#A855F7]'
+                  : 'bg-white/25';
+            const meetupHref = ev.meetupRegistrationUrl || ev.meetupUrl;
+            const timeLabel = formatTableTimeRange(ev.startTime || ev.time, ev.endTime);
 
-                  return (
-                    <tr key={ev._id} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-white text-sm">{ev.title}</div>
-                        <div className="flex items-center gap-2 mt-1 flex-wrap">
-                          <span className="text-xs text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
-                            {ev.category}
-                          </span>
-                          <span
-                            className={`text-xs px-1.5 py-0.5 border ${
-                              ev.registrationMode === 'approval_required'
-                                ? 'border-amber-500/40 text-amber-300 bg-amber-950/30'
-                                : 'border-emerald-500/30 text-emerald-300 bg-emerald-950/20'
-                            }`}
-                          >
-                            {ev.registrationMode === 'approval_required' ? 'Subject to approval' : 'Open for all'}
-                          </span>
-                          {(ev.meetupRegistrationUrl || ev.meetupUrl) && (
-                            <a
-                              href={ev.meetupRegistrationUrl || ev.meetupUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-text-muted hover:text-white flex items-center gap-1"
-                            >
-                              Meetup <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                        </div>
-                      </td>
+            return (
+              <div
+                key={ev._id}
+                className="bg-[#1B2230] border border-white/15 hover:border-[#A855F7]/50 transition-colors flex flex-col justify-between relative overflow-hidden"
+              >
+                <div className={`h-[2px] w-full ${topAccentClass}`} />
 
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <span className="text-white font-bold">
-                            {ev.eventDate ? formatEventCalendarDate(ev.eventDate) : 'TBD'}
-                          </span>
-                          {ev.eventDate && (() => {
-                            const phase = classifyEventLifecycle(ev.eventDate);
-                            if (phase === 'live') {
-                              return (
-                                <span className="text-[11px] px-1.5 py-0.5 border border-emerald-500/40 text-emerald-300 bg-emerald-950/30 font-semibold">
-                                  Live
-                                </span>
-                              );
-                            }
-                            if (phase === 'upcoming') {
-                              return (
-                                <span className="text-[11px] px-1.5 py-0.5 border border-[#A855F7]/40 text-[#C084FC] bg-[#A855F7]/10 font-semibold">
-                                  Upcoming
-                                </span>
-                              );
-                            }
-                            return (
-                              <span className="text-[11px] px-1.5 py-0.5 border border-white/15 text-text-muted bg-[#11151D]">
-                                Completed
-                              </span>
-                            );
-                          })()}
-                        </div>
-                        <div className="text-xs text-text-muted">
-                          {ev.eventMode || ev.mode || 'TBD'} • {formatTableTimeRange(ev.startTime || ev.time, ev.endTime)}
-                        </div>
-                      </td>
+                {ev.coverImage && (
+                  <div className="aspect-[3/1] w-full bg-[#11151D] border-b border-white/10 overflow-hidden">
+                    <img
+                      src={optimizeImageUrl(ev.coverImage, { width: 720, height: 240, crop: 'fill' })}
+                      alt={ev.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover opacity-90"
+                    />
+                  </div>
+                )}
 
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="text-white flex items-center gap-1.5">
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  {/* Top Status Pills & Title */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {phase === 'live' ? (
+                        <span className="text-[11px] px-2 py-0.5 border border-emerald-500/40 text-emerald-300 bg-emerald-950/30 font-semibold">
+                          Live today
+                        </span>
+                      ) : phase === 'upcoming' ? (
+                        <span className="text-[11px] px-2 py-0.5 border border-[#A855F7]/40 text-[#C084FC] bg-[#A855F7]/10 font-semibold">
+                          Upcoming
+                        </span>
+                      ) : (
+                        <span className="text-[11px] px-2 py-0.5 border border-white/15 text-text-muted bg-[#11151D]">
+                          Completed
+                        </span>
+                      )}
+
+                      <span
+                        className={`text-[11px] px-2 py-0.5 font-semibold capitalize border ${
+                          ev.publicationStatus === 'published'
+                            ? 'border-green-500/40 text-green-400 bg-green-950/20'
+                            : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
+                        }`}
+                      >
+                        {ev.publicationStatus}
+                      </span>
+
+                      <span
+                        className={`text-[11px] px-2 py-0.5 font-semibold border ${
+                          isRegClosed
+                            ? 'border-rose-500/40 text-rose-300 bg-rose-950/30'
+                            : 'border-emerald-500/40 text-emerald-300 bg-emerald-950/20'
+                        }`}
+                      >
+                        Reg: {isRegClosed ? 'Closed' : 'Open'}
+                      </span>
+
+                      <span
+                        className={`text-[11px] px-2 py-0.5 border ${
+                          ev.registrationMode === 'approval_required'
+                            ? 'border-amber-500/40 text-amber-300 bg-amber-950/30'
+                            : 'border-[#A855F7]/30 text-[#C084FC] bg-[#A855F7]/10'
+                        }`}
+                      >
+                        {ev.registrationMode === 'approval_required' ? 'Subject to approval' : 'Open for all'}
+                      </span>
+
+                      {ev.category && ev.category.trim() !== '' && (
+                        <span className="text-[11px] px-2 py-0.5 border border-white/15 text-text-secondary bg-[#11151D]">
+                          {ev.category}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="font-display font-bold text-base sm:text-lg text-white leading-snug">
+                      {ev.title}
+                    </h3>
+                  </div>
+
+                  {/* Structured Vertical Event Specs */}
+                  <div className="bg-[#11151D] border border-white/10 p-3.5 space-y-2.5 text-xs">
+                    <div className="flex items-start gap-2.5 text-text-secondary">
+                      <Calendar className="w-3.5 h-3.5 text-[#A855F7] shrink-0 mt-0.5" />
+                      <div>
+                        <span className="text-white font-semibold">
+                          {ev.eventDate ? formatEventCalendarDate(ev.eventDate) : 'TBD'}
+                        </span>
+                        <span className="text-text-muted"> • {timeLabel}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5 text-text-secondary">
+                      <MapPin className="w-3.5 h-3.5 text-[#FF9800] shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <span className="text-white font-medium">{ev.eventMode || ev.mode || 'TBD'}</span>
+                        {ev.venue && (
+                          <span className="text-text-muted break-words"> • {ev.venue}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5 text-text-secondary pt-1 border-t border-white/5">
+                      <User className="w-3.5 h-3.5 text-[#EC45E8] shrink-0 mt-0.5" />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="text-white font-medium flex flex-wrap items-center gap-1.5">
                           <span>{speakerDisplayName}</span>
                           {extraSpeakerCount > 0 && (
-                            <span className="text-[11px] px-1.5 py-0.2 border border-[#A855F7]/30 text-[#C084FC] bg-[#A855F7]/10">
+                            <span className="text-[11px] px-1.5 py-0.5 border border-[#A855F7]/30 text-[#C084FC] bg-[#A855F7]/10">
                               +{extraSpeakerCount}
                             </span>
                           )}
                         </div>
                         {speakerDisplayRole && (
-                          <div className="text-xs text-text-muted">{speakerDisplayRole}</div>
+                          <p className="text-[11px] text-text-muted line-clamp-2 leading-relaxed">
+                            {speakerDisplayRole}
+                          </p>
                         )}
-                      </td>
+                      </div>
+                    </div>
+                  </div>
 
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex flex-col gap-1">
-                          <span className={`px-2 py-0.5 text-xs font-semibold capitalize border w-fit ${
-                            ev.publicationStatus === 'published'
-                              ? 'border-green-500/40 text-green-400 bg-green-950/20'
-                              : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
-                          }`}>
-                            {ev.publicationStatus}
-                          </span>
-                          <span className={`px-2 py-0.5 text-[11px] font-semibold border w-fit ${
-                            isRegClosed
-                              ? 'border-rose-500/40 text-rose-300 bg-rose-950/30'
-                              : 'border-emerald-500/40 text-emerald-300 bg-emerald-950/20'
-                          }`}>
-                            Reg: {isRegClosed ? 'Closed' : 'Open'}
-                          </span>
-                        </div>
-                      </td>
+                  {/* Quick Links / Meta Row */}
+                  <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#A855F7]" />
+                      <span>{ev.registrationCount || 0} registered</span>
+                    </span>
 
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleToggleRegistration(ev)}
-                            disabled={togglingEventId === ev._id}
-                            className={`px-2 py-1.5 border text-[11px] font-semibold flex items-center gap-1 transition-colors disabled:opacity-50 ${
-                              isRegClosed
-                                ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:bg-emerald-950/70'
-                                : 'bg-rose-950/40 border-rose-500/40 text-rose-300 hover:bg-rose-950/70'
-                            }`}
-                            title={isRegClosed ? 'Re-open Registrations' : 'Close Registrations'}
-                          >
-                            {isRegClosed ? (
-                              <>
-                                <Unlock className="w-3.5 h-3.5" />
-                                <span>Open Reg</span>
-                              </>
-                            ) : (
-                              <>
-                                <Lock className="w-3.5 h-3.5" />
-                                <span>Close Reg</span>
-                              </>
-                            )}
-                          </button>
-                          <button
-                            onClick={() => setQrModalEvent(ev)}
-                            className="p-1.5 bg-[#11151D] border border-white/15 hover:border-[#A855F7] text-[#A855F7]"
-                            title="View Attendance QR"
-                          >
-                            <QrCode className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => openEditModal(ev)}
-                            className="p-1.5 bg-[#11151D] border border-white/15 hover:border-yellow-400 text-yellow-400"
-                            title="Edit"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(ev._id, ev.title)}
-                            className="p-1.5 bg-[#11151D] border border-white/15 hover:border-red-400 text-red-400"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                    {meetupHref && (
+                      <a
+                        href={meetupHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-text-secondary hover:text-white inline-flex items-center gap-1"
+                      >
+                        <span>Meetup</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {/* Bottom Card Action Bar */}
+                <div className="px-4 py-3 bg-[#11151D] border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleToggleRegistration(ev)}
+                      disabled={togglingEventId === ev._id}
+                      className={`px-2 py-1.5 border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-50 ${
+                        isRegClosed
+                          ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:bg-emerald-950/70'
+                          : 'bg-rose-950/40 border-rose-500/40 text-rose-300 hover:bg-rose-950/70'
+                      }`}
+                      title={isRegClosed ? 'Re-open Registrations' : 'Close Registrations'}
+                    >
+                      {isRegClosed ? (
+                        <>
+                          <Unlock className="w-3.5 h-3.5" />
+                          <span>Open Reg</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Close Reg</span>
+                        </>
+                      )}
+                    </button>
+
+                    {ev.slug && (
+                      <Link
+                        to={`/events/${ev.slug}`}
+                        className="text-xs font-medium text-text-secondary hover:text-white inline-flex items-center gap-1 px-1.5 py-1"
+                        title="Preview public page"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#A855F7]" />
+                        <span>View</span>
+                      </Link>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => setQrModalEvent(ev)}
+                      className="px-2 py-1.5 bg-[#1B2230] border border-white/15 hover:border-[#A855F7] text-[#C084FC] inline-flex items-center gap-1 text-xs"
+                      title="View Attendance QR"
+                    >
+                      <QrCode className="w-3.5 h-3.5" />
+                      <span>QR</span>
+                    </button>
+                    <button
+                      onClick={() => openEditModal(ev)}
+                      className="px-2 py-1.5 bg-[#1B2230] border border-white/15 hover:border-yellow-400 text-yellow-400 inline-flex items-center gap-1 text-xs"
+                      title="Edit event"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      onClick={() => handleDelete(ev._id, ev.title)}
+                      className="p-1.5 bg-[#1B2230] border border-white/15 hover:border-red-400 text-red-400"
+                      title="Delete event"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* QR MODAL */}
       {qrModalEvent && (
