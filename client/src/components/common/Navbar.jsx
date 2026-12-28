@@ -16,6 +16,29 @@ const AwsLogo = ({ className = 'h-5 w-auto' }) => (
   </svg>
 );
 
+// Matches lazy() routes in AppRoutes.jsx so hover/focus/touch preloads chunks once
+const ROUTE_PREFETCHERS = {
+  '/about': () => import('../../pages/About'),
+  '/events': () => import('../../pages/Events'),
+  '/quizzes': () => import('../../pages/Quizzes'),
+  '/team': () => import('../../pages/Team'),
+  '/achievements': () => import('../../pages/Achievements'),
+  '/gallery': () => import('../../pages/Gallery'),
+  '/certifications': () => import('../../pages/Certifications'),
+  '/contact': () => import('../../pages/Contact'),
+};
+
+const prefetchedRoutes = new Set();
+
+const prefetchRoute = (path) => {
+  const loader = ROUTE_PREFETCHERS[path];
+  if (!loader || prefetchedRoutes.has(path)) return;
+  prefetchedRoutes.add(path);
+  loader().catch(() => {
+    prefetchedRoutes.delete(path);
+  });
+};
+
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
@@ -38,7 +61,7 @@ export const Navbar = () => {
   ];
 
   return (
-    <nav className="sticky top-0 z-50 bg-[#171C26]/95 backdrop-blur-md border-b border-white/10 transition-colors">
+    <nav className="sticky top-0 z-50 bg-[#171C26]/[0.98] md:bg-[#171C26]/95 md:backdrop-blur-md border-b border-white/10 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           
@@ -76,7 +99,9 @@ export const Navbar = () => {
                   <Link
                     key={item.path}
                     to={item.path}
-                    className={`font-sans text-xs xl:text-sm px-2.5 xl:px-3 py-2 transition-all relative group ${
+                    onMouseEnter={() => prefetchRoute(item.path)}
+                    onFocus={() => prefetchRoute(item.path)}
+                    className={`font-sans text-xs xl:text-sm px-2.5 xl:px-3 py-2 transition-colors relative group ${
                       active
                         ? 'text-white font-semibold'
                         : 'text-text-secondary hover:text-white font-medium'
@@ -86,7 +111,7 @@ export const Navbar = () => {
 
                     {/* Minimalist Bottom Indicator Line */}
                     <span
-                      className={`absolute bottom-0 left-2.5 right-2.5 xl:left-3 xl:right-3 h-[2px] bg-[#A855F7] transition-all duration-200 ${
+                      className={`absolute bottom-0 left-2.5 right-2.5 xl:left-3 xl:right-3 h-[2px] bg-[#A855F7] transition-[opacity,transform] duration-200 ${
                         active ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100'
                       }`}
                     />
@@ -106,9 +131,11 @@ export const Navbar = () => {
           <div className="flex lg:hidden items-center gap-2">
             <ThemeToggle showLabel={false} />
             <button
+              type="button"
               onClick={() => setIsOpen(!isOpen)}
               className="p-2 border border-white/15 bg-[#1B2230] text-white hover:border-[#A855F7]/50 transition-colors"
               aria-label="Toggle navigation"
+              aria-expanded={isOpen}
             >
               {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -124,6 +151,8 @@ export const Navbar = () => {
             <Link
               key={item.path}
               to={item.path}
+              onTouchStart={() => prefetchRoute(item.path)}
+              onFocus={() => prefetchRoute(item.path)}
               onClick={() => setIsOpen(false)}
               className={`block font-sans text-sm px-3 py-2.5 transition-colors border-l-2 ${
                 isActive(item.path)

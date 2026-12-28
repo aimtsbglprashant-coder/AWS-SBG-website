@@ -6,6 +6,12 @@ import { logActivity } from '../services/activityLogger.js';
 import { responseCache } from '../utils/responseCache.js';
 import { sendTabularExport } from '../utils/exportHelper.js';
 
+const GMAIL_REGEX = /^[a-z0-9._%+-]+@gmail\.com$/i;
+const ROLL_NUMBER_REGEX = /^\d{13}$/;
+
+const normalizeGmail = (value = '') => String(value ?? '').trim().toLowerCase();
+const normalizeRollNumber = (value = '') => String(value ?? '').replace(/\D/g, '').trim();
+
 const VALID_REGISTRATION_STATUSES = new Set([
   'PENDING_MEETUP_CONFIRMATION',
   'PENDING_ADMIN_APPROVAL',
@@ -22,6 +28,17 @@ const sanitizeAdminRegistration = (doc) => {
   return obj;
 };
 
+const isEventRegistrationClosed = (eventDoc) => {
+  if (!eventDoc) return false;
+  return (
+    eventDoc.registrationOpen === false ||
+    eventDoc.isRegistrationOpen === false ||
+    eventDoc.registrationClosed === true ||
+    String(eventDoc.registrationStatus || '').toLowerCase() === 'closed' ||
+    String(eventDoc.registrationMode || '').toUpperCase() === 'CLOSED'
+  );
+};
+
 export const registrationController = {
   /**
    * STEP 1: Preliminary Registration (Standard or Extended Academic Details)
@@ -33,13 +50,27 @@ export const registrationController = {
       const { participantName, email, phone, rollNumber, department, branch, year, section } = req.body;
 
       const cleanName = String(participantName ?? '').trim();
-      const cleanEmail = String(email ?? '').trim();
+      const cleanEmail = normalizeGmail(email);
       const cleanPhone = String(phone ?? '').replace(/\D/g, '').trim();
-      const cleanRollNumber = String(rollNumber ?? '').replace(/\D/g, '').trim();
+      const cleanRollNumber = normalizeRollNumber(rollNumber);
       const cleanDepartment = String(department ?? '').trim();
       const cleanBranch = String(branch ?? '').trim();
       const cleanYear = String(year ?? '').trim();
       const cleanSection = String(section ?? '').trim().toUpperCase();
+
+      if (!cleanName) {
+        return res.status(400).json({
+          success: false,
+          message: 'Full name is required.'
+        });
+      }
+
+      if (!GMAIL_REGEX.test(cleanEmail)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please use a valid @gmail.com email address.'
+        });
+      }
 
       if (!/^\d{10}$/.test(cleanPhone)) {
         return res.status(400).json({
@@ -48,7 +79,7 @@ export const registrationController = {
         });
       }
 
-      if (!/^\d{13}$/.test(cleanRollNumber)) {
+      if (!ROLL_NUMBER_REGEX.test(cleanRollNumber)) {
         return res.status(400).json({
           success: false,
           message: 'College roll number must be exactly 13 digits.'
@@ -59,6 +90,58 @@ export const registrationController = {
         return res.status(400).json({
           success: false,
           message: 'Section must be a single letter (A-Z).'
+        });
+      }
+
+      const eventDoc = await Event.findById(eventId).lean();
+      if (!eventDoc) {
+        return res.status(404).json({
+          success: false,
+          message: 'Event not found.'
+        });
+      }
+
+      if (isEventRegistrationClosed(eventDoc)) {
+        return res.status(403).json({
+          success: false,
+          code: 'REGISTRATION_CLOSED',
+          message: 'Registrations for this event are currently closed.'
+        });
+      }
+
+      // Event-scoped pairing / deduplication guard (both email & rollNumber must match)
+      const [existingByEmail, existingByRoll] = await Promise.all([
+        EventRegistration.findOne({ eventId, email: cleanEmail }).lean(),
+        EventRegistration.findOne({ eventId, rollNumber: cleanRollNumber }).lean()
+      ]);
+
+      if (existingByEmail && existingByRoll && String(existingByEmail._id) !== String(existingByRoll._id)) {
+        return res.status(409).json({
+          success: false,
+          code: 'IDENTITY_PAIR_CONFLICT',
+          identityMatched: true,
+          registrationStatus: existingByEmail.registrationStatus,
+          message: 'This @gmail.com address and roll number belong to different registrations for this event.'
+        });
+      }
+
+      if (existingByEmail && existingByEmail.rollNumber !== cleanRollNumber) {
+        return res.status(409).json({
+          success: false,
+          code: 'EMAIL_ROLL_MISMATCH',
+          identityMatched: true,
+          registrationStatus: existingByEmail.registrationStatus,
+          message: 'This @gmail.com address is already paired with a different roll number for this event.'
+        });
+      }
+
+      if (existingByRoll && existingByRoll.email !== cleanEmail) {
+        return res.status(409).json({
+          success: false,
+          code: 'ROLL_EMAIL_MISMATCH',
+          identityMatched: true,
+          registrationStatus: existingByRoll.registrationStatus,
+          message: 'This roll number is already paired with a different @gmail.com address for this event.'
         });
       }
 
@@ -96,6 +179,15 @@ export const registrationController = {
         ...result
       });
     } catch (error) {
+      if (error?.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          code: 'DUPLICATE_REGISTRATION',
+          registrationStatus: error.registrationStatus || null,
+          identityMatched: true,
+          message: 'A registration with this @gmail.com address or roll number already exists for this event.'
+        });
+      }
       return res.status(error.statusCode || 400).json({
         success: false,
         code: error.code || null,
@@ -112,6 +204,20 @@ export const registrationController = {
   async confirm(req, res) {
     try {
       const { registrationId, continuationToken, meetupConfirmed } = req.body;
+
+      if (registrationId) {
+        const existingReg = await EventRegistration.findById(registrationId).lean();
+        if (existingReg?.eventId) {
+          const eventDoc = await Event.findById(existingReg.eventId).lean();
+          if (isEventRegistrationClosed(eventDoc) && existingReg.registrationStatus !== 'PARTICIPANT_CONFIRMED') {
+            return res.status(403).json({
+              success: false,
+              code: 'REGISTRATION_CLOSED',
+              message: 'Registrations are closed. New confirmations are not being accepted.'
+            });
+          }
+        }
+      }
 
       const result = await registrationService.confirmRegistration({
         registrationId,
@@ -201,8 +307,8 @@ export const registrationController = {
 
       const pass = await qrAttendanceService.getParticipantPass({
         eventId,
-        email,
-        rollNumber,
+        email: email ? normalizeGmail(email) : undefined,
+        rollNumber: rollNumber ? normalizeRollNumber(rollNumber) : undefined,
         registrationId,
         continuationToken
       });
@@ -231,8 +337,8 @@ export const registrationController = {
 
       const statusData = await qrAttendanceService.getParticipantRegistrationStatus({
         eventId,
-        email,
-        rollNumber,
+        email: email ? normalizeGmail(email) : undefined,
+        rollNumber: rollNumber ? normalizeRollNumber(rollNumber) : undefined,
         registrationId,
         continuationToken
       });

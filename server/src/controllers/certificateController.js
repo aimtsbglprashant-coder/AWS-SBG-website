@@ -136,12 +136,12 @@ export const certificateController = {
         orConditions.push({ normalizedRollNumber: normalizeRollNumber(rawRoll) });
       }
 
-      const certificate = await Certificate.findOne({
+      const matchedCertificates = await Certificate.find({
         eventId: event._id,
         $or: orConditions
-      });
+      }).sort({ uploadedAt: -1 });
 
-      if (!certificate) {
+      if (matchedCertificates.length === 0) {
         await logActivity({
           action: 'CERTIFICATE_LOOKUP_FAILED',
           details: { eventId: event._id, eventTitle: event.title },
@@ -156,56 +156,78 @@ export const certificateController = {
         });
       }
 
-      // Generate signed, short-lived JWT token for preview & download
-      const accessToken = jwt.sign(
-        {
-          certificateId: certificate._id.toString(),
-          eventId: event._id.toString(),
-          email: certificate.normalizedEmail,
-          rollNumber: certificate.normalizedRollNumber
-        },
-        getCertTokenSecret(),
-        { expiresIn: '30m' }
-      );
+      const certificatesPayload = matchedCertificates.map((cert) => {
+        const rawExternalUrl = (
+          cert.credentialUrl ||
+          cert.s3Key ||
+          cert.cachedPdfUrl ||
+          ''
+        ).trim();
 
-      await logActivity({
-        action: 'CERTIFICATE_LOOKUP_SUCCESS',
-        details: { certificateId: certificate._id, eventTitle: event.title },
-        ipAddress: req.ip,
-        userAgent: req.get('User-Agent')
-      });
+        const externalUrl = /^https?:\/\//i.test(rawExternalUrl) ? rawExternalUrl : '';
 
-      const rawExternalUrl = (
-        certificate.credentialUrl ||
-        certificate.s3Key ||
-        certificate.cachedPdfUrl ||
-        ''
-      ).trim();
+        // Generate signed, short-lived JWT token per certificate for preview & download
+        const token = jwt.sign(
+          {
+            certificateId: cert._id.toString(),
+            eventId: event._id.toString(),
+            email: cert.normalizedEmail,
+            rollNumber: cert.normalizedRollNumber
+          },
+          getCertTokenSecret(),
+          { expiresIn: '30m' }
+        );
 
-      const externalUrl = /^https?:\/\//i.test(rawExternalUrl) ? rawExternalUrl : '';
-
-      return res.status(200).json({
-        success: true,
-        message: 'Certificate verified and retrieved successfully',
-        accessToken,
-        certificate: {
-          id: certificate._id,
-          participantName: certificate.participantName,
-          email: certificate.email,
-          rollNumber: certificate.rollNumber,
-          certificateType: certificate.certificateType,
-          originalFileName: certificate.originalFileName,
-          fileSize: certificate.fileSize,
-          issueDate: certificate.issueDate,
+        return {
+          id: cert._id,
+          participantName: cert.participantName,
+          email: cert.email,
+          rollNumber: cert.rollNumber,
+          certificateType: cert.certificateType,
+          originalFileName: cert.originalFileName,
+          fileSize: cert.fileSize,
+          issueDate: cert.issueDate,
           externalUrl,
-          hasGridFsFile: Boolean(certificate.gridFsFileId),
+          hasGridFsFile: Boolean(cert.gridFsFileId),
+          accessToken: token,
           event: {
             id: event._id,
             title: event.title,
             eventDate: event.eventDate,
             venue: event.venue
           }
-        }
+        };
+      });
+
+      // Winner / position certificate ko hamesha upar sort karo
+      const isWinnerCert = (type = '') =>
+        /winner|1st|2nd|3rd|first|second|third|position|merit/i.test(String(type));
+
+      certificatesPayload.sort((a, b) => {
+        const aWin = isWinnerCert(a.certificateType) ? 1 : 0;
+        const bWin = isWinnerCert(b.certificateType) ? 1 : 0;
+        return bWin - aWin;
+      });
+
+      await logActivity({
+        action: 'CERTIFICATE_LOOKUP_SUCCESS',
+        details: {
+          certificateId: certificatesPayload[0].id,
+          certificateIds: matchedCertificates.map((c) => c._id),
+          count: matchedCertificates.length,
+          eventTitle: event.title
+        },
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: 'Certificate verified and retrieved successfully',
+        count: certificatesPayload.length,
+        accessToken: certificatesPayload[0].accessToken,
+        certificate: certificatesPayload[0],
+        certificates: certificatesPayload
       });
     } catch (error) {
       return res.status(500).json({ success: false, message: 'An error occurred while verifying certificate.' });

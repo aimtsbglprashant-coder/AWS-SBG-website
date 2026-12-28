@@ -41,13 +41,45 @@ const AdminAchievements = lazy(() => import('../pages/admin/AdminAchievements'))
 const AdminGallery = lazy(() => import('../pages/admin/AdminGallery'));
 const AdminMessages = lazy(() => import('../pages/admin/AdminMessages'));
 
+// Lazy-loaded Isolated Scan Desk Bundle (never downloaded by public visitors or main admin)
+const DeskLogin = lazy(() => import('../pages/desk/DeskLogin'));
+const DeskPortal = lazy(() => import('../pages/desk/DeskPortal'));
+
 // Set to true whenever you want to re-enable the /admin/certifications route
 const SHOW_CERTIFYHUB_ROUTE = false;
 
 const RouteLoader = () => (
-  <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 p-6">
-    <div className="w-8 h-8 border-2 border-white/20 border-t-[#A855F7] rounded-full animate-spin" />
-    <span className="font-sans text-xs text-text-secondary">Loading module...</span>
+  <div
+    className="min-h-[60vh] max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10 animate-pulse"
+    aria-busy="true"
+    aria-label="Loading page"
+  >
+    <span className="sr-only">Loading module...</span>
+
+    {/* Heading skeleton */}
+    <div className="space-y-3 max-w-2xl">
+      <div className="h-3.5 w-28 rounded bg-slate-200 dark:bg-white/10" />
+      <div className="h-9 w-3/4 rounded bg-slate-200 dark:bg-white/10" />
+      <div className="h-4 w-full max-w-lg rounded bg-slate-200/80 dark:bg-white/5" />
+    </div>
+
+    {/* 3-column cards skeleton */}
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {[0, 1, 2].map((item) => (
+        <div
+          key={item}
+          className="border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1B2230] p-6 space-y-4"
+        >
+          <div className="aspect-[16/9] w-full bg-slate-200 dark:bg-white/10" />
+          <div className="h-4 w-2/3 rounded bg-slate-200 dark:bg-white/10" />
+          <div className="space-y-2">
+            <div className="h-3 w-full rounded bg-slate-200/80 dark:bg-white/5" />
+            <div className="h-3 w-4/5 rounded bg-slate-200/80 dark:bg-white/5" />
+          </div>
+          <div className="h-9 w-32 bg-slate-200 dark:bg-white/10" />
+        </div>
+      ))}
+    </div>
   </div>
 );
 
@@ -180,6 +212,11 @@ export const AppRoutes = () => {
             <Route path="gallery" element={<AdminGallery />} />
             <Route path="messages" element={<AdminMessages />} />
           </Route>
+
+          {/* Isolated Team Scan Desk Routes (auth validated inside DeskPortal via deskApi) */}
+          <Route path="/desk/login" element={<DeskLogin />} />
+          <Route path="/desk" element={<DeskPortal />} />
+          <Route path="/desk/*" element={<Navigate to="/desk" replace />} />
         </Routes>
       </Suspense>
     </>

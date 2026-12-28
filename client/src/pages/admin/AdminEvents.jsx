@@ -15,9 +15,11 @@ import {
   AlertCircle,
   Clock,
   MapPin,
+  Lock,
+  Unlock,
   X
 } from 'lucide-react';
-import api from '../../api/axios';
+import api, { eventService } from '../../services/api';
 import { ImageUploadField } from '../../components/common/ImageUploadField';
 import { classifyEventLifecycle, formatEventCalendarDate } from '../../utils/eventLifecycle';
 
@@ -72,6 +74,69 @@ const mapEventSpeakersToForm = (ev) => {
   return [createEmptySpeaker()];
 };
 
+const formatTime24To12 = (time24) => {
+  if (!time24 || !/^([01]?\d|2[0-3]):([0-5]\d)$/.test(time24)) return '';
+  const [hStr, mStr] = time24.split(':');
+  let h = Number(hStr);
+  const period = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${String(h).padStart(2, '0')}:${mStr} ${period}`;
+};
+
+const parseTimeTo24 = (raw) => {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  const match24 = s.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  if (match24) {
+    return `${String(match24[1]).padStart(2, '0')}:${match24[2]}`;
+  }
+  const match12 = s.match(/^(\d{1,2})(?::([0-5]\d))?\s*(AM|PM)$/i);
+  if (match12) {
+    let h = Number(match12[1]);
+    const m = match12[2] || '00';
+    const period = match12[3].toUpperCase();
+    if (h >= 1 && h <= 12) {
+      if (h === 12) h = period === 'AM' ? 0 : 12;
+      else if (period === 'PM') h += 12;
+      return `${String(h).padStart(2, '0')}:${m}`;
+    }
+  }
+  return '';
+};
+
+const extractStartEnd24 = (startRaw, endRaw) => {
+  const startStr = (startRaw || '').trim();
+  const rangeParts = startStr.split(/\s*(?:[-–—]|\bto\b)\s*/i);
+  if (rangeParts.length === 2 && rangeParts[0] && rangeParts[1]) {
+    return {
+      startTime: parseTimeTo24(rangeParts[0]) || '14:00',
+      endTime: parseTimeTo24(rangeParts[1]) || parseTimeTo24(endRaw) || '16:30'
+    };
+  }
+  return {
+    startTime: parseTimeTo24(startStr) || '14:00',
+    endTime: parseTimeTo24(endRaw) || '16:30'
+  };
+};
+
+const formatTableTimeRange = (startRaw, endRaw) => {
+  const start = (startRaw || '').trim();
+  const end = (endRaw || '').trim();
+  if (!start && !end) return 'TBD';
+  if (start && /(?:\s(?:[-–—]|to)\s|\d\s*[-–—]\s*\d)/i.test(start)) {
+    return start;
+  }
+  return end ? `${start || 'TBD'} - ${end}` : start || 'TBD';
+};
+
+const openNativePicker = (e) => {
+  try {
+    e.currentTarget.showPicker?.();
+  } catch {
+    // Fallback: browser native icon click
+  }
+};
+
 export const AdminEvents = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -79,6 +144,7 @@ export const AdminEvents = () => {
   const [success, setSuccess] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [togglingEventId, setTogglingEventId] = useState(null);
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -92,11 +158,13 @@ export const AdminEvents = () => {
     description: '',
     category: 'Cloud Architecture',
     eventDate: '',
-    time: '',
+    startTime: '14:00',
+    endTime: '16:30',
     venue: 'Seminar Hall 1, CSE Dept, AIMT Lucknow',
     mode: 'Offline',
     meetupUrl: '',
     capacity: 100,
+    registrationStatus: 'open',
     registrationMode: 'open',
     publicationStatus: 'published',
     coverImage: '',
@@ -133,6 +201,7 @@ export const AdminEvents = () => {
   }, []);
 
   const openCreateModal = () => {
+    setError('');
     setEditingEventId(null);
     setFormData({
       ...initialForm,
@@ -143,9 +212,14 @@ export const AdminEvents = () => {
   };
 
   const openEditModal = (ev) => {
+    setError('');
     setEditingEventId(ev._id);
     const mappedSpeakers = mapEventSpeakersToForm(ev);
     const primary = mappedSpeakers[0] || createEmptySpeaker();
+    const { startTime, endTime } = extractStartEnd24(
+      ev.startTime || ev.time,
+      ev.endTime
+    );
 
     setFormData({
       title: ev.title || '',
@@ -153,11 +227,13 @@ export const AdminEvents = () => {
       description: ev.description || '',
       category: ev.category || 'Cloud Architecture',
       eventDate: ev.eventDate ? ev.eventDate.split('T')[0] : '',
-      time: ev.startTime || ev.time || '',
+      startTime,
+      endTime,
       venue: ev.venue || '',
       mode: ev.eventMode || ev.mode || 'Offline',
       meetupUrl: ev.meetupRegistrationUrl || ev.meetupUrl || '',
       capacity: ev.capacity || 100,
+      registrationStatus: ev.registrationStatus || 'open',
       registrationMode: ev.registrationMode || 'open',
       publicationStatus: ev.publicationStatus || 'published',
       coverImage: ev.coverImage || ev.bannerUrl || '',
@@ -220,12 +296,53 @@ export const AdminEvents = () => {
     });
   };
 
+  const handleToggleRegistration = async (ev) => {
+    const currentStatus = ev.registrationStatus === 'closed' ? 'closed' : 'open';
+    const nextStatus = currentStatus === 'closed' ? 'open' : 'closed';
+
+    try {
+      setTogglingEventId(ev._id);
+      setError('');
+      const res = await eventService.toggleRegistrationStatus(ev._id, {
+        registrationStatus: nextStatus
+      });
+      if (res.data?.success) {
+        const resolvedStatus = res.data.registrationStatus || nextStatus;
+        setEvents((prev) =>
+          prev.map((item) =>
+            item._id === ev._id ? { ...item, registrationStatus: resolvedStatus } : item
+          )
+        );
+        setSuccess(
+          `Registrations ${resolvedStatus === 'closed' ? 'closed' : 're-opened'} for "${ev.title}".`
+        );
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to toggle registration status');
+    } finally {
+      setTogglingEventId(null);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title.trim()) {
       setError('Event title is required.');
       return;
     }
+
+    if (!formData.startTime || !formData.endTime) {
+      setError('Please select both start time and end time.');
+      return;
+    }
+
+    if (formData.endTime <= formData.startTime) {
+      setError('End time must be after start time.');
+      return;
+    }
+
+    const formattedStart = formatTime24To12(formData.startTime) || '11:00 AM';
+    const formattedEnd = formatTime24To12(formData.endTime) || '01:00 PM';
 
     const cleanedSpeakers = (formData.speakers || [])
       .map((s) => ({
@@ -257,6 +374,9 @@ export const AdminEvents = () => {
 
     const payload = {
       ...formData,
+      startTime: formattedStart,
+      endTime: formattedEnd,
+      time: formattedStart,
       speakers: cleanedSpeakers,
       speakerName: primary.name,
       speakerDesignation: primary.designation,
@@ -430,12 +550,13 @@ export const AdminEvents = () => {
                     Array.isArray(ev.speakers) && ev.speakers.length > 1
                       ? ev.speakers.length - 1
                       : 0;
+                  const isRegClosed = ev.registrationStatus === 'closed';
 
                   return (
                     <tr key={ev._id} className="hover:bg-white/[0.02] transition-colors">
                       <td className="py-3 px-4">
                         <div className="font-bold text-white text-sm">{ev.title}</div>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
                           <span className="text-xs text-[#A855F7] px-1.5 py-0.5 border border-[#A855F7]/30 bg-[#A855F7]/10">
                             {ev.category}
                           </span>
@@ -489,7 +610,9 @@ export const AdminEvents = () => {
                             );
                           })()}
                         </div>
-                        <div className="text-xs text-text-muted">{ev.eventMode || ev.mode || 'TBD'} • {ev.startTime || ev.time || 'TBD'}</div>
+                        <div className="text-xs text-text-muted">
+                          {ev.eventMode || ev.mode || 'TBD'} • {formatTableTimeRange(ev.startTime || ev.time, ev.endTime)}
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -507,17 +630,48 @@ export const AdminEvents = () => {
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className={`px-2 py-0.5 text-xs font-semibold capitalize border ${
-                          ev.publicationStatus === 'published'
-                            ? 'border-green-500/40 text-green-400 bg-green-950/20'
-                            : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
-                        }`}>
-                          {ev.publicationStatus}
-                        </span>
+                        <div className="flex flex-col gap-1">
+                          <span className={`px-2 py-0.5 text-xs font-semibold capitalize border w-fit ${
+                            ev.publicationStatus === 'published'
+                              ? 'border-green-500/40 text-green-400 bg-green-950/20'
+                              : 'border-yellow-500/40 text-yellow-400 bg-yellow-950/20'
+                          }`}>
+                            {ev.publicationStatus}
+                          </span>
+                          <span className={`px-2 py-0.5 text-[11px] font-semibold border w-fit ${
+                            isRegClosed
+                              ? 'border-rose-500/40 text-rose-300 bg-rose-950/30'
+                              : 'border-emerald-500/40 text-emerald-300 bg-emerald-950/20'
+                          }`}>
+                            Reg: {isRegClosed ? 'Closed' : 'Open'}
+                          </span>
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => handleToggleRegistration(ev)}
+                            disabled={togglingEventId === ev._id}
+                            className={`px-2 py-1.5 border text-[11px] font-semibold flex items-center gap-1 transition-colors disabled:opacity-50 ${
+                              isRegClosed
+                                ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:bg-emerald-950/70'
+                                : 'bg-rose-950/40 border-rose-500/40 text-rose-300 hover:bg-rose-950/70'
+                            }`}
+                            title={isRegClosed ? 'Re-open Registrations' : 'Close Registrations'}
+                          >
+                            {isRegClosed ? (
+                              <>
+                                <Unlock className="w-3.5 h-3.5" />
+                                <span>Open Reg</span>
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Close Reg</span>
+                              </>
+                            )}
+                          </button>
                           <button
                             onClick={() => setQrModalEvent(ev)}
                             className="p-1.5 bg-[#11151D] border border-white/15 hover:border-[#A855F7] text-[#A855F7]"
@@ -590,6 +744,13 @@ export const AdminEvents = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div className="p-3 bg-red-950/40 border border-red-500/30 text-red-300 flex items-center gap-2 text-xs">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
               <div>
                 <label className="block font-medium text-text-secondary mb-1">Session title *</label>
                 <input
@@ -626,26 +787,50 @@ export const AdminEvents = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">Event date</label>
-                  <input
-                    type="date"
-                    value={formData.eventDate}
-                    onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                  />
+              {/* Event date + Native Start/End Time Pickers */}
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block font-medium text-text-secondary mb-1">Event date</label>
+                    <input
+                      type="date"
+                      value={formData.eventDate}
+                      onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
+                      onClick={openNativePicker}
+                      className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white [color-scheme:dark] cursor-pointer focus:outline-none focus:border-[#A855F7]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-text-secondary mb-1">Start time *</label>
+                    <input
+                      type="time"
+                      required
+                      value={formData.startTime}
+                      onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                      onClick={openNativePicker}
+                      className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white [color-scheme:dark] cursor-pointer focus:outline-none focus:border-[#A855F7]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-text-secondary mb-1">End time *</label>
+                    <input
+                      type="time"
+                      required
+                      value={formData.endTime}
+                      onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                      onClick={openNativePicker}
+                      className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white [color-scheme:dark] cursor-pointer focus:outline-none focus:border-[#A855F7]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-medium text-text-secondary mb-1">Time range</label>
-                  <input
-                    type="text"
-                    value={formData.time}
-                    onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                    placeholder="02:00 PM - 04:30 PM"
-                    className="w-full px-3 py-2 bg-[#11151D] border border-white/15 text-white focus:outline-none focus:border-[#A855F7]"
-                  />
-                </div>
+                {formData.startTime && formData.endTime && (
+                  <p className="text-[11px] text-text-muted">
+                    Selected slot:{' '}
+                    <span className="text-[#C084FC] font-medium">
+                      {formatTime24To12(formData.startTime)} - {formatTime24To12(formData.endTime)}
+                    </span>
+                  </p>
+                )}
               </div>
 
               <div>

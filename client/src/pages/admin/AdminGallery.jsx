@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { ImageUploadField } from '../../components/common/ImageUploadField';
+import { optimizeImageUrl } from '../../utils/imageOptimize';
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per photo
 const MAX_BATCH_FILES = 50;
@@ -640,8 +641,10 @@ export const AdminGallery = () => {
                   {selectedAlbum.coverImage && (
                     <div className="w-20 h-12 bg-[#11151D] border border-white/15 overflow-hidden shrink-0">
                       <img
-                        src={selectedAlbum.coverImage}
+                        src={optimizeImageUrl(selectedAlbum.coverImage, { width: 480, crop: 'limit' })}
                         alt={`${selectedAlbum.title} cover`}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -704,8 +707,10 @@ export const AdminGallery = () => {
                       className="group bg-[#11151D] border border-white/15 overflow-hidden aspect-video relative"
                     >
                       <img
-                        src={img.imageUrl}
+                        src={optimizeImageUrl(img.imageUrl, { width: 600, crop: 'limit' })}
                         alt={img.caption || 'Gallery photo'}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       />
                       {img.caption && (

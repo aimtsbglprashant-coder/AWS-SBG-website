@@ -1,12 +1,83 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/axios';
+import { getOrCreateDeviceId } from '../utils/deviceId';
 
 const AuthContext = createContext(null);
 const TOKEN_STORAGE_KEY = 'aws_sbg_admin_token';
+const SESSION_ID_STORAGE_KEY = 'aws_sbg_admin_sid';
 
-const clearStoredTokens = () => {
-  sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-  localStorage.removeItem(TOKEN_STORAGE_KEY);
+const safeGetDeviceId = () => {
+  try {
+    return getOrCreateDeviceId() || '';
+  } catch {
+    return '';
+  }
+};
+
+const getSessionValue = (key) => {
+  try {
+    return sessionStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+};
+
+const setSessionValue = (key, value) => {
+  try {
+    if (value) {
+      sessionStorage.setItem(key, value);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+};
+
+const removeStorageKey = (storage, key) => {
+  try {
+    storage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
+};
+
+const clearLegacyLocalStorage = () => {
+  removeStorageKey(localStorage, TOKEN_STORAGE_KEY);
+  removeStorageKey(localStorage, SESSION_ID_STORAGE_KEY);
+};
+
+const clearStoredSession = () => {
+  removeStorageKey(sessionStorage, TOKEN_STORAGE_KEY);
+  removeStorageKey(sessionStorage, SESSION_ID_STORAGE_KEY);
+  clearLegacyLocalStorage();
+};
+
+const buildStructuredError = (res, fallbackMessage) => {
+  const data = res?.data || {};
+  const err = new Error(data.message || fallbackMessage);
+  err.status = res?.status;
+  err.code = data.code;
+  err.lockUntil = data.lockUntil;
+  err.retryAfterSeconds = data.retryAfterSeconds;
+  err.response = {
+    status: res?.status,
+    data
+  };
+  return err;
+};
+
+const buildAuthHeaders = ({ token = '', sessionId = '' } = {}) => {
+  const headers = {};
+  const deviceId = safeGetDeviceId();
+  if (deviceId) {
+    headers['x-device-id'] = deviceId;
+  }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (sessionId) {
+    headers['x-admin-session-id'] = sessionId;
+  }
+  return headers;
 };
 
 export const AuthProvider = ({ children }) => {
@@ -14,68 +85,116 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
     const checkAuth = async () => {
       try {
-        // Clear any legacy persistent localStorage token
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        clearLegacyLocalStorage();
 
-        const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+        const token = getSessionValue(TOKEN_STORAGE_KEY);
         if (!token) {
-          setLoading(false);
+          if (active) setLoading(false);
           return;
         }
-        const res = await api.get('/api/admin/me');
+
+        const sessionId = getSessionValue(SESSION_ID_STORAGE_KEY);
+        const res = await api.get('/api/admin/me', {
+          headers: buildAuthHeaders({ token, sessionId })
+        });
+
+        if (!active) return;
+
         if (res.data?.success) {
           setAdmin(res.data.admin);
         } else {
-          clearStoredTokens();
+          clearStoredSession();
           setAdmin(null);
         }
       } catch (err) {
-        clearStoredTokens();
+        if (!active) return;
+        const status = err?.response?.status;
+        // Clear stored token & sessionId only on explicit auth failure; avoid orphaning slots on transient network/5xx blips
+        if (status === 401 || status === 403) {
+          clearStoredSession();
+        }
         setAdmin(null);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     checkAuth();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email, password) => {
-    const res = await api.post('/api/admin/login', { email, password });
+    const res = await api.post(
+      '/api/admin/login',
+      { email, password },
+      {
+        headers: buildAuthHeaders()
+      }
+    );
+
     if (res.data?.success) {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      clearLegacyLocalStorage();
       if (res.data.token) {
-        sessionStorage.setItem(TOKEN_STORAGE_KEY, res.data.token);
+        setSessionValue(TOKEN_STORAGE_KEY, res.data.token);
+      }
+      if (res.data.sessionId) {
+        setSessionValue(SESSION_ID_STORAGE_KEY, res.data.sessionId);
       }
       setAdmin(res.data.admin);
       return res.data;
     }
-    throw new Error(res.data.message || 'Login failed');
+
+    throw buildStructuredError(res, 'Login failed');
   };
 
   const changePassword = async (currentPassword, newPassword) => {
-    const res = await api.post('/api/admin/change-password', {
-      currentPassword,
-      newPassword
-    });
+    const token = getSessionValue(TOKEN_STORAGE_KEY);
+    const sessionId = getSessionValue(SESSION_ID_STORAGE_KEY);
+
+    const res = await api.post(
+      '/api/admin/change-password',
+      { currentPassword, newPassword },
+      {
+        headers: buildAuthHeaders({ token, sessionId })
+      }
+    );
+
     if (res.data?.success) {
       if (res.data.token) {
-        sessionStorage.setItem(TOKEN_STORAGE_KEY, res.data.token);
+        setSessionValue(TOKEN_STORAGE_KEY, res.data.token);
+      }
+      if (res.data.sessionId) {
+        setSessionValue(SESSION_ID_STORAGE_KEY, res.data.sessionId);
       }
       return res.data;
     }
-    throw new Error(res.data?.message || 'Password change failed');
+
+    throw buildStructuredError(res, 'Password change failed');
   };
 
   const logout = async () => {
+    const token = getSessionValue(TOKEN_STORAGE_KEY);
+    const sessionId = getSessionValue(SESSION_ID_STORAGE_KEY);
+
     try {
-      await api.post('/api/admin/logout');
-    } catch (err) {
-      // Continue client cleanup
+      await api.post(
+        '/api/admin/logout',
+        sessionId ? { sessionId } : {},
+        {
+          headers: buildAuthHeaders({ token, sessionId })
+        }
+      );
+    } catch {
+      // Continue client cleanup even if server session already expired
     } finally {
-      clearStoredTokens();
+      clearStoredSession();
       setAdmin(null);
     }
   };

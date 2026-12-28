@@ -30,6 +30,9 @@ function sanitizeQuestions(questions) {
   }));
 }
 
+const GMAIL_REGEX = /^[a-z0-9._%+-]+@gmail\.com$/i;
+const ROLL_NUMBER_REGEX = /^\d{13}$/;
+
 export const quizController = {
   // ==========================================
   // PUBLIC CONTROLLER ACTIONS
@@ -200,16 +203,47 @@ export const quizController = {
         });
       }
 
-      // STRICT ONE-ATTEMPT CHECK
-      const existingAttempt = await QuizAttempt.findOne({
-        quiz: quiz._id,
-        normalizedRollNumber: normalizedRoll,
-      });
+      // STRICT ONE-ATTEMPT + EMAIL/ROLL PAIRING CHECK
+      const normalizedDigitsRoll = String(rollNumber).replace(/\D/g, '').trim();
+      if (!GMAIL_REGEX.test(normalizedEmail)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please use a valid @gmail.com email address.',
+        });
+      }
+      if (!ROLL_NUMBER_REGEX.test(normalizedDigitsRoll)) {
+        return res.status(400).json({
+          success: false,
+          message: 'College roll number must be exactly 13 numeric digits.',
+        });
+      }
 
-      if (existingAttempt) {
+      const [attemptByRoll, attemptByEmail] = await Promise.all([
+        QuizAttempt.findOne({ quiz: quiz._id, normalizedRollNumber: normalizedDigitsRoll }),
+        QuizAttempt.findOne({ quiz: quiz._id, normalizedEmail }),
+      ]);
+
+      if (attemptByRoll && attemptByEmail && String(attemptByRoll._id) !== String(attemptByEmail._id)) {
         return res.status(409).json({
           success: false,
-          message: 'You have already submitted this quiz. You cannot attempt it again.',
+          message: 'This @gmail.com address and roll number belong to different quiz attempts.',
+          attemptId: attemptByRoll._id,
+          status: attemptByRoll.status,
+          completed: attemptByRoll.status === 'completed',
+        });
+      }
+
+      const existingAttempt = attemptByRoll || attemptByEmail;
+      if (existingAttempt) {
+        const isEmailMismatch = existingAttempt.normalizedEmail && existingAttempt.normalizedEmail !== normalizedEmail;
+        const isRollMismatch = existingAttempt.normalizedRollNumber && existingAttempt.normalizedRollNumber !== normalizedDigitsRoll;
+        return res.status(409).json({
+          success: false,
+          message: isEmailMismatch
+            ? 'This roll number is already linked to a different @gmail.com address for this quiz.'
+            : isRollMismatch
+              ? 'This @gmail.com address is already linked to a different roll number for this quiz.'
+              : 'You have already submitted this quiz. You cannot attempt it again.',
           attemptId: existingAttempt._id,
           status: existingAttempt.status,
           completed: existingAttempt.status === 'completed',

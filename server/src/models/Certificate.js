@@ -89,9 +89,9 @@ const certificateSchema = new mongoose.Schema({
   }
 });
 
-// Compound unique index: guarantees participant isolation and zero wrong certificates
+// Compound unique index: guarantees participant isolation while allowing different certificate types per event
 certificateSchema.index(
-  { eventId: 1, normalizedEmail: 1, normalizedRollNumber: 1 },
+  { eventId: 1, normalizedEmail: 1, normalizedRollNumber: 1, certificateType: 1 },
   { unique: true }
 );
 

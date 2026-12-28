@@ -2,6 +2,7 @@
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const DAILY_FINISH_HOUR = 23;
 const DAILY_FINISH_MINUTE = 59;
+const LIVE_BUFFER_MS = 2 * 60 * 60 * 1000; // 2 hours before start & 2 hours after end
 
 const toIstDate = (dateInput = new Date()) => {
   const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
@@ -18,14 +19,99 @@ export const getIstDateKey = (dateInput = new Date()) => {
   return `${y}-${m}-${d}`;
 };
 
+const parseTimeToMinutes = (raw) => {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+
+  const match24 = s.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  if (match24) {
+    return Number(match24[1]) * 60 + Number(match24[2]);
+  }
+
+  const match12 = s.match(/^(\d{1,2})(?::([0-5]\d))?\s*(AM|PM)$/i);
+  if (match12) {
+    let h = Number(match12[1]);
+    const m = Number(match12[2] || 0);
+    const period = match12[3].toUpperCase();
+    if (h >= 1 && h <= 12) {
+      if (h === 12) h = period === 'AM' ? 0 : 12;
+      else if (period === 'PM') h += 12;
+      return h * 60 + m;
+    }
+  }
+
+  return null;
+};
+
+const getEventWindowUtc = (eventObj) => {
+  const eventDate = eventObj?.eventDate;
+  if (!eventDate) return null;
+
+  const istDate = toIstDate(eventDate);
+  if (!istDate) return null;
+
+  const y = istDate.getUTCFullYear();
+  const m = istDate.getUTCMonth();
+  const d = istDate.getUTCDate();
+
+  let startRaw = String(eventObj?.startTime || eventObj?.time || '').trim();
+  let endRaw = String(eventObj?.endTime || '').trim();
+
+  const rangeParts = startRaw.split(/\s*(?:[-–—]|\bto\b)\s*/i);
+  if (rangeParts.length === 2 && rangeParts[0] && rangeParts[1]) {
+    startRaw = rangeParts[0].trim();
+    if (!endRaw) endRaw = rangeParts[1].trim();
+  }
+
+  const startMins = parseTimeToMinutes(startRaw);
+  const endMins = parseTimeToMinutes(endRaw);
+  if (startMins === null) return null;
+
+  const startUtc = new Date(
+    Date.UTC(y, m, d, Math.floor(startMins / 60), startMins % 60, 0, 0) - IST_OFFSET_MS
+  );
+  const effectiveEndMins =
+    endMins !== null && endMins > startMins ? endMins : startMins + 120;
+  const endUtc = new Date(
+    Date.UTC(y, m, d, Math.floor(effectiveEndMins / 60), effectiveEndMins % 60, 0, 0) -
+      IST_OFFSET_MS
+  );
+
+  return {
+    liveFromUtc: new Date(startUtc.getTime() - LIVE_BUFFER_MS),
+    completeAtUtc: new Date(endUtc.getTime() + LIVE_BUFFER_MS)
+  };
+};
+
 /**
- * Classify an event date relative to today's IST date & 11:59 PM finish cutoff:
- * - Before event date -> 'upcoming'
- * - On event date before 11:59 PM IST -> 'live'
- * - On event date at/after 11:59 PM IST or past dates -> 'past'
+ * Classify an event into 'live' | 'upcoming' | 'past':
+ * Accepts either a full event object ({ eventDate, startTime, endTime }) or just eventDate.
+ * - Before (startTime - 2h) -> 'upcoming'
+ * - Between (startTime - 2h) and (endTime + 2h) -> 'live'
+ * - After (endTime + 2h) -> 'past'
  */
-export const classifyEventLifecycle = (eventDate, nowInput = new Date()) => {
+export const classifyEventLifecycle = (eventOrDate, nowInput = new Date()) => {
+  if (!eventOrDate) return 'upcoming';
+
+  const isEventObj =
+    typeof eventOrDate === 'object' &&
+    !(eventOrDate instanceof Date) &&
+    eventOrDate !== null;
+  const eventDate = isEventObj ? eventOrDate.eventDate : eventOrDate;
   if (!eventDate) return 'upcoming';
+
+  if (isEventObj) {
+    const windowUtc = getEventWindowUtc(eventOrDate);
+    if (windowUtc) {
+      const now = nowInput instanceof Date ? nowInput : new Date(nowInput);
+      const nowMs = now.getTime();
+      if (nowMs < windowUtc.liveFromUtc.getTime()) return 'upcoming';
+      if (nowMs <= windowUtc.completeAtUtc.getTime()) return 'live';
+      return 'past';
+    }
+  }
+
+  // Fallback for date-only input or events without parseable startTime
   const eventKey = getIstDateKey(eventDate);
   const istNow = toIstDate(nowInput) || toIstDate(new Date());
   if (!eventKey || !istNow) return 'upcoming';
@@ -38,7 +124,10 @@ export const classifyEventLifecycle = (eventDate, nowInput = new Date()) => {
   return minutesOfDay >= DAILY_FINISH_HOUR * 60 + DAILY_FINISH_MINUTE ? 'past' : 'live';
 };
 
-export const formatEventCalendarDate = (eventDate, options = { month: 'short', day: 'numeric', year: 'numeric' }) => {
+export const formatEventCalendarDate = (
+  eventDate,
+  options = { month: 'short', day: 'numeric', year: 'numeric' }
+) => {
   if (!eventDate) return 'Date TBD';
   const d = new Date(eventDate);
   if (Number.isNaN(d.getTime())) return 'Date TBD';

@@ -8,12 +8,14 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 
 import { generalLimiter } from './middleware/rateLimiter.js';
+import { sanitizeInput } from './middleware/sanitizeInput.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 import authRoutes from './routes/authRoutes.js';
 import eventRoutes from './routes/eventRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
 import refreshmentRoutes from './routes/refreshmentRoutes.js';
+import deskRoutes from './routes/deskRoutes.js';
 import certificateRoutes from './routes/certificateRoutes.js';
 import teamRoutes from './routes/teamRoutes.js';
 import achievementRoutes from './routes/achievementRoutes.js';
@@ -36,38 +38,61 @@ app.set('etag', false);
 app.set('trust proxy', 1);
 
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: false
 }));
 
-const configuredOrigins = (process.env.CLIENT_URL || 'http://localhost:5174')
+const configuredOrigins = (process.env.CLIENT_URL || 'https://aws-sbg-aimt-api.duckdns.org,http://localhost:5174')
   .split(',')
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
-const allowedOrigins = [
+const allowedOrigins = Array.from(new Set([
   ...configuredOrigins,
+  'https://aws-sbg-aimt-api.duckdns.org',
+  'http://localhost:5174',
   'http://127.0.0.1:5174',
   'http://localhost:5050',
   'http://127.0.0.1:5050'
-];
+]));
 
-app.use(cors({
+const corsOptions = {
   origin: function (origin, callback) {
     const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
     if (!origin || allowedOrigins.includes(cleanOrigin) || /\.vercel\.app$/.test(cleanOrigin)) {
-      callback(null, true);
-    } else {
-      callback(null, true);
+      return callback(null, true);
     }
+    return callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'x-device-id',
+    'X-Device-Id',
+    'x-admin-session-id',
+    'X-Admin-Session-Id',
+    'x-desk-session-id',
+    'X-Desk-Session-Id',
+    'x-request-id',
+    'X-Request-Id'
+  ],
+  exposedHeaders: [
+    'RateLimit-Limit',
+    'RateLimit-Remaining',
+    'RateLimit-Reset',
+    'Retry-After'
+  ]
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(sanitizeInput);
 app.use(cookieParser());
 app.use(compression({ threshold: 1024 }));
 
@@ -80,6 +105,8 @@ const isSensitiveApiPath = (reqPath) => {
     reqPath.startsWith('/attendance/') ||
     reqPath === '/refreshment' ||
     reqPath.startsWith('/refreshment/') ||
+    reqPath === '/desk' ||
+    reqPath.startsWith('/desk/') ||
     reqPath === '/dashboard/stats' ||
     reqPath === '/dashboard/recent-activity'
   ) {
@@ -136,7 +163,20 @@ app.use('/api/', (req, res, next) => {
   next();
 });
 
-app.use('/api/', generalLimiter);
+// Keep generic 15-min API limiter off auth login/logout endpoints so per-device lockout, 409 slot checks & instant logout release stay authoritative
+app.use('/api/', (req, res, next) => {
+  const cleanPath = req.path.replace(/\/+$/, '');
+  if (
+    req.method === 'HEAD' ||
+    cleanPath === '/admin/login' ||
+    cleanPath === '/desk/login' ||
+    cleanPath === '/admin/logout' ||
+    cleanPath === '/desk/logout'
+  ) {
+    return next();
+  }
+  return generalLimiter(req, res, next);
+});
 
 // Health check
 app.get('/health', (req, res) => {
@@ -153,6 +193,7 @@ app.use('/api/admin', authRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/refreshment', refreshmentRoutes);
+app.use('/api/desk', deskRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/achievements', achievementRoutes);

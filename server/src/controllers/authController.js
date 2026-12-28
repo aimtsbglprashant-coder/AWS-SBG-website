@@ -1,11 +1,7 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import {
-  Admin,
-  MAX_FAILED_ATTEMPTS,
-  LOCKOUT_DURATION_MS,
-  validateStrongPassword
-} from '../models/Admin.js';
+import { Admin, validateStrongPassword } from '../models/Admin.js';
 import { logActivity } from '../services/activityLogger.js';
 import {
   getJwtSecret,
@@ -15,17 +11,102 @@ import {
   ADMIN_JWT_EXPIRES_IN,
   ADMIN_COOKIE_MAX_AGE_MS
 } from '../config/jwt.js';
+import {
+  getClientIp,
+  getDeviceLockKey,
+  getDeviceLockState,
+  recordFailedLoginAttempt,
+  clearDeviceLockState,
+  buildLockResponse,
+  registerPortalSession,
+  removePortalSession
+} from '../middleware/rateLimiter.js';
+
+const ADMIN_AUTH_COOKIE = 'aws_sbg_admin_token';
+const ADMIN_SESSION_COOKIE = 'aws_sbg_admin_sid';
 
 // Constant-time mitigation hash when email does not match any admin record
 const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO6Q4V0gJ0e4c8P0R6S2tF8jL3Y5X9e1a';
 
-const issueAdminSessionToken = (admin) =>
+const isSessionSlotFull = (registrationResult) => {
+  if (registrationResult === false) return true;
+  if (registrationResult && typeof registrationResult === 'object') {
+    if (registrationResult.allowed === false || registrationResult.registered === false) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const getBaseCookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/'
+});
+
+const setAuthCookie = (res, token) => {
+  res.cookie(ADMIN_AUTH_COOKIE, token, {
+    ...getBaseCookieOptions(),
+    maxAge: ADMIN_COOKIE_MAX_AGE_MS
+  });
+};
+
+const setSessionCookie = (res, sessionId) => {
+  res.cookie(ADMIN_SESSION_COOKIE, sessionId, {
+    ...getBaseCookieOptions(),
+    maxAge: ADMIN_COOKIE_MAX_AGE_MS
+  });
+};
+
+const clearAdminCookies = (res) => {
+  const opts = getBaseCookieOptions();
+  res.clearCookie(ADMIN_AUTH_COOKIE, opts);
+  res.clearCookie(ADMIN_SESSION_COOKIE, opts);
+};
+
+const extractSessionIdFromJwt = (req) => {
+  const authHeader = req.headers?.authorization || '';
+  const bearerToken =
+    typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+      ? authHeader.slice(7).trim()
+      : '';
+  const rawToken = bearerToken || req.cookies?.[ADMIN_AUTH_COOKIE] || '';
+  if (!rawToken || typeof rawToken !== 'string') return null;
+
+  try {
+    const decoded = jwt.verify(rawToken, getJwtSecret(), {
+      algorithms: [JWT_ALGORITHM],
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE
+    });
+    if (typeof decoded?.sid === 'string' && decoded.sid.trim()) {
+      return decoded.sid.trim();
+    }
+  } catch {
+    // Ignore invalid/expired token during fallback extraction
+  }
+  return null;
+};
+
+const extractSessionId = (req) => {
+  const fromCookie = req.cookies?.[ADMIN_SESSION_COOKIE];
+  if (typeof fromCookie === 'string' && fromCookie.trim()) return fromCookie.trim();
+  const fromHeader = req.headers?.['x-admin-session-id'];
+  if (typeof fromHeader === 'string' && fromHeader.trim()) return fromHeader.trim();
+  const fromBody = req.body?.sessionId;
+  if (typeof fromBody === 'string' && fromBody.trim()) return fromBody.trim();
+  return extractSessionIdFromJwt(req);
+};
+
+const issueAdminSessionToken = (admin, sessionId = null) =>
   jwt.sign(
     {
       id: String(admin._id),
       email: admin.email,
       role: admin.role,
       tokenVersion: admin.tokenVersion || 0,
+      ...(sessionId ? { sid: sessionId } : {}),
       type: 'admin_session'
     },
     getJwtSecret(),
@@ -37,18 +118,18 @@ const issueAdminSessionToken = (admin) =>
     }
   );
 
-const setAuthCookie = (res, token) => {
-  const isProduction = process.env.NODE_ENV === 'production';
-  res.cookie('aws_sbg_admin_token', token, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
-    maxAge: ADMIN_COOKIE_MAX_AGE_MS
-  });
+const safeLogActivity = async (payload) => {
+  try {
+    await logActivity(payload);
+  } catch (err) {
+    console.warn(`[AdminActivity] Failed to log ${payload?.action}:`, err?.message || err);
+  }
 };
 
 export const authController = {
   async login(req, res) {
+    let claimedSessionId = null;
+
     try {
       const { email, password } = req.body || {};
 
@@ -67,59 +148,44 @@ export const authController = {
         });
       }
 
-      const admin = await Admin.findOne({ email: normalizedEmail });
+      const nowMs = Date.now();
+      const deviceLockKey = getDeviceLockKey(req);
+      const deviceLock = await getDeviceLockState('admin', deviceLockKey, nowMs);
 
-      if (admin && admin.isLocked()) {
-        const remainingMinutes = Math.max(
-          1,
-          Math.ceil((admin.lockUntil.getTime() - Date.now()) / 60000)
-        );
-        await logActivity({
-          action: 'ADMIN_LOGIN_LOCKED',
-          details: { adminEmail: admin.email, remainingMinutes },
-          ipAddress: req.ip,
-          userAgent: req.get('User-Agent'),
-          performedBy: admin._id
-        });
-        return res.status(423).json({
-          success: false,
-          code: 'ACCOUNT_LOCKED',
-          message: `Too many failed attempts. Account temporarily locked for ${remainingMinutes} minute(s).`
-        });
+      if (deviceLock.lockUntilMs > nowMs) {
+        const lockPayload = buildLockResponse(deviceLock.lockUntilMs, nowMs, 'admin');
+        res.setHeader('Retry-After', String(lockPayload.retryAfterSeconds));
+        return res.status(423).json(lockPayload);
       }
+
+      const admin = await Admin.findOne({ email: normalizedEmail });
 
       const isMatch = admin
         ? await admin.comparePassword(password)
         : await bcrypt.compare(password, DUMMY_BCRYPT_HASH).then(() => false);
 
       if (!admin || !isMatch) {
-        if (admin) {
-          const nextFailedCount = (admin.failedLoginAttempts || 0) + 1;
-          admin.failedLoginAttempts = nextFailedCount;
-          const shouldLock = nextFailedCount >= MAX_FAILED_ATTEMPTS;
-          if (shouldLock) {
-            admin.lockUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-          }
-          await admin.save();
+        const updatedLock = await recordFailedLoginAttempt('admin', req, nowMs);
 
-          await logActivity({
-            action: shouldLock ? 'ADMIN_ACCOUNT_LOCKED' : 'ADMIN_LOGIN_FAILED',
+        if (admin) {
+          await safeLogActivity({
+            action: 'ADMIN_LOGIN_FAILED',
             details: {
               adminEmail: admin.email,
-              failedLoginAttempts: nextFailedCount
+              deviceLockKey: updatedLock.deviceLockKey,
+              failedAttempts: updatedLock.attempts,
+              locked: updatedLock.lockUntilMs > nowMs
             },
-            ipAddress: req.ip,
+            ipAddress: getClientIp(req),
             userAgent: req.get('User-Agent'),
             performedBy: admin._id
           });
+        }
 
-          if (shouldLock) {
-            return res.status(423).json({
-              success: false,
-              code: 'ACCOUNT_LOCKED',
-              message: 'Too many failed attempts. Account locked for 15 minutes.'
-            });
-          }
+        if (updatedLock.lockUntilMs > nowMs) {
+          const lockPayload = buildLockResponse(updatedLock.lockUntilMs, nowMs, 'admin');
+          res.setHeader('Retry-After', String(lockPayload.retryAfterSeconds));
+          return res.status(423).json(lockPayload);
         }
 
         return res.status(401).json({
@@ -128,19 +194,36 @@ export const authController = {
         });
       }
 
+      // Valid password clears this device's wrong-password counter even if slots are currently full
+      await clearDeviceLockState('admin', deviceLockKey);
+
+      // Atomic fixed-slot allocation; never triggers a lockout or reveals exact live count
+      const sessionId = crypto.randomUUID();
+      const sessionRegistration = await registerPortalSession('admin', sessionId, ADMIN_COOKIE_MAX_AGE_MS);
+      if (isSessionSlotFull(sessionRegistration)) {
+        return res.status(409).json({
+          success: false,
+          code: 'MAX_SESSIONS_REACHED',
+          message: 'Portal capacity is currently full. Try again after an active session ends.'
+        });
+      }
+
+      claimedSessionId = sessionId;
+
       admin.failedLoginAttempts = 0;
       admin.lockUntil = null;
       admin.lastLoginAt = new Date();
-      admin.lastLoginIp = req.ip || '';
+      admin.lastLoginIp = getClientIp(req);
       await admin.save();
 
-      const token = issueAdminSessionToken(admin);
+      const token = issueAdminSessionToken(admin, sessionId);
       setAuthCookie(res, token);
+      setSessionCookie(res, sessionId);
 
-      await logActivity({
+      await safeLogActivity({
         action: 'ADMIN_LOGIN',
-        details: { adminEmail: admin.email, role: admin.role },
-        ipAddress: req.ip,
+        details: { adminEmail: admin.email, role: admin.role, deviceLockKey },
+        ipAddress: getClientIp(req),
         userAgent: req.get('User-Agent'),
         performedBy: admin._id
       });
@@ -149,6 +232,7 @@ export const authController = {
         success: true,
         message: 'Admin authentication successful',
         token,
+        sessionId,
         expiresIn: ADMIN_JWT_EXPIRES_IN,
         admin: {
           id: admin._id,
@@ -159,6 +243,9 @@ export const authController = {
         }
       });
     } catch (error) {
+      if (claimedSessionId) {
+        await removePortalSession('admin', claimedSessionId);
+      }
       console.error('[Auth Login] Error:', error);
       return res.status(500).json({ success: false, message: 'Authentication error occurred.' });
     }
@@ -166,32 +253,26 @@ export const authController = {
 
   async logout(req, res) {
     try {
-      if (req.admin) {
-        // Increment tokenVersion to immediately revoke the active JWT server-side
-        await Admin.updateOne(
-          { _id: req.admin._id },
-          { $inc: { tokenVersion: 1 } }
-        );
+      // Release only this device's exact session slot immediately (do not bump tokenVersion so shared-email admins stay logged in)
+      const sessionId = extractSessionId(req);
+      if (sessionId) {
+        await removePortalSession('admin', sessionId);
+      }
 
-        await logActivity({
+      if (req.admin) {
+        await safeLogActivity({
           action: 'ADMIN_LOGOUT',
           details: { adminEmail: req.admin.email },
-          ipAddress: req.ip,
+          ipAddress: getClientIp(req),
           userAgent: req.get('User-Agent'),
           performedBy: req.admin._id
         });
       }
 
-      const isProduction = process.env.NODE_ENV === 'production';
-
-      res.clearCookie('aws_sbg_admin_token', {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? 'none' : 'lax'
-      });
-
+      clearAdminCookies(res);
       return res.status(200).json({ success: true, message: 'Logged out successfully' });
-    } catch (error) {
+    } catch {
+      clearAdminCookies(res);
       return res.status(500).json({ success: false, message: 'Logout failed' });
     }
   },
@@ -241,13 +322,22 @@ export const authController = {
       admin.lockUntil = null;
       await admin.save();
 
-      const freshToken = issueAdminSessionToken(admin);
-      setAuthCookie(res, freshToken);
+      const previousSessionId = extractSessionId(req);
+      if (previousSessionId) {
+        await removePortalSession('admin', previousSessionId);
+      }
 
-      await logActivity({
+      const freshSessionId = crypto.randomUUID();
+      await registerPortalSession('admin', freshSessionId, ADMIN_COOKIE_MAX_AGE_MS);
+
+      const freshToken = issueAdminSessionToken(admin, freshSessionId);
+      setAuthCookie(res, freshToken);
+      setSessionCookie(res, freshSessionId);
+
+      await safeLogActivity({
         action: 'ADMIN_PASSWORD_ROTATED',
         details: { adminEmail: admin.email },
-        ipAddress: req.ip,
+        ipAddress: getClientIp(req),
         userAgent: req.get('User-Agent'),
         performedBy: admin._id
       });
@@ -255,7 +345,8 @@ export const authController = {
       return res.status(200).json({
         success: true,
         message: 'Password updated and previous sessions invalidated.',
-        token: freshToken
+        token: freshToken,
+        sessionId: freshSessionId
       });
     } catch (error) {
       return res.status(400).json({

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { ImageUploadField } from '../../components/common/ImageUploadField';
+import { optimizeImageUrl } from '../../utils/imageOptimize';
 
 const TEAMS_LIST = [
   { id: 'events-management', name: 'Events & Management Team' },
@@ -395,8 +396,10 @@ export const AdminTeam = () => {
                     <div className="w-14 h-14 bg-[#11151D] border border-white/15 overflow-hidden shrink-0 relative">
                       {member.profileImage ? (
                         <img
-                          src={member.profileImage}
+                          src={optimizeImageUrl(member.profileImage, { width: 240, height: 240, crop: 'fill' })}
                           alt={member.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';

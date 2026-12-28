@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, useDeferredValue } from 'react';
 import {
   Search,
   Download,
@@ -212,25 +212,30 @@ export const AdminRegistrations = () => {
     );
   };
 
-  const pendingApprovalCount = registrations.filter(
-    (r) => r.registrationStatus === 'PENDING_ADMIN_APPROVAL'
-  ).length;
+  const deferredSearch = useDeferredValue(search);
 
-  const filteredRegistrations = registrations.filter((reg) => {
-    const matchesEvent =
-      selectedEventId === 'all' ||
-      (reg.eventId && (reg.eventId._id === selectedEventId || reg.eventId === selectedEventId));
-    const matchesStatus = statusFilter === 'all' || reg.registrationStatus === statusFilter;
-    const q = search.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      (reg.participantName && reg.participantName.toLowerCase().includes(q)) ||
-      (reg.email && reg.email.toLowerCase().includes(q)) ||
-      (reg.rollNumber && reg.rollNumber.toLowerCase().includes(q)) ||
-      (reg.department && reg.department.toLowerCase().includes(q)) ||
-      (reg.branch && reg.branch.toLowerCase().includes(q));
-    return matchesEvent && matchesStatus && matchesSearch;
-  });
+  const pendingApprovalCount = useMemo(
+    () => registrations.filter((r) => r.registrationStatus === 'PENDING_ADMIN_APPROVAL').length,
+    [registrations]
+  );
+
+  const filteredRegistrations = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return registrations.filter((reg) => {
+      const matchesEvent =
+        selectedEventId === 'all' ||
+        (reg.eventId && (reg.eventId._id === selectedEventId || reg.eventId === selectedEventId));
+      const matchesStatus = statusFilter === 'all' || reg.registrationStatus === statusFilter;
+      const matchesSearch =
+        !q ||
+        (reg.participantName && reg.participantName.toLowerCase().includes(q)) ||
+        (reg.email && reg.email.toLowerCase().includes(q)) ||
+        (reg.rollNumber && reg.rollNumber.toLowerCase().includes(q)) ||
+        (reg.department && reg.department.toLowerCase().includes(q)) ||
+        (reg.branch && reg.branch.toLowerCase().includes(q));
+      return matchesEvent && matchesStatus && matchesSearch;
+    });
+  }, [registrations, selectedEventId, statusFilter, deferredSearch]);
 
   return (
     <div className="space-y-6 font-sans text-xs">
@@ -357,7 +362,31 @@ export const AdminRegistrations = () => {
       {/* Registrations Table */}
       <div className="bg-[#1B2230] border border-white/15 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-text-secondary">Querying Registrations Database...</div>
+          <div
+            className="divide-y divide-white/5 animate-pulse"
+            aria-busy="true"
+            aria-label="Loading registrations"
+          >
+            <div className="h-10 bg-[#11151D] border-b border-white/10" />
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="px-4 py-4 grid grid-cols-1 md:grid-cols-5 gap-4 items-center"
+              >
+                <div className="space-y-2">
+                  <div className="h-3.5 w-32 bg-white/10 rounded" />
+                  <div className="h-2.5 w-44 bg-white/5 rounded" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-3 w-24 bg-white/10 rounded" />
+                  <div className="h-2.5 w-36 bg-white/5 rounded" />
+                </div>
+                <div className="h-3 w-40 bg-white/10 rounded" />
+                <div className="h-5 w-28 bg-white/10 rounded" />
+                <div className="h-7 w-28 bg-white/10 rounded md:ml-auto" />
+              </div>
+            ))}
+          </div>
         ) : filteredRegistrations.length === 0 ? (
           <div className="p-8 text-center text-text-muted">No registrations found matching the filters.</div>
         ) : (
