@@ -3,7 +3,11 @@ import mongoose from 'mongoose';
 const ragChunkSchema = new mongoose.Schema(
   {
     sourceKey: { type: String, required: true, index: true },
-    sourceType: { type: String, enum: ['doc', 'event'], required: true },
+    sourceType: {
+      type: String,
+      enum: ['doc', 'event', 'team', 'achievement', 'gallery', 'quiz', 'settings'],
+      required: true,
+    },
     title: { type: String, required: true },
     url: { type: String, default: '' },
     chunkIndex: { type: Number, required: true },

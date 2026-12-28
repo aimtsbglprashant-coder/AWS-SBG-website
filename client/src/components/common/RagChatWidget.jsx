@@ -1,6 +1,90 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'https://aws-sbg-aimt-api.duckdns.org').replace(/\/+$/, '');
+
+function renderInline(text) {
+  const pattern = /(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  const parts = String(text || '').split(pattern);
+
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+
+    const linkMatch = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if (linkMatch) {
+      return (
+        <a
+          key={idx}
+          href={linkMatch[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-amber-400 underline underline-offset-2 hover:text-amber-300 break-words [overflow-wrap:anywhere]"
+        >
+          {linkMatch[1]}
+        </a>
+      );
+    }
+
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function FormattedMessage({ text }) {
+  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  const blocks = [];
+  let listItems = [];
+
+  const flushList = () => {
+    if (listItems.length > 0) {
+      blocks.push({ type: 'list', items: listItems });
+      listItems = [];
+    }
+  };
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) {
+      flushList();
+      continue;
+    }
+
+    if (/^([-•*]|\d+\.)\s+/.test(line)) {
+      listItems.push(line.replace(/^([-•*]|\d+\.)\s+/, ''));
+    } else {
+      flushList();
+      blocks.push({ type: 'p', text: line });
+    }
+  }
+  flushList();
+
+  return (
+    <div className="space-y-2.5 leading-relaxed break-words [overflow-wrap:anywhere]">
+      {blocks.map((block, i) => {
+        if (block.type === 'list') {
+          return (
+            <ul key={i} className="space-y-1.5 pl-4 list-disc marker:text-amber-400">
+              {block.items.map((item, idx) => (
+                <li key={idx} className="break-words [overflow-wrap:anywhere]">
+                  {renderInline(item)}
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        return (
+          <p key={i} className="break-words [overflow-wrap:anywhere]">
+            {renderInline(block.text)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function RagChatWidget() {
   const [open, setOpen] = useState(false);
@@ -9,10 +93,17 @@ export default function RagChatWidget() {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: 'Namaste! Events, attendance QR, ya quiz rules ke baare mein poochho.',
+      text: 'Namaste! **AWS-SBG** ke events, team, achievements, gallery, quizzes, ya attendance QR ke baare mein kuch bhi poochho.',
       sources: [],
     },
   ]);
+  const endRef = useRef(null);
+
+  useEffect(() => {
+    if (open) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, loading, open]);
 
   async function sendMessage(e) {
     e.preventDefault();
@@ -51,8 +142,8 @@ export default function RagChatWidget() {
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {open ? (
-        <div className="w-80 sm:w-96 rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 bg-slate-800 border-b border-slate-700">
+        <div className="w-[min(92vw,24rem)] sm:w-[26rem] rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+          <div className="flex items-center justify-between px-4 py-3 bg-slate-800 border-b border-slate-700 shrink-0">
             <span className="text-sm font-semibold">AWS-SBG Assistant</span>
             <button
               type="button"
@@ -63,20 +154,25 @@ export default function RagChatWidget() {
             </button>
           </div>
 
-          <div className="max-h-80 overflow-y-auto p-3 space-y-3 text-sm">
+          <div className="flex-1 min-h-0 max-h-96 overflow-y-auto overflow-x-hidden p-3 space-y-3 text-sm">
             {messages.map((m, i) => (
-              <div key={i} className={m.role === 'user' ? 'text-right' : 'text-left'}>
+              <div key={i} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
                 <div
-                  className={`inline-block rounded-xl px-3 py-2 max-w-[85%] ${
-                    m.role === 'user' ? 'bg-amber-500 text-slate-950 font-medium' : 'bg-slate-800 text-slate-100'
+                  className={`rounded-xl px-3.5 py-2.5 max-w-[90%] overflow-hidden break-words [overflow-wrap:anywhere] ${
+                    m.role === 'user'
+                      ? 'bg-amber-500 text-slate-950 font-medium whitespace-pre-wrap'
+                      : 'bg-slate-800 text-slate-100 border border-slate-700/60'
                   }`}
                 >
-                  {m.text}
+                  {m.role === 'user' ? m.text : <FormattedMessage text={m.text} />}
                 </div>
                 {m.sources?.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1">
+                  <div className="mt-1.5 flex flex-wrap gap-1 max-w-[90%]">
                     {m.sources.map((s, idx) => (
-                      <span key={idx} className="text-[11px] px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
+                      <span
+                        key={idx}
+                        className="text-[11px] px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 break-words [overflow-wrap:anywhere]"
+                      >
                         {s.title}
                       </span>
                     ))}
@@ -85,19 +181,20 @@ export default function RagChatWidget() {
               </div>
             ))}
             {loading && <div className="text-xs text-slate-400">Soch raha hai...</div>}
+            <div ref={endRef} />
           </div>
 
-          <form onSubmit={sendMessage} className="flex gap-2 p-2.5 border-t border-slate-700 bg-slate-950">
+          <form onSubmit={sendMessage} className="flex gap-2 p-2.5 border-t border-slate-700 bg-slate-950 shrink-0">
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about events or rules..."
-              className="flex-1 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-amber-400"
+              placeholder="Ask about events, team, or rules..."
+              className="flex-1 min-w-0 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-amber-400"
             />
             <button
               type="submit"
               disabled={loading}
-              className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
+              className="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
             >
               Send
             </button>
