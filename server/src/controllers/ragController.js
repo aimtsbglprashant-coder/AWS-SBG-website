@@ -1,5 +1,7 @@
-import Event from '../models/Event.js';
+import * as EventModule from '../models/Event.js';
 import { answerWithRag, syncKnowledgeBase } from '../services/ragSyncService.js';
+
+const Event = EventModule.default || EventModule.Event || null;
 
 export async function ragChatController(req, res) {
   try {
