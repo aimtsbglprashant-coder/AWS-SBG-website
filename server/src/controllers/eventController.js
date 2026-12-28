@@ -3,6 +3,7 @@ import { qrAttendanceService } from '../services/qrAttendanceService.js';
 import { logActivity } from '../services/activityLogger.js';
 import { responseCache } from '../utils/responseCache.js';
 import {
+import { scheduleRagSync } from '../services/ragAutoSync.js';
   classifyEventLifecycle,
   getIstDayBoundaries,
   partitionEventsByLifecycle
