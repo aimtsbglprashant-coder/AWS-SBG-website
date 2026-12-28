@@ -294,18 +294,56 @@ function parseQuestionBlocks(text, answerKeyMap) {
   return parsedQuestions;
 }
 
+async function parsePdfTextSafely(pdfBuffer) {
+  let mod = pdfParse;
+  if (mod && typeof mod === 'object' && typeof mod.default === 'function') {
+    mod = mod.default;
+  }
+
+  if (typeof mod === 'function') {
+    const res = await mod(pdfBuffer);
+    return res?.text || '';
+  }
+
+  const ParserClass = pdfParse?.PDFParse || mod?.PDFParse;
+  if (typeof ParserClass === 'function') {
+    const parser = new ParserClass({ data: pdfBuffer });
+    try {
+      if (typeof parser.getText === 'function') {
+        const res = await parser.getText();
+        return typeof res === 'string' ? res : res?.text || '';
+      }
+      if (typeof parser.load === 'function' && typeof parser.getText === 'function') {
+        await parser.load();
+        const res = await parser.getText();
+        return typeof res === 'string' ? res : res?.text || '';
+      }
+    } finally {
+      if (typeof parser.destroy === 'function') {
+        await parser.destroy().catch(() => {});
+      }
+    }
+  }
+
+  throw new Error('Incompatible pdf-parse export: neither function nor PDFParse class found.');
+}
+
 async function extractRuleFallback(fileBuffer, mimeType) {
   if (mimeType && mimeType.startsWith('image/')) {
     return { questions: [], rawText: '', engine: 'rule-fallback' };
   }
-  const pdfData = await pdfParse(fileBuffer).catch(() => ({ text: '' }));
-  const rawText = pdfData?.text || '';
-  if (!rawText.trim()) {
+  try {
+    const rawText = await parsePdfTextSafely(fileBuffer);
+    if (!rawText.trim()) {
+      return { questions: [], rawText: '', engine: 'rule-fallback' };
+    }
+    const answerKeyMap = extractSeparateAnswerKey(rawText);
+    const questions = parseQuestionBlocks(rawText, answerKeyMap);
+    return { questions, rawText, engine: 'rule-fallback' };
+  } catch (err) {
+    console.warn('[pdfQuizExtractor] Rule fallback skipped:', err?.message || err);
     return { questions: [], rawText: '', engine: 'rule-fallback' };
   }
-  const answerKeyMap = extractSeparateAnswerKey(rawText);
-  const questions = parseQuestionBlocks(rawText, answerKeyMap);
-  return { questions, rawText, engine: 'rule-fallback' };
 }
 
 /**
