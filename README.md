@@ -49,8 +49,14 @@ The **AWS Student Builder Group (AIMT)** web platform is a full-stack MERN appli
 
 6. **Comprehensive Admin CMS**:
    - Role-based JWT authentication with protected HTTP-only cookie sessions.
-   - Full management modules for Events, Registrations, Attendance, Certifications (CertifyHub), Team Leadership, Gallery, Contact Messages, and Website Settings.
+   - Full management modules for Events, Event Reports, Registrations, Attendance, Refreshments, Certifications (CertifyHub), Team Leadership, Gallery, Contact Messages, and Website Settings.
    - Audit logging for administrative operations.
+
+7. **Event Report Management System (`/admin/reports`)**:
+   - **Hybrid Event Prefill**: Pulls available event metadata, speakers, organizing team leads from MongoDB `TeamMember`, linked gallery photographs, and verified registration/attendance counts without modifying source events.
+   - **Multi-Section Post-Event Form + Autosave**: Covers Overview, Objective, Structure, Dynamic Topics with nested bullets, Session Highlights, Feedback & Takeaways, Organizing Team, and Supporting Documents (GridFS + Cloudinary).
+   - **Grounded AI Section Drafting**: Supports independent section drafting and regeneration (`objective`, `sessionHighlights`, `feedbackAndTakeaways`, `conclusion`) via optional `GEMINI_API_KEY` or `OPENAI_API_KEY` with a deterministic grounded fallback when no API key is configured.
+   - **A4 PDF Generator & Versioned History**: Generates multi-page A4 institutional PDFs with AIMT/CSE header, official AWS SBG logo, running headers/footers, page numbers, photo gallery, optional Proposal Letter PDF appendix merging via `pdfkit` + `pdf-lib`, and non-destructive version preservation in MongoDB GridFS.
 
 ---
 
@@ -59,7 +65,7 @@ The **AWS Student Builder Group (AIMT)** web platform is a full-stack MERN appli
 | Layer | Technologies |
 |---|---|
 | **Frontend** | React 18, Vite, Tailwind CSS, React Router DOM, Lucide React, Axios, Canvas Confetti |
-| **Backend** | Node.js (ES Modules), Express.js, JWT, bcryptjs, Helmet, CORS, Express Rate Limit, Multer, PDF-Lib, QRCode, Adm-Zip |
+| **Backend** | Node.js (ES Modules), Express.js, JWT, bcryptjs, Helmet, CORS, Express Rate Limit, Multer, PDFKit, PDF-Lib, QRCode, Adm-Zip, ExcelJS |
 | **Database & Storage** | MongoDB, Mongoose ODM, MongoDB GridFS Bucket |
 | **Testing** | Node.js Native Test Runner (`node:test`, `node:assert`) |
 
@@ -98,6 +104,10 @@ CLIENT_URL=http://localhost:5174
 INITIAL_ADMIN_NAME="AWS SBG Administrator"
 INITIAL_ADMIN_EMAIL=admin@awssbg-aimt.org
 INITIAL_ADMIN_PASSWORD=your_secure_admin_password
+
+# Optional AI Drafting Providers for Event Reports (grounded fallback active if omitted)
+# GEMINI_API_KEY=your_gemini_api_key
+# OPENAI_API_KEY=your_openai_api_key
 ```
 
 #### Frontend (`client/.env`):
@@ -148,6 +158,7 @@ npm test
 - CertifyHub GridFS certificate retrieval and streaming
 - Protected administrative CSV data exports
 - Contact inquiry submission and validation
+- Event Report Management System lifecycle (prefill, autosave, grounded AI drafting, GridFS uploads, role checks, A4 multi-page PDF generation & version history)
 
 ---
 
