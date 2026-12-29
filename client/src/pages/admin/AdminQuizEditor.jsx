@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import {
   ChevronLeft,
   Save,
@@ -7,23 +7,19 @@ import {
   Trash2,
   Edit,
   UploadCloud,
-  FileText,
   CheckCircle,
   AlertTriangle,
   Play,
   XCircle,
   FileSpreadsheet,
-  HelpCircle,
-  Clock,
   Eye,
-  Check,
-  X
+  X,
+  Sparkles,
 } from 'lucide-react';
 import { quizService } from '../../services/api';
 
 export const AdminQuizEditor = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('questions'); // 'questions', 'pdf_import', 'settings', 'participants'
 
   const [quiz, setQuiz] = useState(null);
@@ -44,8 +40,10 @@ export const AdminQuizEditor = () => {
   // PDF Import Tab State
   const [pdfFile, setPdfFile] = useState(null);
   const [extracting, setExtracting] = useState(false);
+  const [approvingDrafts, setApprovingDrafts] = useState(false);
   const [extractedDrafts, setExtractedDrafts] = useState([]);
   const [extractStats, setExtractStats] = useState(null);
+  const [onlyNeedsReview, setOnlyNeedsReview] = useState(false);
   const fileInputRef = useRef(null);
 
   // Settings Tab State
@@ -116,7 +114,6 @@ export const AdminQuizEditor = () => {
 
     try {
       if (editingQuestionId) {
-        // Update question
         const res = await quizService.updateQuestion(id, editingQuestionId, {
           questionText: questionForm.questionText,
           options: validOptions,
@@ -129,7 +126,6 @@ export const AdminQuizEditor = () => {
           resetQuestionForm();
         }
       } else {
-        // Add question
         const res = await quizService.addQuestion(id, {
           questionText: questionForm.questionText,
           options: validOptions,
@@ -203,12 +199,30 @@ export const AdminQuizEditor = () => {
 
       const res = await quizService.uploadPdfAndExtract(id, formData);
       if (res.data?.success) {
-        setExtractedDrafts(res.data.data.drafts || []);
+        const drafts = (res.data.data.drafts || []).map((d, i) => ({
+          ...d,
+          questionNumber: d.questionNumber || i + 1,
+          options: Array.isArray(d.options) && d.options.length >= 2 ? d.options : ['', '', '', ''],
+          correctOption: typeof d.correctOption === 'number' ? d.correctOption : 0,
+          explanation: d.explanation || '',
+          needsReview: Boolean(d.needsReview),
+          confidence: d.confidence || 'medium',
+          reviewReasons: Array.isArray(d.reviewReasons) ? d.reviewReasons : [],
+          spellingFixes: Array.isArray(d.spellingFixes) ? d.spellingFixes : [],
+          parserEngine: d.parserEngine || res.data.data.parserEngine || 'rule-fallback',
+        }));
+
+        setExtractedDrafts(drafts);
+        setOnlyNeedsReview(false);
         setExtractStats({
-          total: res.data.data.totalExtracted,
-          needsReview: res.data.data.needsReviewCount,
+          total: res.data.data.totalExtracted ?? drafts.length,
+          needsReview: res.data.data.needsReviewCount ?? drafts.filter((x) => x.needsReview).length,
+          parserEngine: res.data.data.parserEngine || 'rule-fallback',
+          fallbackReason: res.data.data.fallbackReason || '',
         });
-        setSaveSuccess(`Extracted ${res.data.data.totalExtracted} questions. Please review below.`);
+        setSaveSuccess(
+          `Extracted ${drafts.length} questions using ${res.data.data.parserEngine || 'parser'}. Please review below.`
+        );
       } else {
         alert(res.data?.message || 'Extraction failed.');
       }
@@ -220,23 +234,54 @@ export const AdminQuizEditor = () => {
     }
   };
 
-  const handleApproveDrafts = async () => {
-    if (extractedDrafts.length === 0) return;
+  const updateDraftField = (index, patch) => {
+    setExtractedDrafts((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, ...patch } : item))
+    );
+  };
 
+  const removeDraftAt = (index) => {
+    setExtractedDrafts((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleApproveDrafts = async () => {
+    if (extractedDrafts.length === 0 || approvingDrafts) return;
+
+    const pendingCount = extractedDrafts.filter((d) => d.needsReview).length;
+    if (pendingCount > 0) {
+      const ok = window.confirm(
+        `${pendingCount} draft question(s) are still marked for review. Import all ${extractedDrafts.length} anyway?`
+      );
+      if (!ok) return;
+    }
+
+    setApprovingDrafts(true);
     try {
+      const draftIds = extractedDrafts.map((d) => d._id).filter(Boolean);
+      const payloadQuestions = extractedDrafts.map((d) => ({
+        questionText: (d.questionText || '').trim(),
+        options: (d.options || []).map((o) => String(o || '').trim()).filter(Boolean),
+        correctOption: Number(d.correctOption) || 0,
+        explanation: (d.explanation || '').trim(),
+      }));
+
       const res = await quizService.approveDraftQuestions(id, {
-        questions: extractedDrafts,
+        draftIds,
+        questions: payloadQuestions,
       });
 
       if (res.data?.success) {
-        alert(`Successfully imported ${extractedDrafts.length} questions into ${quiz.title}!`);
+        alert(`Successfully imported ${payloadQuestions.length} questions into ${quiz.title}!`);
         setExtractedDrafts([]);
+        setExtractStats(null);
         setPdfFile(null);
         setActiveTab('questions');
         fetchQuiz();
       }
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to approve questions.');
+    } finally {
+      setApprovingDrafts(false);
     }
   };
 
@@ -336,6 +381,15 @@ export const AdminQuizEditor = () => {
   const isLive = quiz.status === 'live';
   const isDraft = quiz.status === 'draft';
   const isClosed = quiz.status === 'completed' || quiz.status === 'closed';
+
+  const draftReviewCount = extractedDrafts.filter((d) => d.needsReview).length;
+  const draftSpellingFixCount = extractedDrafts.reduce(
+    (sum, d) => sum + (Array.isArray(d.spellingFixes) ? d.spellingFixes.length : 0),
+    0
+  );
+  const visibleDrafts = extractedDrafts
+    .map((draft, idx) => ({ draft, idx }))
+    .filter(({ draft }) => (!onlyNeedsReview ? true : Boolean(draft.needsReview)));
 
   return (
     <div className="space-y-6 font-sans">
@@ -474,7 +528,6 @@ export const AdminQuizEditor = () => {
             </button>
           </div>
 
-          {/* Add / Edit Question Form Modal/Section */}
           {showAddQuestion && (
             <div className="p-6 bg-[#11151D] border-2 border-[#A855F7]/40 shadow-xl space-y-4 font-sans text-xs">
               <h4 className="font-display text-sm font-bold text-white">
@@ -494,7 +547,6 @@ export const AdminQuizEditor = () => {
                   />
                 </div>
 
-                {/* 4 Options */}
                 <div className="space-y-2">
                   <label className="block text-text-secondary font-medium mb-1">
                     Options & correct answer selection *
@@ -534,7 +586,6 @@ export const AdminQuizEditor = () => {
                   </p>
                 </div>
 
-                {/* Explanation */}
                 <div>
                   <label className="block text-text-secondary font-medium mb-1">
                     AWS explanation / architecture rationale (optional)
@@ -568,7 +619,6 @@ export const AdminQuizEditor = () => {
             </div>
           )}
 
-          {/* Questions Listing */}
           <div className="space-y-4">
             {(!quiz.questions || quiz.questions.length === 0) ? (
               <div className="p-12 text-center bg-[#1B2230] border border-dashed border-white/15 text-text-secondary font-sans text-xs">
@@ -644,7 +694,7 @@ export const AdminQuizEditor = () => {
         </div>
       )}
 
-      {/* 4. TAB 2: PDF IMPORT WORKFLOW */}
+      {/* 4. TAB 2: PDF IMPORT WORKFLOW (HYBRID PARSER + REVIEW UI) */}
       {activeTab === 'pdf_import' && (
         <div className="space-y-6 font-sans text-xs">
           {/* Upload Area */}
@@ -654,7 +704,7 @@ export const AdminQuizEditor = () => {
               Upload AWS questions PDF
             </h4>
             <p className="text-text-secondary text-xs max-w-md mx-auto mb-4">
-              Select an MCQ question paper in PDF format. Our parser extracts questions, options (A, B, C, D), and answers into a staging draft for your review.
+              Hybrid parser extracts MCQs with AI + rule fallback, flags spelling fixes and missing answer keys into staging drafts for review.
             </p>
 
             <form onSubmit={handlePdfUpload} className="flex flex-col items-center gap-4">
@@ -666,7 +716,7 @@ export const AdminQuizEditor = () => {
                 className="hidden"
               />
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -692,70 +742,188 @@ export const AdminQuizEditor = () => {
             </form>
           </div>
 
+          {/* Engine & Fallback Banner */}
+          {extractStats && (
+            <div
+              className={`p-3.5 border flex flex-wrap items-center justify-between gap-3 ${
+                extractStats.parserEngine === 'gemini-hybrid'
+                  ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                  : 'bg-amber-950/30 border-amber-500/40 text-amber-200'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {extractStats.parserEngine === 'gemini-hybrid' ? (
+                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                )}
+                <div>
+                  <span className="font-semibold">
+                    Engine: {extractStats.parserEngine}
+                  </span>
+                  {extractStats.parserEngine !== 'gemini-hybrid' && (
+                    <span className="text-amber-300/90 ml-2">
+                      — Offline rule parser used; verify answers & spelling before publishing.
+                    </span>
+                  )}
+                  {extractStats.fallbackReason && (
+                    <div className="text-[11px] opacity-80 mt-0.5">
+                      Fallback reason: {extractStats.fallbackReason}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="px-2 py-0.5 bg-white/10 border border-white/15">
+                  Total: {extractStats.total}
+                </span>
+                <span className="px-2 py-0.5 bg-amber-500/20 border border-amber-500/30 text-amber-200">
+                  Needs review: {draftReviewCount}
+                </span>
+                <span className="px-2 py-0.5 bg-sky-500/20 border border-sky-500/30 text-sky-200">
+                  Spelling fixes: {draftSpellingFixCount}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Staging Drafts Review Section */}
           {extractedDrafts.length > 0 && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
                 <div>
                   <h4 className="font-display text-sm font-bold text-white">
                     Parsed questions draft ({extractedDrafts.length})
                   </h4>
                   <p className="text-xs text-text-secondary">
-                    Review and verify options and answers before committing into {quiz.title}.
+                    Review spelling fixes, verify answer keys, and approve into {quiz.title}.
                   </p>
                 </div>
 
-                <button
-                  onClick={handleApproveDrafts}
-                  className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-90 text-white font-semibold flex items-center gap-1.5"
-                >
-                  <CheckCircle className="w-4 h-4" />
-                  <span>Approve & add to quiz</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {draftReviewCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setOnlyNeedsReview((v) => !v)}
+                      className={`px-3 py-2 border text-xs font-semibold transition-colors ${
+                        onlyNeedsReview
+                          ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                          : 'bg-[#1B2230] border-white/20 text-text-secondary hover:text-white'
+                      }`}
+                    >
+                      {onlyNeedsReview ? `Showing review (${draftReviewCount})` : `Filter review (${draftReviewCount})`}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={approvingDrafts}
+                    onClick={handleApproveDrafts}
+                    className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-90 text-white font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    <span>{approvingDrafts ? 'Approving...' : 'Approve & add to quiz'}</span>
+                  </button>
+                </div>
               </div>
 
+              {draftReviewCount > 0 && (
+                <div className="p-3 bg-amber-950/30 border border-amber-500/40 text-amber-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>
+                    {draftReviewCount} question(s) still need review. Selecting the radio button next to the correct option marks that draft as verified.
+                  </span>
+                </div>
+              )}
+
               <div className="space-y-4">
-                {extractedDrafts.map((draft, dIdx) => (
+                {visibleDrafts.map(({ draft, idx: dIdx }) => (
                   <div
-                    key={dIdx}
-                    className={`p-4 bg-[#1B2230] border ${
-                      draft.needsReview ? 'border-amber-500/60' : 'border-white/15'
+                    key={draft._id || dIdx}
+                    className={`p-4 bg-[#1B2230] border space-y-3 ${
+                      draft.needsReview ? 'border-amber-500/60' : 'border-emerald-500/30'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-bold text-[#A855F7]">Draft #{dIdx + 1}</span>
-                      {draft.needsReview && (
-                        <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/40">
-                          Needs key verification
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#A855F7]">
+                          Q{draft.questionNumber || dIdx + 1}
                         </span>
-                      )}
+                        <span className="px-2 py-0.5 bg-[#11151D] border border-white/10 text-[11px] text-zinc-300">
+                          Confidence: {draft.confidence || 'medium'}
+                        </span>
+                        {draft.needsReview ? (
+                          <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 text-[11px] font-semibold border border-amber-500/40">
+                            Needs review
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold border border-emerald-500/40">
+                            Verified
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeDraftAt(dIdx)}
+                        className="p-1 bg-red-950/40 hover:bg-red-600 text-red-300 hover:text-white transition-colors"
+                        title="Discard draft"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
+
+                    {/* Review reasons */}
+                    {Array.isArray(draft.reviewReasons) && draft.reviewReasons.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {draft.reviewReasons.map((reason, rIdx) => (
+                          <span
+                            key={rIdx}
+                            className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px]"
+                          >
+                            {reason}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Spelling fixes */}
+                    {Array.isArray(draft.spellingFixes) && draft.spellingFixes.length > 0 && (
+                      <div className="p-2 bg-[#11151D] border border-sky-500/30 text-[11px] text-sky-200 flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-sky-300">Spelling fixes:</span>
+                        {draft.spellingFixes.map((fix, fIdx) => (
+                          <span key={fIdx} className="px-1.5 py-0.5 bg-sky-500/15 border border-sky-500/25">
+                            {fix.original} → <strong>{fix.corrected}</strong>
+                          </span>
+                        ))}
+                      </div>
+                    )}
 
                     <input
                       type="text"
-                      value={draft.questionText}
-                      onChange={(e) => {
-                        const updated = [...extractedDrafts];
-                        updated[dIdx].questionText = e.target.value;
-                        setExtractedDrafts(updated);
-                      }}
-                      className="w-full bg-[#11151D] border border-white/15 text-white p-2 mb-3 focus:outline-none focus:border-[#A855F7]"
+                      value={draft.questionText || ''}
+                      onChange={(e) =>
+                        updateDraftField(dIdx, { questionText: e.target.value })
+                      }
+                      className="w-full bg-[#11151D] border border-white/15 text-white p-2 focus:outline-none focus:border-[#A855F7]"
                     />
 
-                    <div className="space-y-2 mb-3">
-                      {draft.options.map((opt, oIdx) => (
+                    <div className="space-y-2">
+                      {(draft.options || []).map((opt, oIdx) => (
                         <div key={oIdx} className="flex items-center gap-2">
                           <label className="flex items-center gap-1 cursor-pointer">
                             <input
                               type="radio"
                               name={`draftKey_${dIdx}`}
                               checked={draft.correctOption === oIdx}
-                              onChange={() => {
-                                const updated = [...extractedDrafts];
-                                updated[dIdx].correctOption = oIdx;
-                                updated[dIdx].needsReview = false;
-                                setExtractedDrafts(updated);
-                              }}
+                              onChange={() =>
+                                updateDraftField(dIdx, {
+                                  correctOption: oIdx,
+                                  needsReview: false,
+                                  reviewReasons: [],
+                                })
+                              }
                               className="accent-[#A855F7]"
                             />
                             <span className="font-bold w-4">{String.fromCharCode(65 + oIdx)}</span>
@@ -765,15 +933,29 @@ export const AdminQuizEditor = () => {
                             type="text"
                             value={opt}
                             onChange={(e) => {
-                              const updated = [...extractedDrafts];
-                              updated[dIdx].options[oIdx] = e.target.value;
-                              setExtractedDrafts(updated);
+                              const nextOpts = [...(draft.options || [])];
+                              nextOpts[oIdx] = e.target.value;
+                              updateDraftField(dIdx, { options: nextOpts });
                             }}
-                            className="flex-1 bg-[#11151D] border border-white/10 text-white p-1.5 focus:outline-none"
+                            className={`flex-1 bg-[#11151D] border p-1.5 text-white focus:outline-none ${
+                              draft.correctOption === oIdx
+                                ? 'border-emerald-500/50 bg-emerald-950/20'
+                                : 'border-white/10 focus:border-[#A855F7]'
+                            }`}
                           />
                         </div>
                       ))}
                     </div>
+
+                    <input
+                      type="text"
+                      value={draft.explanation || ''}
+                      onChange={(e) =>
+                        updateDraftField(dIdx, { explanation: e.target.value })
+                      }
+                      placeholder="Explanation (optional)"
+                      className="w-full bg-[#11151D] border border-white/10 text-zinc-300 p-2 text-[11px] focus:outline-none focus:border-[#A855F7]"
+                    />
                   </div>
                 ))}
               </div>
@@ -862,7 +1044,6 @@ export const AdminQuizEditor = () => {
               />
             </div>
 
-            {/* Visibility & Scoring */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <label className="flex items-center gap-2 p-3 bg-[#1B2230] border border-white/10 cursor-pointer">
                 <input

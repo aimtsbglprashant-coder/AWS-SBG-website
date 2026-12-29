@@ -141,7 +141,7 @@ export const quizController = {
 
   /**
    * Register a student and begin an attempt
-   * Stricly enforces:
+   * Strictly enforces:
    * - No student accounts
    * - ONE attempt per student per quiz (quiz + normalizedRollNumber)
    * - Never send correct answers to the student
@@ -1123,9 +1123,15 @@ export const quizController = {
         });
       }
 
-      const result = await extractQuestionsFromPdf(req.file.buffer);
+      const fileName = req.file.originalname || 'uploaded.pdf';
+      const mimeType = req.file.mimetype || 'application/pdf';
 
-      if (result.questions.length === 0) {
+      const result = await extractQuestionsFromPdf(req.file.buffer, {
+        mimeType,
+        fileName,
+      });
+
+      if (!Array.isArray(result.questions) || result.questions.length === 0) {
         return res.status(400).json({
           success: false,
           message:
@@ -1133,15 +1139,23 @@ export const quizController = {
         });
       }
 
-      // Store in QuizDraftQuestion collection for review
-      const draftsToInsert = result.questions.map((q) => ({
-        quiz: id && mongoose.Types.ObjectId.isValid(id) ? id : null,
+      const validQuizId = id && mongoose.Types.ObjectId.isValid(id) ? id : null;
+      const engine = result.parserEngine || 'rule-fallback';
+
+      // Store in QuizDraftQuestion collection with hybrid review & spelling metadata
+      const draftsToInsert = result.questions.map((q, idx) => ({
+        quiz: validQuizId,
+        questionNumber: Number(q.questionNumber) || idx + 1,
         questionText: q.questionText,
         options: q.options,
-        correctOption: q.correctOption,
+        correctOption: typeof q.correctOption === 'number' ? q.correctOption : 0,
         explanation: q.explanation || '',
-        needsReview: q.needsReview,
-        sourceFileName: req.file.originalname || 'uploaded.pdf',
+        needsReview: Boolean(q.needsReview),
+        confidence: ['high', 'medium', 'low'].includes(q.confidence) ? q.confidence : 'medium',
+        reviewReasons: Array.isArray(q.reviewReasons) ? q.reviewReasons : [],
+        spellingFixes: Array.isArray(q.spellingFixes) ? q.spellingFixes : [],
+        parserEngine: q.parserEngine || engine,
+        sourceFileName: fileName,
         createdBy: req.admin?._id,
       }));
 
@@ -1149,10 +1163,12 @@ export const quizController = {
 
       return res.status(200).json({
         success: true,
-        message: `Successfully extracted ${inserted.length} questions from PDF. Please review and approve them.`,
+        message: `Successfully extracted ${inserted.length} questions from PDF (${engine}). Please review and approve them.`,
         data: {
           totalExtracted: inserted.length,
-          needsReviewCount: result.needsReviewCount,
+          needsReviewCount: result.needsReviewCount ?? 0,
+          parserEngine: engine,
+          fallbackReason: result.fallbackReason || '',
           drafts: inserted,
         },
       });

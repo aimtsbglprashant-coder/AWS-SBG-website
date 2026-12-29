@@ -1,5 +1,13 @@
 import mongoose from 'mongoose';
 
+const spellingFixSchema = new mongoose.Schema(
+  {
+    original: { type: String, trim: true, default: '' },
+    corrected: { type: String, trim: true, default: '' },
+  },
+  { _id: false }
+);
+
 const quizDraftQuestionSchema = new mongoose.Schema(
   {
     quiz: {
@@ -7,6 +15,10 @@ const quizDraftQuestionSchema = new mongoose.Schema(
       ref: 'Quiz',
       default: null,
       index: true,
+    },
+    questionNumber: {
+      type: Number,
+      default: 0,
     },
     questionText: {
       type: String,
@@ -35,6 +47,24 @@ const quizDraftQuestionSchema = new mongoose.Schema(
     needsReview: {
       type: Boolean,
       default: false,
+    },
+    confidence: {
+      type: String,
+      enum: ['high', 'medium', 'low'],
+      default: 'medium',
+    },
+    reviewReasons: {
+      type: [String],
+      default: [],
+    },
+    spellingFixes: {
+      type: [spellingFixSchema],
+      default: [],
+    },
+    parserEngine: {
+      type: String,
+      enum: ['gemini-hybrid', 'rule-fallback', 'manual'],
+      default: 'rule-fallback',
     },
     sourceFileName: {
       type: String,

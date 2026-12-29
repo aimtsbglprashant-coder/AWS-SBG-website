@@ -24,6 +24,7 @@ import contactRoutes from './routes/contactRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import quizRoutes from './routes/quizRoutes.js';
+import ragRoutes from './routes/ragRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -202,6 +203,7 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/quizzes', quizRoutes);
+app.use('/api/rag', ragRoutes);
 app.use('/api/uploads', uploadRoutes);
 
 // 404 for unmatched API
