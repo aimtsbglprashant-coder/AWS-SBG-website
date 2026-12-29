@@ -170,9 +170,29 @@ export const reportApi = {
     return res.data;
   },
 
-  async fetchProtectedBlobUrl(url) {
+  async fetchProtectedBlobUrl(url, fallbackMime = 'application/pdf') {
     const res = await api.get(url, { responseType: 'blob' });
-    const mime = res.headers?.['content-type'] || 'application/pdf';
-    return URL.createObjectURL(new Blob([res.data], { type: mime }));
+    const headerMime = String(res.headers?.['content-type'] || '').toLowerCase();
+    if (headerMime.includes('application/json') || headerMime.includes('text/html')) {
+      throw new Error('Unexpected response format while loading attachment.');
+    }
+    const resolvedMime =
+      headerMime && !headerMime.includes('application/octet-stream')
+        ? headerMime.split(';')[0].trim()
+        : fallbackMime;
+    return URL.createObjectURL(new Blob([res.data], { type: resolvedMime }));
+  },
+
+  async fetchPosterPreviewImageUrl(attachmentUrl) {
+    const clean = String(attachmentUrl || '').replace(/\/+$/, '');
+    const res = await api.get(`${clean}/preview-image`, {
+      params: { _t: Date.now() },
+      responseType: 'blob'
+    });
+    const headerMime = String(res.headers?.['content-type'] || '').toLowerCase();
+    if (!headerMime.includes('image/')) {
+      throw new Error('Preview image unavailable');
+    }
+    return URL.createObjectURL(new Blob([res.data], { type: 'image/png' }));
   }
 };

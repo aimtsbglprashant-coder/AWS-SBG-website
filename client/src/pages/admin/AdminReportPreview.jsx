@@ -70,7 +70,7 @@ export const AdminReportPreview = () => {
       return undefined;
     }
     reportApi
-      .fetchProtectedBlobUrl(pdfUrl)
+      .fetchPosterPreviewImageUrl(pdfUrl)
       .then((blobUrl) => {
         if (!active) {
           URL.revokeObjectURL(blobUrl);
@@ -1158,15 +1158,29 @@ export const AdminReportPreview = () => {
                       {docs.eventPosterPdf.pageCount || 1} page • {Math.round(docs.eventPosterPdf.width || 0)} × {Math.round(docs.eventPosterPdf.height || 0)} pt (Embedded verbatim)
                     </span>
                   </div>
-                  <div className="border border-slate-300 bg-slate-100 p-2 print:hidden">
+                  <div className="border border-slate-300 bg-slate-100 p-3 flex justify-center print:hidden">
                     {posterPdfPreviewUrl ? (
-                      <iframe
-                        title="Official Event Poster 1-Page PDF Preview"
+                      <img
                         src={posterPdfPreviewUrl}
-                        className="w-full h-[540px] bg-white"
+                        alt="Official Event Poster 1-Page PDF Preview"
+                        className="max-h-[620px] w-auto object-contain bg-white shadow border border-slate-300"
                       />
                     ) : (
-                      <div className="p-6 text-center text-slate-500">Loading 1-Page Poster PDF preview...</div>
+                      <div className="p-6 text-center text-slate-600 space-y-2">
+                        <div>Rendering 1-Page Poster PDF preview...</div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reportApi
+                              .fetchProtectedBlobUrl(docs.eventPosterPdf.url, 'application/pdf')
+                              .then((u) => window.open(u, '_blank', 'noopener,noreferrer'))
+                              .catch(() => setError('Could not open poster PDF.'))
+                          }
+                          className="px-3 py-1 bg-white border border-slate-300 text-slate-800 text-xs font-semibold"
+                        >
+                          Open Original Poster PDF
+                        </button>
+                      </div>
                     )}
                   </div>
                   <div className="hidden print:block p-4 border border-slate-300 text-xs text-slate-700">

@@ -53,6 +53,7 @@ router.post('/:id/proposal/generate', reportController.generateProposal);
 router.post('/:id/proposal/approve', reportController.approveProposal);
 
 router.post('/:id/attachments', handleAttachmentUpload, reportController.uploadAttachment);
+router.get('/:id/attachments/:fileId/preview-image', reportController.streamAttachmentPreviewImage);
 router.get('/:id/attachments/:fileId', reportController.streamAttachment);
 
 router.post('/:id/pdf', reportController.generatePdf);

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { PDFParse } from 'pdf-parse';
 import { eventReportService } from '../services/eventReportService.js';
 import { reportAiDraftService } from '../services/reportAiDraftService.js';
 import { reportPdfService } from '../services/reportPdfService.js';
@@ -387,7 +388,13 @@ export const reportController = {
       }
 
       const fileDoc = files[0];
-      res.setHeader('Content-Type', fileDoc.contentType || 'application/octet-stream');
+      const isPdfFile =
+        fileDoc.contentType === 'application/pdf' ||
+        /\.pdf$/i.test(String(fileDoc.filename || ''));
+      const resolvedMime = isPdfFile
+        ? 'application/pdf'
+        : fileDoc.contentType || 'application/octet-stream';
+      res.setHeader('Content-Type', resolvedMime);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(fileDoc.filename || 'attachment')}"`);
 
@@ -398,6 +405,46 @@ export const reportController = {
       return stream.pipe(res);
     } catch (error) {
       return res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+  },
+
+  async streamAttachmentPreviewImage(req, res) {
+    let parser = null;
+    try {
+      eventReportService.assertCanAccessReports(req.admin);
+      const { id, fileId } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(fileId)) {
+        return res.status(400).json({ success: false, message: 'Invalid attachment reference.' });
+      }
+
+      const objId = new mongoose.Types.ObjectId(fileId);
+      const exists = await storageService.fileExists(objId);
+      if (!exists) {
+        return res.status(404).json({ success: false, message: 'Attachment file not found.' });
+      }
+
+      const fileBuf = await storageService.readFileBuffer(objId);
+      if (!fileBuf || fileBuf.length === 0) {
+        return res.status(404).json({ success: false, message: 'Attachment file is empty.' });
+      }
+
+      parser = new PDFParse({ data: Uint8Array.from(fileBuf) });
+      const shot = await parser.getScreenshot({ first: 1, desiredWidth: 1000 });
+      const pngData = shot?.pages?.[0]?.data;
+      if (!pngData || pngData.length === 0) {
+        return res.status(422).json({ success: false, message: 'Could not render PDF page preview.' });
+      }
+
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.status(200).send(Buffer.from(pngData));
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    } finally {
+      if (parser) {
+        await parser.destroy().catch(() => {});
+      }
     }
   },
 

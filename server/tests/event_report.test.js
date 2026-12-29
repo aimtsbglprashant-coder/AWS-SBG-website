@@ -349,6 +349,23 @@ test('5. Attachment upload validates extensions/size and persists valid photos &
   assert.equal(Math.round(posterData.attachment.width), 612);
   assert.equal(Math.round(posterData.attachment.height), 792);
   if (posterData.attachment?.gridFsFileId) createdGridFsIds.push(posterData.attachment.gridFsFileId);
+
+  // Verify Poster PDF stream header & PNG preview image endpoint for browser-safe preview
+  const rawPosterRes = await fetch(
+    `${baseUrl}/api/reports/${createdReportId}/attachments/${posterData.attachment.gridFsFileId}`,
+    { headers: { Authorization: `Bearer ${leadToken}` } }
+  );
+  assert.equal(rawPosterRes.status, 200);
+  assert.equal(rawPosterRes.headers.get('content-type'), 'application/pdf');
+
+  const pngPrevRes = await fetch(
+    `${baseUrl}/api/reports/${createdReportId}/attachments/${posterData.attachment.gridFsFileId}/preview-image`,
+    { headers: { Authorization: `Bearer ${leadToken}` } }
+  );
+  assert.equal(pngPrevRes.status, 200);
+  assert.equal(pngPrevRes.headers.get('content-type'), 'image/png');
+  const pngPrevBuf = Buffer.from(await pngPrevRes.arrayBuffer());
+  assert.equal(pngPrevBuf.subarray(0, 4).toString('hex'), '89504e47');
 });
 
 test('6. Proposal generate/approve protection, 5-6 page PDF with verbatim 1-page poster & preserved history', async () => {

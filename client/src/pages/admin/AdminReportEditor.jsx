@@ -334,6 +334,7 @@ export const AdminReportEditor = () => {
   const [busyProposalAction, setBusyProposalAction] = useState('');
   const [showProposalPreview, setShowProposalPreview] = useState(false);
   const [posterPdfPreviewUrl, setPosterPdfPreviewUrl] = useState('');
+  const [posterPreviewError, setPosterPreviewError] = useState(false);
   const [uploadingKey, setUploadingKey] = useState('');
   const [missingNotes, setMissingNotes] = useState([]);
   const [error, setError] = useState('');
@@ -354,20 +355,25 @@ export const AdminReportEditor = () => {
     const pdfUrl = form.documents?.eventPosterPdf?.url;
     if (!pdfUrl) {
       setPosterPdfPreviewUrl('');
+      setPosterPreviewError(false);
       return undefined;
     }
+    setPosterPreviewError(false);
     reportApi
-      .fetchProtectedBlobUrl(pdfUrl)
-      .then((blobUrl) => {
+      .fetchPosterPreviewImageUrl(pdfUrl)
+      .then((imgBlobUrl) => {
         if (!active) {
-          URL.revokeObjectURL(blobUrl);
+          URL.revokeObjectURL(imgBlobUrl);
           return;
         }
-        objectUrl = blobUrl;
-        setPosterPdfPreviewUrl(blobUrl);
+        objectUrl = imgBlobUrl;
+        setPosterPdfPreviewUrl(imgBlobUrl);
       })
       .catch(() => {
-        if (active) setPosterPdfPreviewUrl('');
+        if (active) {
+          setPosterPdfPreviewUrl('');
+          setPosterPreviewError(true);
+        }
       });
     return () => {
       active = false;
@@ -3116,21 +3122,57 @@ export const AdminReportEditor = () => {
                 <span>
                   Attached 1-Page Poster PDF: <strong className="text-white">{form.documents.eventPosterPdf.originalName}</strong> ({formatBytes(form.documents.eventPosterPdf.sizeBytes)})
                 </span>
-                <span className="font-mono text-[11px]">
-                  {form.documents.eventPosterPdf.pageCount || 1} page • {Math.round(form.documents.eventPosterPdf.width || 0)} × {Math.round(form.documents.eventPosterPdf.height || 0)} pt
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-[11px]">
+                    {form.documents.eventPosterPdf.pageCount || 1} page • {Math.round(form.documents.eventPosterPdf.width || 0)} × {Math.round(form.documents.eventPosterPdf.height || 0)} pt
+                  </span>
+                  {form.documents.eventPosterPdf.url && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        reportApi
+                          .fetchProtectedBlobUrl(form.documents.eventPosterPdf.url, 'application/pdf')
+                          .then((u) => window.open(u, '_blank', 'noopener,noreferrer'))
+                          .catch(() => setError('Could not open original poster PDF.'))
+                      }
+                      className="px-2.5 py-1 bg-[#1B2230] border border-white/20 text-white hover:border-[#A855F7] text-[11px]"
+                    >
+                      Open PDF in Tab
+                    </button>
+                  )}
+                </div>
               </div>
               {posterPdfPreviewUrl ? (
-                <div className="border border-white/20 bg-[#0E131B] p-2">
-                  <iframe
-                    title="Official Event Poster PDF Preview"
+                <div className="border border-white/20 bg-[#0E131B] p-4 flex justify-center">
+                  <img
                     src={posterPdfPreviewUrl}
-                    className="w-full h-[640px] bg-white"
+                    alt="Official Event Poster 1-Page PDF Preview"
+                    className="max-h-[680px] w-auto object-contain bg-white shadow-lg border border-white/10"
                   />
+                </div>
+              ) : posterPreviewError ? (
+                <div className="p-6 text-center text-text-secondary border border-white/15 bg-[#11151D] space-y-2">
+                  <p className="text-xs text-white font-semibold">
+                    1-Page Poster PDF is attached and ready for final PDF export.
+                  </p>
+                  {form.documents.eventPosterPdf.url && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        reportApi.downloadAttachment(
+                          form.documents.eventPosterPdf.url,
+                          form.documents.eventPosterPdf.originalName || 'event-poster.pdf'
+                        )
+                      }
+                      className="btn-secondary py-1.5 px-3 text-xs"
+                    >
+                      Download Original Poster PDF
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="p-6 text-center text-text-secondary border border-white/15 bg-[#11151D]">
-                  Loading Poster PDF preview...
+                  Rendering 1-Page Poster PDF preview...
                 </div>
               )}
             </div>
