@@ -61,23 +61,41 @@ function cleanSources(sources) {
   return cleaned;
 }
 
-// 10-minute Question Cache Middleware + Clean Sources
+// Safe 10-minute Question Cache Middleware (Zero Recursion)
 function ragQuestionCache(req, res, next) {
-  const question = req.body?.question || req.body?.message || '';
+  const question = String(req.body?.question || req.body?.message || '').trim();
   const cached = getCachedAnswer(question);
   if (cached) {
     return res.json(cached);
   }
+
+  // Guard: wrap res.json only once per request
+  if (res.locals.__ragCacheWrapped) {
+    return next();
+  }
+  res.locals.__ragCacheWrapped = true;
+
   const origJson = res.json.bind(res);
-  res.json = (body) => {
-    if (body && Array.isArray(body.sources)) {
-      body = { ...body, sources: cleanSources(body.sources) };
+  res.json = function safeRagJson(body) {
+    res.json = origJson; // Immediately restore to prevent any recursion
+
+    let payload = body;
+    if (payload && typeof payload === 'object') {
+      if (Array.isArray(payload.sources)) {
+        payload = { ...payload, sources: cleanSources(payload.sources) };
+      }
+      if (
+        res.statusCode === 200 &&
+        payload.answer &&
+        !String(payload.answer).includes('Maximum call stack') &&
+        !String(payload.answer).includes('bahut log ek saath')
+      ) {
+        setCachedAnswer(question, payload);
+      }
     }
-    if (res.statusCode === 200 && body?.answer && !body.answer.includes('bahut log ek saath')) {
-      setCachedAnswer(question, body);
-    }
-    return origJson(body);
+    return origJson(payload);
   };
+
   return next();
 }
 
