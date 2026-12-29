@@ -23,7 +23,7 @@ async function getCachedRagChunks() {
   if (cachedChunks && now < cacheExpiresAt) {
     return cachedChunks;
   }
-  const chunks = await getCachedRagChunks();
+  const chunks = await RagChunk.find({}).lean();
   cachedChunks = chunks;
   cacheExpiresAt = now + CACHE_TTL_MS;
   return chunks;
