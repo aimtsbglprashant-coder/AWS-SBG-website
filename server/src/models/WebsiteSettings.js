@@ -40,6 +40,31 @@ const websiteSettingsSchema = new mongoose.Schema({
     instagram: { type: String, default: 'https://instagram.com/awssbg.aimt' },
     github: { type: String, default: 'https://github.com/awssbg-aimt' }
   },
+  reportBranding: {
+    instituteName: {
+      type: String,
+      default: 'Ambalika Institute of Management and Technology (AIMT), Lucknow'
+    },
+    departmentName: {
+      type: String,
+      default: 'Department of Computer Science and Engineering'
+    },
+    chapterName: {
+      type: String,
+      default: 'AWS Student Builder Group (AIMT)'
+    },
+    instituteLogo: {
+      filename: { type: String, default: '' },
+      originalName: { type: String, default: '' },
+      mimeType: { type: String, default: '' },
+      sizeBytes: { type: Number, default: 0 },
+      gridFsFileId: { type: mongoose.Schema.Types.ObjectId, default: null },
+      url: { type: String, default: '' }
+    },
+    usePlaceholderSlot: { type: Boolean, default: false },
+    instituteLogoWidth: { type: Number, default: 50 },
+    instituteLogoHeight: { type: Number, default: 50 }
+  },
   updatedAt: {
     type: Date,
     default: Date.now,

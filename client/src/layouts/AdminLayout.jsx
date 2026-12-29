@@ -18,7 +18,8 @@ import {
   Terminal,
   Trophy,
   HelpCircle,
-  KeyRound
+  KeyRound,
+  FileText
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -99,6 +100,7 @@ export const AdminLayout = () => {
   const navItems = [
     { name: 'Overview', path: '/admin', icon: LayoutDashboard, end: true },
     { name: 'Events', path: '/admin/events', icon: Calendar },
+    { name: 'Event Reports', path: '/admin/reports', icon: FileText },
     { name: 'Registrations', path: '/admin/registrations', icon: Users },
     { name: 'Attendance', path: '/admin/attendance', icon: CheckSquare },
     { name: 'Refreshment', path: '/admin/refreshment', icon: Coffee },
@@ -116,7 +118,7 @@ export const AdminLayout = () => {
     <div className="min-h-screen bg-[#171C26] flex flex-col md:flex-row font-sans text-white">
       
       {/* Mobile Top Header */}
-      <div className="md:hidden bg-[#11151D] text-white p-4 border-b border-white/10 flex items-center justify-between z-30 font-sans">
+      <div className="md:hidden bg-[#11151D] text-white p-4 border-b border-white/10 flex items-center justify-between z-30 font-sans print:hidden">
         <div className="flex items-center gap-2.5">
           <img src="/aws-builder-group-logo.png" alt="AWS SBG AIMT" className="w-8 h-8 object-contain shrink-0" />
           <div>
@@ -134,7 +136,7 @@ export const AdminLayout = () => {
 
       {/* Sidebar Navigation (Fixed on all viewports, slide-over on mobile) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#11151D] border-r border-white/10 flex flex-col transition-transform duration-200 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#11151D] border-r border-white/10 flex flex-col transition-transform duration-200 md:translate-x-0 print:hidden ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -233,9 +235,9 @@ export const AdminLayout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 md:pl-64 bg-[#171C26] bg-grid-subtle flex flex-col">
+      <main className="flex-1 min-w-0 md:pl-64 print:pl-0 bg-[#171C26] print:bg-white bg-grid-subtle flex flex-col">
         {/* Top bar on desktop */}
-        <header className="hidden md:flex items-center justify-between px-8 py-4 border-b border-white/10 bg-[#11151D]/60 backdrop-blur-sm">
+        <header className="hidden md:flex print:hidden items-center justify-between px-8 py-4 border-b border-white/10 bg-[#11151D]/60 backdrop-blur-sm">
           <div className="font-sans text-xs text-text-secondary flex items-center gap-2 font-medium">
             <Terminal className="w-3.5 h-3.5 text-[#A855F7]" />
             <span>AWS Student Builder Group Management Console</span>
@@ -248,7 +250,7 @@ export const AdminLayout = () => {
         </header>
 
         {/* Routed Admin Sub-Page */}
-        <div className="flex-1 p-6 sm:p-8 lg:p-10 max-w-7xl w-full mx-auto">
+        <div className="flex-1 p-6 sm:p-8 lg:p-10 print:p-0 max-w-7xl print:max-w-none w-full mx-auto">
           <AdminErrorBoundary>
             <Outlet />
           </AdminErrorBoundary>

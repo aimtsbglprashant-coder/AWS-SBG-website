@@ -30,6 +30,11 @@ const AdminLogin = lazy(() => import('../pages/AdminLogin'));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
 const AdminOverview = lazy(() => import('../pages/admin/AdminOverview'));
 const AdminEvents = lazy(() => import('../pages/admin/AdminEvents'));
+const AdminReportsDashboard = lazy(() => import('../pages/admin/AdminReportsDashboard'));
+const AdminReportEditor = lazy(() => import('../pages/admin/AdminReportEditor'));
+const AdminReportPreview = lazy(() => import('../pages/admin/AdminReportPreview'));
+const AdminReportHistory = lazy(() => import('../pages/admin/AdminReportHistory'));
+const AdminReportDetail = lazy(() => import('../pages/admin/AdminReportDetail'));
 const AdminRegistrations = lazy(() => import('../pages/admin/AdminRegistrations'));
 const AdminAttendance = lazy(() => import('../pages/admin/AdminAttendance'));
 const AdminRefreshment = lazy(() => import('../pages/admin/AdminRefreshment'));
@@ -194,6 +199,12 @@ export const AppRoutes = () => {
             <Route index element={<AdminOverview />} />
             <Route path="dashboard" element={<AdminOverview />} />
             <Route path="events" element={<AdminEvents />} />
+            <Route path="reports" element={<AdminReportsDashboard />} />
+            <Route path="reports/new" element={<AdminReportEditor />} />
+            <Route path="reports/history" element={<AdminReportHistory />} />
+            <Route path="reports/:id" element={<AdminReportDetail />} />
+            <Route path="reports/:id/edit" element={<AdminReportEditor />} />
+            <Route path="reports/:id/preview" element={<AdminReportPreview />} />
             <Route path="registrations" element={<AdminRegistrations />} />
             <Route path="attendance" element={<AdminAttendance />} />
             <Route path="refreshment" element={<AdminRefreshment />} />

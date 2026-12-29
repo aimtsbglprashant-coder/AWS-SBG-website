@@ -26,6 +26,7 @@ import settingsRoutes from './routes/settingsRoutes.js';
 import quizRoutes from './routes/quizRoutes.js';
 import ragRoutes from './routes/ragRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -108,6 +109,8 @@ const isSensitiveApiPath = (reqPath) => {
     reqPath.startsWith('/refreshment/') ||
     reqPath === '/desk' ||
     reqPath.startsWith('/desk/') ||
+    reqPath === '/reports' ||
+    reqPath.startsWith('/reports/') ||
     reqPath === '/dashboard/stats' ||
     reqPath === '/dashboard/recent-activity'
   ) {
@@ -205,6 +208,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/quizzes', quizRoutes);
 app.use('/api/rag', ragRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/reports', reportRoutes);
 
 // 404 for unmatched API
 app.use('/api/*', (req, res) => {
